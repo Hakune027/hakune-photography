@@ -1108,6 +1108,9 @@ function ArchivePage({ collections, works, onOpen, language, publicNumberMap }) 
 }
 
 function AboutPage({ content, language }) {
+  const avatarSrc = String(content.site.aboutAvatarSrc || "").trim();
+  const avatarAlt = String(content.site.aboutAvatarAlt || content.site.aboutName || "").trim();
+
   return (
     <main className="about-page" id="about" aria-labelledby="about-title">
       <div className="about-page__heading reveal">
@@ -1116,8 +1119,15 @@ function AboutPage({ content, language }) {
       </div>
       <div className="about-page__body reveal">
         <p>PHOTOGRAPHER / ARCHIVE KEEPER</p>
-        <h1 id="about-title">{content.site.aboutName}</h1>
-        <div>
+        <section className={`about-page__identity${avatarSrc ? " has-avatar" : ""}`}>
+          {avatarSrc && (
+            <figure className="about-page__portrait">
+              <img src={avatarSrc} alt={avatarAlt} decoding="async" />
+            </figure>
+          )}
+          <h1 id="about-title">{content.site.aboutName}</h1>
+        </section>
+        <div className="about-page__copy">
           <p lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.aboutZh || content.site.aboutJa : content.site.aboutJa}</p>
           <p>{content.site.aboutEn}</p>
         </div>
@@ -1130,6 +1140,7 @@ function AboutPage({ content, language }) {
 function Lightbox({ index, works, archiveName, onClose, onMove, language, publicNumberMap }) {
   const work = works[index];
   const touchStart = useRef(null);
+  const pinchState = useRef(null);
   const dragState = useRef(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -1139,6 +1150,7 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
     setZoom(1);
     setPan({ x: 0, y: 0 });
     setIsDragging(false);
+    pinchState.current = null;
     dragState.current = null;
   }, []);
 
@@ -1156,9 +1168,11 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
       if (event.key === "ArrowRight" && zoom === 1) onMove(1);
       if ((event.key === "0" || event.key === "Home") && zoom > 1) resetZoom();
     };
+    document.documentElement.classList.add("lightbox-open");
     document.body.classList.add("lightbox-open");
     window.addEventListener("keydown", handleKeyDown);
     return () => {
+      document.documentElement.classList.remove("lightbox-open");
       document.body.classList.remove("lightbox-open");
       window.removeEventListener("keydown", handleKeyDown);
     };
@@ -1170,8 +1184,51 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
   const displayTitle = publicPhotoTitle(work, language, publicNumber);
   const displayEnglish = publicPhotoEnglishTitle(work);
 
+  const touchDistance = (touches) => {
+    if (!touches || touches.length < 2) return 0;
+    const deltaX = touches[1].clientX - touches[0].clientX;
+    const deltaY = touches[1].clientY - touches[0].clientY;
+    return Math.hypot(deltaX, deltaY);
+  };
+
+  const handleTouchStart = (event) => {
+    if (event.touches.length >= 2) {
+      const distance = touchDistance(event.touches);
+      if (distance > 0) {
+        pinchState.current = { distance, zoom };
+        touchStart.current = null;
+      }
+      return;
+    }
+
+    if (event.touches.length === 1 && zoom === 1) {
+      touchStart.current = event.touches[0].clientX;
+    }
+  };
+
+  const handleTouchMove = (event) => {
+    if (event.touches.length < 2 || !pinchState.current) return;
+    event.preventDefault();
+    const distance = touchDistance(event.touches);
+    if (!distance) return;
+    const nextZoom = Math.min(4, Math.max(1, pinchState.current.zoom * (distance / pinchState.current.distance)));
+    setZoom(nextZoom);
+    if (nextZoom === 1) setPan({ x: 0, y: 0 });
+  };
+
   const handleTouchEnd = (event) => {
-    if (zoom > 1 || touchStart.current === null) {
+    if (pinchState.current) {
+      if (event.touches.length < 2) pinchState.current = null;
+      touchStart.current = null;
+      setZoom((currentZoom) => {
+        if (currentZoom >= 1.04) return currentZoom;
+        setPan({ x: 0, y: 0 });
+        return 1;
+      });
+      return;
+    }
+
+    if (zoom > 1 || touchStart.current === null || !event.changedTouches.length) {
       touchStart.current = null;
       return;
     }
@@ -1221,10 +1278,10 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
       role="dialog"
       aria-modal="true"
       aria-label={`${displayTitle} — ${displayEnglish}`}
-      onTouchStart={(event) => {
-        if (zoom === 1) touchStart.current = event.touches[0].clientX;
-      }}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
     >
       <div className="lightbox__top">
         <span>{archiveName}</span>
@@ -1248,7 +1305,7 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
             style={{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})` }}
           />
           <span className="lightbox__zoom-status" aria-hidden="true">
-            {zoom > 1 ? `${Math.round(zoom * 100)}% · 拖动查看 · 滚轮缩放` : "滚轮缩放"}
+            {zoom > 1 ? `${Math.round(zoom * 100)}% · 拖动查看` : "滚轮 / 双指缩放"}
           </span>
         </div>
         <button type="button" className="icon-button lightbox__next" onClick={() => onMove(1)} aria-label="下一张作品" disabled={zoom > 1}><ArrowRight size={24} weight="thin" /></button>
@@ -1276,6 +1333,8 @@ export function App() {
   const [content, setContent] = useState(portfolioContent);
   const contentRef = useRef(content);
   const [activeIndex, setActiveIndex] = useState(null);
+  const activeIndexRef = useRef(null);
+  const lightboxHistoryRef = useRef(null);
   const [previewCollectionId, setPreviewCollectionId] = useState(null);
   const [language, setLanguage] = useState(() => {
     const storedLanguage = window.localStorage.getItem("hakune-language-v3");
@@ -1452,6 +1511,12 @@ export function App() {
   }, [language]);
 
   useEffect(() => {
+    const customTitle = String(content.site.browserTitle || "").trim();
+    const archiveName = String(content.site.archiveName || "HAKUNE ARCHIVE").trim();
+    document.title = customTitle || `${archiveName} — 写真作品集`;
+  }, [content.site.archiveName, content.site.browserTitle]);
+
+  useEffect(() => {
     routeRef.current = route;
   }, [route]);
 
@@ -1550,14 +1615,50 @@ export function App() {
     return () => window.removeEventListener("scroll", updateProgress);
   }, [route]);
 
+  useEffect(() => {
+    const handleLightboxPopState = () => {
+      if (activeIndexRef.current === null || !lightboxHistoryRef.current) return;
+      activeIndexRef.current = null;
+      lightboxHistoryRef.current = null;
+      setActiveIndex(null);
+    };
+
+    window.addEventListener("popstate", handleLightboxPopState);
+    return () => window.removeEventListener("popstate", handleLightboxPopState);
+  }, []);
+
   const openWork = useCallback((photoId) => {
     const index = workIndexMap.get(photoId);
-    if (index !== undefined) setActiveIndex(index);
-  }, [workIndexMap]);
-  const closeLightbox = useCallback(() => setActiveIndex(null), []);
+    if (index === undefined) return;
+
+    if (activeIndexRef.current === null && !isStudioPreview) {
+      const marker = `hakune-lightbox-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      window.history.pushState({ ...window.history.state, hakuneLightbox: marker }, "", window.location.href);
+      lightboxHistoryRef.current = marker;
+    }
+
+    activeIndexRef.current = index;
+    setActiveIndex(index);
+  }, [isStudioPreview, workIndexMap]);
+
+  const closeLightbox = useCallback(() => {
+    const marker = lightboxHistoryRef.current;
+    activeIndexRef.current = null;
+    lightboxHistoryRef.current = null;
+    setActiveIndex(null);
+
+    if (marker && window.history.state?.hakuneLightbox === marker) {
+      window.history.back();
+    }
+  }, []);
+
   const moveLightbox = useCallback((direction) => {
     if (!works.length) return;
-    setActiveIndex((current) => (current + direction + works.length) % works.length);
+    setActiveIndex((current) => {
+      const next = (current + direction + works.length) % works.length;
+      activeIndexRef.current = next;
+      return next;
+    });
   }, [works.length]);
 
   if (!defaultCollection || !heroWork) return <main className="empty-archive">当前没有可展示的摄影分类。</main>;

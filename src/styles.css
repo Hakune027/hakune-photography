@@ -6360,3 +6360,169 @@ html[data-page-content-motion="paused"] .page-transition-layer *::after {
     font-size: 8px;
   }
 }
+
+/* v84: editable browser title and author portrait on the about page ------- */
+.about-page__identity {
+  min-width: 0;
+}
+
+.about-page__identity.has-avatar {
+  display: grid;
+  grid-template-columns: clamp(118px, 12vw, 176px) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(30px, 4vw, 64px);
+}
+
+.about-page__portrait {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  margin: 0;
+  padding: 7px;
+  border: 1px solid var(--soft-rule);
+  background: color-mix(in srgb, var(--paper) 88%, white 12%);
+}
+
+.about-page__portrait::before,
+.about-page__portrait::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.about-page__portrait::before {
+  top: -1px;
+  left: -1px;
+  width: 34px;
+  height: 1px;
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+.about-page__portrait::after {
+  right: -1px;
+  bottom: -1px;
+  width: 1px;
+  height: 34px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.about-page__portrait img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(.92) contrast(.98);
+}
+
+.about-page__identity.has-avatar h1 {
+  min-width: 0;
+  font-size: clamp(48px, 7vw, 108px);
+  line-height: .94;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .about-page__identity.has-avatar {
+    grid-template-columns: clamp(104px, 22vw, 148px) minmax(0, 1fr);
+    gap: clamp(22px, 5vw, 40px);
+  }
+
+  .about-page__identity.has-avatar h1 {
+    font-size: clamp(44px, 10vw, 76px);
+  }
+}
+
+@media (max-width: 640px) {
+  .about-page__identity {
+    margin-top: 30px;
+  }
+
+  .about-page__identity.has-avatar {
+    grid-template-columns: clamp(94px, 29vw, 118px) minmax(0, 1fr);
+    align-items: end;
+    gap: 20px;
+  }
+
+  .about-page__portrait {
+    padding: 5px;
+  }
+
+  .about-page__identity.has-avatar h1 {
+    font-size: clamp(34px, 11vw, 52px);
+    line-height: 1;
+    letter-spacing: .075em;
+  }
+
+  .about-page__body > .about-page__copy {
+    margin-top: 44px;
+  }
+}
+
+@media (max-width: 380px) {
+  .about-page__identity.has-avatar {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .about-page__identity.has-avatar h1 {
+    font-size: 32px;
+  }
+}
+
+/* v85: complete lightbox coverage, touch zoom, and inset mobile covers ---- */
+html.lightbox-open {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+  background: #121210;
+}
+
+body.lightbox-open {
+  overflow: hidden;
+  background: #121210;
+  overscroll-behavior: none;
+}
+
+.lightbox {
+  width: 100vw;
+  height: 100dvh;
+  min-width: 100vw;
+  min-height: 100dvh;
+  right: auto;
+  bottom: auto;
+  overflow: hidden;
+}
+
+.lightbox__image-viewport {
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 640px) {
+  .collection-hero {
+    padding-top: 16px;
+  }
+
+  .collection-hero__image {
+    width: auto;
+    height: clamp(320px, 52svh, 500px);
+    margin: 0 var(--mobile-gutter);
+    border: 1px solid var(--soft-rule);
+  }
+
+  .collection-hero__image .cover-drafting-frame__media {
+    width: calc(100% - 12px);
+    height: calc(100% - 12px);
+    margin: 6px;
+  }
+
+  .collection-hero__image img {
+    object-position: center;
+  }
+
+  .lightbox__zoom-status {
+    font-size: 6px;
+    letter-spacing: .08em;
+  }
+}

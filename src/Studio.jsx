@@ -219,6 +219,49 @@ function SelectField({ label, value, onChange, children }) {
   );
 }
 
+function AboutAvatarField({ value = "", alt = "", photos, onChange, onAltChange }) {
+  const { ui } = useStudioUi();
+  const matchedPhoto = photos.find((photo) => photo.src === value || photo.thumbSrc === value);
+  const previewSrc = matchedPhoto?.thumbSrc || matchedPhoto?.src || value;
+  const selectValue = matchedPhoto?.src || (value ? "__custom__" : "");
+
+  return (
+    <div className="studio-avatar-editor">
+      <div className={`studio-avatar-editor__preview${previewSrc ? " has-image" : ""}`}>
+        {previewSrc
+          ? <img src={previewSrc} alt="" />
+          : <ImageSquare size={28} weight="thin" aria-hidden="true" />}
+      </div>
+      <div className="studio-avatar-editor__controls">
+        <SelectField label={ui("从照片资料库选择", "写真ライブラリから選択")} value={selectValue} onChange={(nextValue) => {
+          if (nextValue === "__custom__") return;
+          onChange(nextValue);
+        }}>
+          <option value="">{ui("不显示头像", "ポートレートを表示しない")}</option>
+          {value && !matchedPhoto && <option value="__custom__">{ui("当前自定义路径", "現在のカスタムパス")}</option>}
+          {photos.map((photo) => (
+            <option value={photo.src} key={photo.id}>
+              {photo.id} · {(photo.zh || photo.ja || photo.en || ui("未命名", "無題")).replace(/\n/g, " ")}
+            </option>
+          ))}
+        </SelectField>
+        <Field
+          label={ui("头像图片路径", "ポートレート画像のパス")}
+          value={value}
+          onChange={onChange}
+          hint={ui("可直接填写 /photos/... 路径；也可以先在照片资料库导入，再从上方选择。", "/photos/... のパスを直接入力できます。写真ライブラリへ読み込んでから選択することもできます。")}
+        />
+        <Field
+          label={ui("头像替代文字", "ポートレートの代替テキスト")}
+          value={alt}
+          onChange={onAltChange}
+          hint={ui("留空时自动使用作者名称。", "空欄の場合は作者名を使用します。")}
+        />
+      </div>
+    </div>
+  );
+}
+
 function PanelHeading({ eyebrow, title, description, action }) {
   return (
     <header className="studio-panel-heading">
@@ -309,13 +352,29 @@ function SitePanel({ draft, mutate }) {
 
       <div className="studio-page-grid studio-page-grid--site">
         <div className="studio-site-sidebar">
-          <StudioCard eyebrow="IDENTITY" title={ui("站点身份", "サイト情報")} description={ui("最常用的两个全局设置。", "使用頻度の高い2つの全体設定です。")}>
+          <StudioCard eyebrow="IDENTITY" title={ui("站点身份", "サイト情報")} description={ui("控制页面左上角名称、浏览器标签名称和首页主分类。", "左上の名称、ブラウザータブ名、ホームの主作品集を設定します。")}>
             <div className="studio-form-grid studio-form-grid--single">
               <Field label={ui("档案名称", "アーカイブ名")} value={draft.site.archiveName} onChange={(value) => updateSite("archiveName", value)} />
+              <Field
+                label={ui("网页名称（浏览器标签）", "ページ名（ブラウザータブ）")}
+                value={draft.site.browserTitle || ""}
+                onChange={(value) => updateSite("browserTitle", value)}
+                hint={ui("留空时使用“档案名称 — 写真作品集”。", "空欄の場合は「アーカイブ名 — 写真作品集」を使用します。")}
+              />
               <SelectField label={ui("首页主分类", "ホームの主作品集")} value={draft.site.defaultCollectionId} onChange={(value) => updateSite("defaultCollectionId", value)}>
                 {draft.collections.map((item) => <option value={item.id} key={item.id}>{item.titleZh?.replace(/\n/g, " ") || item.titleJa.replace(/\n/g, " ")}</option>)}
               </SelectField>
             </div>
+          </StudioCard>
+
+          <StudioCard eyebrow="PORTRAIT" title={ui("关于页头像", "紹介ページのポートレート")} description={ui("为关于页选择一张作者头像，可随时更换或隐藏。", "紹介ページに表示する作者ポートレートを選択・変更・非表示にできます。")}>
+            <AboutAvatarField
+              value={draft.site.aboutAvatarSrc || ""}
+              alt={draft.site.aboutAvatarAlt || ""}
+              photos={draft.photos}
+              onChange={(value) => updateSite("aboutAvatarSrc", value)}
+              onAltChange={(value) => updateSite("aboutAvatarAlt", value)}
+            />
           </StudioCard>
 
           <StudioCard eyebrow="APPEARANCE" title={ui("视觉参数", "表示設定")} description={ui("低频设置集中在这里。", "変更頻度の低い表示設定をまとめています。")}>
