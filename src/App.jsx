@@ -520,19 +520,39 @@ function CoverDraftingCorners() {
   );
 }
 
-function DeferredImage({ src, alt = "", ...imgProps }) {
+function DeferredImage({ src, alt = "", className = "", showPlaceholder = true, ...imgProps }) {
   const imageRef = useRef(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [placeholderVisible, setPlaceholderVisible] = useState(false);
+  const [placeholderExiting, setPlaceholderExiting] = useState(false);
 
   useLayoutEffect(() => {
     const image = imageRef.current;
     let cancelled = false;
-    setIsLoaded(false);
+    let hideTimer = 0;
 
-    if (!image) return () => { cancelled = true; };
+    setIsLoaded(false);
+    setPlaceholderVisible(Boolean(showPlaceholder));
+    setPlaceholderExiting(false);
+
+    if (!image) {
+      return () => {
+        cancelled = true;
+        window.clearTimeout(hideTimer);
+      };
+    }
 
     const finish = () => {
-      if (!cancelled) setIsLoaded(true);
+      if (cancelled) return;
+      setIsLoaded(true);
+      if (showPlaceholder) {
+        setPlaceholderExiting(true);
+        hideTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          setPlaceholderVisible(false);
+          setPlaceholderExiting(false);
+        }, 560);
+      }
     };
 
     const finalize = () => {
@@ -545,25 +565,36 @@ function DeferredImage({ src, alt = "", ...imgProps }) {
 
     if (image.complete && image.naturalWidth > 0) {
       finalize();
-      return () => { cancelled = true; };
+    } else {
+      image.addEventListener("load", finalize);
     }
-
-    image.addEventListener("load", finalize);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(hideTimer);
       image.removeEventListener("load", finalize);
     };
-  }, [src]);
+  }, [showPlaceholder, src]);
+
+  const shellClassName = [
+    "deferred-image-shell",
+    showPlaceholder && placeholderVisible ? "is-placeholder-visible" : "",
+    placeholderExiting ? "is-placeholder-exiting" : "",
+    isLoaded ? "is-loaded" : "",
+    !showPlaceholder ? "without-placeholder" : "",
+  ].filter(Boolean).join(" ");
 
   return (
-    <img
-      ref={imageRef}
-      src={src}
-      alt={alt}
-      className={isLoaded ? "is-loaded" : ""}
-      {...imgProps}
-    />
+    <span className={shellClassName}>
+      <img
+        ref={imageRef}
+        src={src}
+        alt={alt}
+        className={`${className}${isLoaded ? `${className ? " " : ""}is-loaded` : ""}`}
+        {...imgProps}
+      />
+      {showPlaceholder ? <span className="deferred-image-placeholder" aria-hidden="true" /> : null}
+    </span>
   );
 }
 
@@ -1256,7 +1287,9 @@ function AboutPage({ content, language }) {
         <section className={`about-page__identity${avatarSrc ? " has-avatar" : ""}`}>
           {avatarSrc && (
             <figure className="about-page__portrait">
-              <DeferredImage src={avatarSrc} alt={avatarAlt} decoding="async" />
+              <span className="about-page__portrait-frame" aria-hidden="true" />
+              <span className="about-page__portrait-corner" aria-hidden="true" />
+              <DeferredImage src={avatarSrc} alt={avatarAlt} decoding="async" showPlaceholder={false} />
             </figure>
           )}
           <h1 id="about-title">{content.site.aboutName}</h1>
