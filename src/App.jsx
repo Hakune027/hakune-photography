@@ -526,11 +526,6 @@ function CollectionOverview({ collections, photoMap, language, publicNumberMap }
           const coverDisplayTitle = cover ? publicPhotoTitle(cover, language, coverPublicNumber) : "";
           return (
             <li className="collection-overview__item reveal" data-category-id={collection.id} key={collection.id}>
-              <div className="collection-overview__ornament" aria-hidden="true">
-                <span className="collection-overview__ornament-arc" />
-                <span className="collection-overview__ornament-rule" />
-                <span className="collection-overview__ornament-dot" />
-              </div>
               <div className="collection-overview__image cover-drafting-frame">
                 <CoverDraftingCorners />
                 <a

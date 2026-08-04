@@ -7783,3 +7783,484 @@ body.lightbox-open {
     left: 0;
   }
 }
+
+/* v100: soften collection ornament motion into a slow ambient drift -------- */
+@keyframes collection-ornament-arc-float {
+  0% {
+    transform: translate3d(0, calc(-50% - 4px), 0);
+    opacity: 0.84;
+  }
+  50% {
+    transform: translate3d(0, calc(-50% + 2px), 0);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(0, calc(-50% - 6px), 0);
+    opacity: 0.86;
+  }
+}
+
+@keyframes collection-ornament-arc-inner-breathe {
+  0% {
+    transform: translate3d(0, -1px, 0);
+    opacity: 0.94;
+  }
+  50% {
+    transform: translate3d(0, 1px, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -2px, 0);
+    opacity: 0.96;
+  }
+}
+
+.collection-overview__ornament-arc {
+  animation: collection-ornament-arc-float 22s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.collection-overview__ornament-arc::after {
+  animation: collection-ornament-arc-inner-breathe 26s ease-in-out infinite;
+}
+
+.collection-overview__item:nth-child(even) .collection-overview__ornament-arc {
+  animation-delay: -7s;
+}
+
+.collection-overview__item:nth-child(even) .collection-overview__ornament-arc::after {
+  animation-delay: -11s;
+}
+
+@media (max-width: 960px) {
+  .collection-overview__ornament-arc {
+    animation-duration: 24s;
+  }
+
+  .collection-overview__ornament-arc::after {
+    animation-duration: 28s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection-overview__ornament-arc,
+  .collection-overview__ornament-arc::after {
+    animation: none !important;
+  }
+}
+
+/* v101: redesign concentric collection arcs and make ambient geometry drift */
+@keyframes ambient-wash-drift {
+  0% {
+    transform: translate3d(-0.9vw, -0.6vh, 0);
+    opacity: 0.88;
+  }
+  50% {
+    transform: translate3d(0.7vw, 0.45vh, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(1vw, -0.35vh, 0);
+    opacity: 0.92;
+  }
+}
+
+@keyframes geometry-circle-float-v2 {
+  0% { transform: translate3d(-1.2vw, -0.8vh, 0) rotate(-4deg) scale(0.992); }
+  50% { transform: translate3d(0.3vw, 0.35vh, 0) rotate(0deg) scale(1.006); }
+  100% { transform: translate3d(1.5vw, 1.15vh, 0) rotate(4deg) scale(1.014); }
+}
+
+@keyframes geometry-square-float-v2 {
+  0% { transform: translate3d(0.9vw, -0.9vh, 0) rotate(18deg) scale(1.01); }
+  50% { transform: translate3d(-0.25vw, 0.25vh, 0) rotate(21deg) scale(0.998); }
+  100% { transform: translate3d(-1.4vw, 1.1vh, 0) rotate(24deg) scale(0.986); }
+}
+
+@keyframes geometry-diamond-float-v2 {
+  0% { transform: translate3d(-0.85vw, 0.95vh, 0) rotate(40deg) scale(0.988); }
+  50% { transform: translate3d(0.25vw, -0.15vh, 0) rotate(43deg) scale(1.002); }
+  100% { transform: translate3d(1.25vw, -1vh, 0) rotate(46deg) scale(1.012); }
+}
+
+@keyframes collection-arc-drift-soft {
+  0% {
+    transform: translate3d(0, calc(-50% - 3px), 0) rotate(-14deg);
+    opacity: 0.82;
+  }
+  50% {
+    transform: translate3d(0, calc(-50% + 2px), 0) rotate(-12deg);
+    opacity: 0.94;
+  }
+  100% {
+    transform: translate3d(0, calc(-50% - 5px), 0) rotate(-10deg);
+    opacity: 0.86;
+  }
+}
+
+@keyframes collection-arc-inner-soft {
+  0% {
+    transform: translate3d(0, -1px, 0) rotate(8deg);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate3d(0, 1px, 0) rotate(10deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -2px, 0) rotate(12deg);
+    opacity: 0.93;
+  }
+}
+
+.ambient-field::before {
+  animation: ambient-wash-drift 54s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.ambient-geometry--circle {
+  animation: geometry-circle-float-v2 44s ease-in-out infinite alternate;
+}
+
+.ambient-geometry--square {
+  animation: geometry-square-float-v2 38s ease-in-out -11s infinite alternate;
+}
+
+.ambient-geometry--diamond {
+  animation: geometry-diamond-float-v2 42s ease-in-out -7s infinite alternate;
+}
+
+.collection-overview__ornament-arc {
+  right: 2%;
+  width: clamp(240px, 25vw, 390px);
+  border-color: color-mix(in srgb, var(--ink) 11%, transparent);
+  border-left-color: transparent;
+  border-bottom-color: transparent;
+  transform: translateY(-50%) rotate(-12deg);
+  animation: collection-arc-drift-soft 18s ease-in-out infinite;
+}
+
+.collection-overview__ornament-arc::after {
+  inset: 19%;
+  border-color: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-right-color: transparent;
+  border-top-color: transparent;
+  transform: rotate(10deg);
+  animation: collection-arc-inner-soft 21s ease-in-out infinite;
+}
+
+.collection-overview__item:nth-child(even) .collection-overview__ornament-arc {
+  right: auto;
+  left: 2%;
+  transform: translateY(-50%) rotate(12deg) scaleX(-1);
+  animation-delay: -8s;
+}
+
+.collection-overview__item:nth-child(even) .collection-overview__ornament-arc::after {
+  animation-delay: -12s;
+}
+
+@media (max-width: 960px) {
+  .ambient-field::before {
+    animation-duration: 58s;
+  }
+
+  .ambient-geometry--circle {
+    animation-duration: 48s;
+  }
+
+  .ambient-geometry--square {
+    animation-duration: 42s;
+  }
+
+  .ambient-geometry--diamond {
+    animation-duration: 46s;
+  }
+
+  .collection-overview__ornament-arc {
+    width: min(56vw, 300px);
+    right: -2%;
+  }
+
+  .collection-overview__item:nth-child(even) .collection-overview__ornament-arc {
+    left: -2%;
+  }
+}
+
+@media (max-width: 640px) {
+  .ambient-field::before {
+    animation-duration: 62s;
+  }
+
+  .collection-overview__ornament-arc {
+    top: 40%;
+    width: 70vw;
+    right: -16%;
+  }
+
+  .collection-overview__item:nth-child(even) .collection-overview__ornament-arc {
+    left: -16%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-field::before,
+  .ambient-geometry--circle,
+  .ambient-geometry--square,
+  .ambient-geometry--diamond,
+  .collection-overview__ornament-arc,
+  .collection-overview__ornament-arc::after {
+    animation: none !important;
+  }
+}
+
+/* v102: simplify collection ornament to one restrained open arc ----------- */
+@keyframes collection-arc-drift-minimal {
+  0% { transform: translate3d(0, calc(-50% - 2px), 0) rotate(-8deg); }
+  50% { transform: translate3d(0, calc(-50% + 1px), 0) rotate(-7deg); }
+  100% { transform: translate3d(0, calc(-50% - 3px), 0) rotate(-6deg); }
+}
+
+.collection-overview__ornament-arc {
+  top: 52%;
+  right: 5%;
+  width: clamp(260px, 24vw, 380px);
+  border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+  border-left-color: transparent;
+  border-bottom-color: transparent;
+  opacity: 0.72;
+  transform: translateY(-50%) rotate(-7deg);
+  animation: collection-arc-drift-minimal 26s ease-in-out infinite;
+}
+
+.collection-overview__ornament-arc::after {
+  content: none;
+  display: none;
+}
+
+.collection-overview__item:nth-child(even) .collection-overview__ornament-arc {
+  right: auto;
+  left: 5%;
+  transform: translateY(-50%) rotate(7deg) scaleX(-1);
+  animation-delay: -13s;
+}
+
+/* The global background geometry keeps moving, but with a calmer amplitude. */
+.ambient-geometry--circle {
+  animation-duration: 64s;
+}
+
+.ambient-geometry--square {
+  animation-duration: 58s;
+}
+
+.ambient-geometry--diamond {
+  animation-duration: 62s;
+}
+
+.ambient-field::before {
+  animation-duration: 72s;
+}
+
+@media (max-width: 960px) {
+  .collection-overview__ornament-arc {
+    width: min(54vw, 280px);
+    right: 0;
+  }
+
+  .collection-overview__item:nth-child(even) .collection-overview__ornament-arc {
+    left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .collection-overview__ornament-arc {
+    top: 42%;
+    width: 66vw;
+    right: -18%;
+    opacity: 0.5;
+    animation-duration: 30s;
+  }
+
+  .collection-overview__item:nth-child(even) .collection-overview__ornament-arc {
+    left: -18%;
+  }
+}
+
+/* v103: remove the collection-entry arc ornament entirely ---------------- */
+.collection-overview__ornament {
+  display: none !important;
+}
+
+/* v104: widen the drift range of ambient background geometry ------------- */
+@keyframes ambient-wash-drift-v3 {
+  0% {
+    transform: translate3d(-2.2vw, -1.4vh, 0);
+    opacity: 0.86;
+  }
+  50% {
+    transform: translate3d(0.6vw, 0.9vh, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(2.4vw, -0.8vh, 0);
+    opacity: 0.9;
+  }
+}
+
+@keyframes geometry-circle-float-v3 {
+  0% { transform: translate3d(-2.8vw, -1.8vh, 0) rotate(-5deg) scale(0.988); }
+  50% { transform: translate3d(0.2vw, 0.6vh, 0) rotate(-1deg) scale(1.004); }
+  100% { transform: translate3d(3vw, 1.9vh, 0) rotate(5deg) scale(1.018); }
+}
+
+@keyframes geometry-square-float-v3 {
+  0% { transform: translate3d(2.1vw, -1.8vh, 0) rotate(17deg) scale(1.012); }
+  50% { transform: translate3d(-0.4vw, 0.45vh, 0) rotate(21deg) scale(1); }
+  100% { transform: translate3d(-2.7vw, 1.9vh, 0) rotate(25deg) scale(0.984); }
+}
+
+@keyframes geometry-diamond-float-v3 {
+  0% { transform: translate3d(-1.9vw, 1.9vh, 0) rotate(39deg) scale(0.986); }
+  50% { transform: translate3d(0.3vw, -0.25vh, 0) rotate(43deg) scale(1.002); }
+  100% { transform: translate3d(2.5vw, -1.9vh, 0) rotate(47deg) scale(1.016); }
+}
+
+.ambient-field::before {
+  animation-name: ambient-wash-drift-v3;
+}
+
+.ambient-geometry--circle {
+  animation-name: geometry-circle-float-v3;
+}
+
+.ambient-geometry--square {
+  animation-name: geometry-square-float-v3;
+}
+
+.ambient-geometry--diamond {
+  animation-name: geometry-diamond-float-v3;
+}
+
+/* v105: slightly speed up ambient background drift ----------------------- */
+.ambient-geometry--circle {
+  animation-duration: 52s;
+}
+
+.ambient-geometry--square {
+  animation-duration: 47s;
+}
+
+.ambient-geometry--diamond {
+  animation-duration: 51s;
+}
+
+.ambient-field::before {
+  animation-duration: 60s;
+}
+
+@media (max-width: 960px) {
+  .ambient-geometry--circle {
+    animation-duration: 56s;
+  }
+
+  .ambient-geometry--square {
+    animation-duration: 50s;
+  }
+
+  .ambient-geometry--diamond {
+    animation-duration: 54s;
+  }
+
+  .ambient-field::before {
+    animation-duration: 64s;
+  }
+}
+
+@media (max-width: 640px) {
+  .ambient-geometry--circle {
+    animation-duration: 58s;
+  }
+
+  .ambient-geometry--square {
+    animation-duration: 52s;
+  }
+
+  .ambient-geometry--diamond {
+    animation-duration: 56s;
+  }
+
+  .ambient-field::before {
+    animation-duration: 66s;
+  }
+}
+
+/* v106: tune ambient background geometry for phone layouts ---------------- */
+@media (max-width: 640px) {
+  .ambient-field {
+    opacity: min(0.72, calc(var(--ambient-opacity, 0.5) * 1.08));
+  }
+
+  /* Re-compose the fixed background geometry around the narrow viewport so
+     it frames the content instead of crowding the center column. */
+  .ambient-geometry {
+    opacity: 0.92;
+  }
+
+  .ambient-geometry--circle {
+    top: -20vw;
+    left: -42vw;
+    width: clamp(220px, 76vw, 340px);
+    animation-duration: 58s;
+  }
+
+  .ambient-geometry--square {
+    top: 12svh;
+    right: -26vw;
+    width: clamp(112px, 33vw, 176px);
+    animation-duration: 52s;
+  }
+
+  .ambient-geometry--diamond {
+    left: -24vw;
+    bottom: 8svh;
+    width: clamp(126px, 36vw, 188px);
+    animation-duration: 56s;
+  }
+
+  .ambient-field::before {
+    background:
+      radial-gradient(circle at 26% 16%, rgba(255, 255, 255, 0.9), transparent 34%),
+      radial-gradient(circle at 82% 76%, rgba(214, 208, 198, 0.28), transparent 42%);
+    animation-duration: 66s;
+  }
+
+  .ambient-geometry span {
+    border-width: 1px;
+    border-color: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
+}
+
+@media (max-width: 390px) {
+  .ambient-field {
+    opacity: min(0.66, calc(var(--ambient-opacity, 0.5) * 1.02));
+  }
+
+  .ambient-geometry--circle {
+    top: -24vw;
+    left: -48vw;
+    width: clamp(210px, 82vw, 320px);
+  }
+
+  .ambient-geometry--square {
+    top: 14svh;
+    right: -30vw;
+    width: clamp(104px, 31vw, 150px);
+  }
+
+  .ambient-geometry--diamond {
+    left: -28vw;
+    bottom: 10svh;
+    width: clamp(118px, 34vw, 170px);
+  }
+}
