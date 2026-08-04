@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ArrowDownRight, ArrowLeft, ArrowRight, Circle, Square, StarFour, X } from "@phosphor-icons/react";
+import { ArrowDownRight, ArrowLeft, ArrowRight, Circle, Moon, Square, StarFour, SunDim, X } from "@phosphor-icons/react";
 import portfolioContent from "../content/site.json";
 import { resolveExhibitLayout, resolveRelatedGroupLayout } from "./exhibit-layout";
 import { createPublicPhotoNumberMap, publicPhotoIds } from "./content-model";
@@ -122,6 +122,32 @@ function photoParameterItems(photo) {
   ].filter(([, value]) => Boolean(value));
 }
 
+function normalizeThemeMode(value, fallback = "light") {
+  return value === "dark" || value === "light" ? value : fallback;
+}
+
+function resolveThemeTokens(theme = {}, mode = "light") {
+  const light = {
+    paper: theme.paper || "#f7f5f0",
+    ink: theme.ink || "#252421",
+    muted: theme.muted || "#77736d",
+    accent: theme.accent || "#bb2d24",
+    ambientOpacity: typeof theme.ambientOpacity === "number" ? theme.ambientOpacity : 0.5,
+    motionSeconds: theme.motionSeconds || 60,
+  };
+
+  if (mode !== "dark") return light;
+
+  return {
+    paper: theme.darkPaper || "#121416",
+    ink: theme.darkInk || "#ede7dd",
+    muted: theme.darkMuted || "#a7a095",
+    accent: theme.darkAccent || light.accent,
+    ambientOpacity: typeof theme.darkAmbientOpacity === "number" ? theme.darkAmbientOpacity : Math.min(0.88, light.ambientOpacity + 0.08),
+    motionSeconds: light.motionSeconds,
+  };
+}
+
 function PhotoDisplayDetails({ photo, language, compact = false }) {
   const parameters = photoParameterItems(photo);
   const description = localizedPhotoDescription(photo, language).trim();
@@ -142,8 +168,13 @@ function PhotoDisplayDetails({ photo, language, compact = false }) {
   );
 }
 
-function routeFromHash() {
-  const raw = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+function routeFromHashValue(hashValue = "") {
+  let raw = "";
+  try {
+    raw = decodeURIComponent(String(hashValue).replace(/^#/, ""));
+  } catch {
+    raw = String(hashValue).replace(/^#/, "");
+  }
   if (!raw || raw === "top") return { page: "home", anchor: "top" };
   if (["collections", "recent"].includes(raw)) return { page: "home", anchor: raw };
   if (raw === "/collections") return { page: "collections" };
@@ -151,6 +182,10 @@ function routeFromHash() {
   if (raw === "/about") return { page: "about" };
   if (raw.startsWith("/collection/")) return { page: "collection", id: raw.slice("/collection/".length) };
   return { page: "home", anchor: "top" };
+}
+
+function routeFromHash() {
+  return routeFromHashValue(window.location.hash);
 }
 
 function normalizeCollectionRouteId(value) {
@@ -164,6 +199,11 @@ function normalizeCollectionRouteId(value) {
 
 function collectionHref(collection) {
   return `#/collection/${encodeURIComponent(collection.id)}`;
+}
+
+function isSameRenderedRoute(currentRoute, nextRoute) {
+  return currentRoute.page === nextRoute.page
+    && normalizeCollectionRouteId(currentRoute.id) === normalizeCollectionRouteId(nextRoute.id);
 }
 
 function pageTransitionDirection(currentRoute, nextRoute) {
@@ -245,6 +285,25 @@ function LanguageSwitcher({ language, onChange }) {
       <button type="button" aria-pressed={language === "zh"} onClick={() => onChange("zh")}>中文</button>
       <i>/</i>
       <button type="button" aria-pressed={language === "ja"} onClick={() => onChange("ja")}>日本語</button>
+    </div>
+  );
+}
+
+function ThemeModeSwitcher({ mode, onChange, language }) {
+  const isDark = mode === "dark";
+  const label = language === "zh" ? "显示模式" : "表示モード";
+  return (
+    <div className="theme-switcher" role="group" aria-label={label}>
+      <span>THEME</span>
+      <button type="button" aria-pressed={!isDark} onClick={() => onChange("light")}>
+        <SunDim size={13} weight={!isDark ? "fill" : "regular"} />
+        <em>{language === "zh" ? "浅色" : "ライト"}</em>
+      </button>
+      <i>/</i>
+      <button type="button" aria-pressed={isDark} onClick={() => onChange("dark")}>
+        <Moon size={13} weight={isDark ? "fill" : "regular"} />
+        <em>{language === "zh" ? "暗色" : "ダーク"}</em>
+      </button>
     </div>
   );
 }
@@ -1137,6 +1196,7 @@ function ArchivePage({ collections, works, onOpen, language, publicNumberMap }) 
 function AboutPage({ content, language }) {
   const avatarSrc = String(content.site.aboutAvatarSrc || "").trim();
   const avatarAlt = String(content.site.aboutAvatarAlt || content.site.aboutName || "").trim();
+  const contactEmail = String(content.site.contactEmail || "2228055359@qq.com").trim();
 
   return (
     <main className="about-page" id="about" aria-labelledby="about-title">
@@ -1158,6 +1218,12 @@ function AboutPage({ content, language }) {
           <p lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.aboutZh || content.site.aboutJa : content.site.aboutJa}</p>
           <p>{content.site.aboutEn}</p>
         </div>
+        {contactEmail && (
+          <a className="about-page__contact" href={`mailto:${contactEmail}`}>
+            <span>{language === "zh" ? "联系邮箱" : "連絡先"}</span>
+            <b>{contactEmail}</b>
+          </a>
+        )}
         <a className="text-link" href="#/collections"><ArrowLeft size={17} weight="thin" /><span>{language === "zh" ? "返回作品集" : "作品集へ戻る"}</span></a>
       </div>
     </main>
@@ -1364,14 +1430,22 @@ export function App() {
   const lightboxHistoryRef = useRef(null);
   const [previewCollectionId, setPreviewCollectionId] = useState(null);
   const [language, setLanguage] = useState(() => {
-    const storedLanguage = window.localStorage.getItem("hakune-language-v3");
-    return storedLanguage === "ja" || storedLanguage === "zh" ? storedLanguage : "zh";
+    const storedLanguage = window.localStorage.getItem("hakune-language-v4");
+    return storedLanguage === "zh" || storedLanguage === "ja" ? storedLanguage : "ja";
+  });
+  const [themeMode, setThemeMode] = useState(() => {
+    try {
+      return normalizeThemeMode(window.localStorage.getItem("hakune-theme-mode-v2"), "light");
+    } catch {
+      return "light";
+    }
   });
   const [route, setRoute] = useState(routeFromHash);
   const routeRef = useRef(route);
   const routePositionBehaviorRef = useRef("auto");
   const motionRootRef = useRef(null);
   const isStudioPreview = useMemo(() => new URLSearchParams(window.location.search).has("studioPreview"), []);
+  const resolvedTheme = useMemo(() => resolveThemeTokens(content.theme, themeMode), [content.theme, themeMode]);
 
   const visibleCollections = useMemo(() => {
     const published = content.collections.filter((item) => item.status !== "draft" && item.exhibits.length > 0);
@@ -1394,6 +1468,40 @@ export function App() {
   const recentWorks = useMemo(() => [...works].sort((left, right) => photoTimestamp(right) - photoTimestamp(left)).slice(0, 6), [works]);
   const heroWork = photoMap.get(defaultCollection?.coverPhotoId) || recentWorks[0] || works[0];
   const activeCollection = visibleCollections.find((collection) => collection.id === route.id) || defaultCollection;
+
+  const handleInternalRouteClick = useCallback((event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const anchor = event.target.closest?.("a[href]");
+    if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+
+    const href = anchor.getAttribute("href");
+    if (!href || !href.startsWith("#")) return;
+
+    const rawHash = href.replace(/^#/, "");
+    const isApplicationRoute = !rawHash
+      || rawHash === "top"
+      || ["collections", "recent", "/collections", "/archive", "/about"].includes(rawHash)
+      || rawHash.startsWith("/collection/");
+    if (!isApplicationRoute) return;
+
+    const nextRoute = routeFromHashValue(href);
+    if (isSameRenderedRoute(routeRef.current, nextRoute)) return;
+
+    // Updating location.hash directly lets mobile browsers jump the old page
+    // to the target anchor before the transition cover is visible. pushState
+    // changes the URL without native scrolling, then the existing transition
+    // pipeline receives one synthetic hashchange event.
+    event.preventDefault();
+    const oldURL = window.location.href;
+    const nextURL = new URL(oldURL);
+    nextURL.hash = href;
+    window.history.pushState(window.history.state, "", nextURL);
+
+    const hashEvent = typeof HashChangeEvent === "function"
+      ? new HashChangeEvent("hashchange", { oldURL, newURL: nextURL.href })
+      : new Event("hashchange");
+    window.dispatchEvent(hashEvent);
+  }, []);
 
   useEffect(() => {
     contentRef.current = content;
@@ -1533,9 +1641,29 @@ export function App() {
   }, [isStudioPreview]);
 
   useEffect(() => {
-    window.localStorage.setItem("hakune-language-v3", language);
+    window.localStorage.setItem("hakune-language-v4", language);
     document.documentElement.lang = language === "zh" ? "zh-CN" : "ja";
   }, [language]);
+
+  useLayoutEffect(() => {
+    const mode = normalizeThemeMode(themeMode, "light");
+    const root = document.documentElement;
+
+    try {
+      window.localStorage.setItem("hakune-theme-mode-v2", mode);
+    } catch {
+      // Ignore storage failures; the current session still reflects the choice.
+    }
+
+    root.dataset.themeMode = mode;
+    root.style.colorScheme = mode;
+    root.style.setProperty("--paper", resolvedTheme.paper);
+    root.style.setProperty("--ink", resolvedTheme.ink);
+    root.style.setProperty("--muted", resolvedTheme.muted);
+    root.style.setProperty("--accent", resolvedTheme.accent);
+    root.style.setProperty("--ambient-opacity", String(resolvedTheme.ambientOpacity));
+    root.style.setProperty("--ambient-duration", `${resolvedTheme.motionSeconds}s`);
+  }, [themeMode, resolvedTheme]);
 
   useEffect(() => {
     const customTitle = String(content.site.browserTitle || "").trim();
@@ -1694,17 +1822,18 @@ export function App() {
 
   if (!defaultCollection || !heroWork) return <main className="empty-archive">当前没有可展示的摄影分类。</main>;
 
+  const contactEmail = String(content.site.contactEmail || "2228055359@qq.com").trim();
   const themeStyle = {
-    "--paper": content.theme.paper,
-    "--ink": content.theme.ink,
-    "--muted": content.theme.muted,
-    "--accent": content.theme.accent,
-    "--ambient-opacity": content.theme.ambientOpacity,
-    "--ambient-duration": `${content.theme.motionSeconds}s`,
+    "--paper": resolvedTheme.paper,
+    "--ink": resolvedTheme.ink,
+    "--muted": resolvedTheme.muted,
+    "--accent": resolvedTheme.accent,
+    "--ambient-opacity": resolvedTheme.ambientOpacity,
+    "--ambient-duration": `${resolvedTheme.motionSeconds}s`,
   };
 
   return (
-    <div className="site-shell" style={themeStyle}>
+    <div className="site-shell" style={themeStyle} data-theme-mode={themeMode} onClickCapture={handleInternalRouteClick}>
       <div className="reading-progress" aria-hidden="true" />
       <AmbientField />
       <PageTransitionWipe />
@@ -1715,7 +1844,10 @@ export function App() {
         collections={visibleCollections}
         photoMap={photoMap}
       />
-      <LanguageSwitcher language={language} onChange={setLanguage} />
+      <div className="site-preference-controls">
+        <LanguageSwitcher language={language} onChange={setLanguage} />
+        {!isStudioPreview && <ThemeModeSwitcher mode={themeMode} onChange={setThemeMode} language={language} />}
+      </div>
 
       <div ref={motionRootRef} className={`page-transition-layer page-transition-layer--${route.page} motion-root`} key={`${route.page}-${route.id || ""}`}>
         {route.page === "home" && (
@@ -1754,6 +1886,7 @@ export function App() {
         <footer className="site-footer reveal">
           <a href="#top">{content.site.archiveName}</a>
           <p>{language === "zh" ? content.site.footerTextZh || content.site.footerText : content.site.footerText}</p>
+          {contactEmail && <a className="site-footer__contact" href={`mailto:${contactEmail}`}>{contactEmail}</a>}
           <p>{content.site.copyright}</p>
         </footer>
       </div>

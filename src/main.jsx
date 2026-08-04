@@ -7,6 +7,21 @@ import { setDocumentFavicon } from "./site-assets";
 
 setDocumentFavicon("");
 
+function readInitialPreference(key, allowed, fallback) {
+  try {
+    const value = window.localStorage.getItem(key);
+    return allowed.includes(value) ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+const initialLanguage = readInitialPreference("hakune-language-v4", ["zh", "ja"], "ja");
+const initialThemeMode = readInitialPreference("hakune-theme-mode-v2", ["light", "dark"], "light");
+document.documentElement.lang = initialLanguage === "zh" ? "zh-CN" : "ja";
+document.documentElement.dataset.themeMode = initialThemeMode;
+document.documentElement.style.colorScheme = initialThemeMode;
+
 const wantsStudio = window.location.pathname.startsWith("/studio");
 
 function StudioUnavailable() {

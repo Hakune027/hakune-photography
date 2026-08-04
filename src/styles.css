@@ -8264,3 +8264,402 @@ body.lightbox-open {
     width: clamp(118px, 34vw, 170px);
   }
 }
+
+/* v107: dark mode switcher and palette support --------------------------- */
+.site-shell,
+.site-shell *::before,
+.site-shell *::after {
+  transition: background-color 260ms ease, border-color 260ms ease, color 260ms ease;
+}
+
+.theme-switcher {
+  position: fixed;
+  z-index: 80;
+  top: 62px;
+  right: 3.2vw;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  color: var(--muted);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.theme-switcher > span {
+  margin-right: 3px;
+  font-size: 6px;
+  letter-spacing: 0.17em;
+}
+
+.theme-switcher button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font-family: var(--serif);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.theme-switcher button em {
+  font-style: normal;
+}
+
+.theme-switcher button[aria-pressed="true"] {
+  color: var(--ink);
+}
+
+.theme-switcher i {
+  color: color-mix(in srgb, var(--ink) 22%, transparent);
+  font-size: 8px;
+  font-style: normal;
+}
+
+.site-shell[data-theme-mode="dark"] {
+  color-scheme: dark;
+}
+
+.site-shell[data-theme-mode="dark"] .ambient-field::before {
+  background:
+    radial-gradient(circle at 20% 18%, rgba(255, 255, 255, 0.06), transparent 32%),
+    radial-gradient(circle at 76% 72%, rgba(198, 181, 163, 0.08), transparent 42%);
+}
+
+.site-shell[data-theme-mode="dark"] .archive-nav__collections-panel,
+.site-shell[data-theme-mode="dark"] .language-switcher,
+.site-shell[data-theme-mode="dark"] .theme-switcher,
+.site-shell[data-theme-mode="dark"] .lightbox__caption {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+
+.site-shell[data-theme-mode="dark"] .archive-nav__collections-panel,
+.site-shell[data-theme-mode="dark"] .language-switcher,
+.site-shell[data-theme-mode="dark"] .theme-switcher {
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+}
+
+.site-shell[data-theme-mode="dark"] .lightbox__backdrop {
+  background: rgba(8, 9, 10, 0.82);
+}
+
+.site-shell[data-theme-mode="dark"] .lightbox__caption {
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+}
+
+@media (max-width: 960px) {
+  .theme-switcher {
+    top: 54px;
+    padding: 7px 8px;
+  }
+
+  .theme-switcher > span {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .theme-switcher {
+    top: 50px;
+    right: 10px;
+    gap: 5px;
+  }
+
+  .theme-switcher button {
+    font-size: 7px;
+  }
+}
+
+/* v108: make dark mode cover the whole viewport and align preference controls */
+html,
+body,
+#root {
+  min-height: 100%;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+html,
+body,
+#root,
+.site-shell {
+  transition: color 260ms ease, background-color 260ms ease;
+}
+
+.site-shell {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.site-preference-controls {
+  position: fixed;
+  z-index: 84;
+  top: 17px;
+  right: 3.2vw;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.site-preference-controls .language-switcher,
+.site-preference-controls .theme-switcher {
+  position: static;
+  inset: auto;
+  height: 34px;
+  flex: 0 0 auto;
+  box-shadow: none;
+}
+
+.site-preference-controls .theme-switcher {
+  padding-block: 0;
+}
+
+.site-shell[data-theme-mode="dark"] .archive-nav {
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+}
+
+.site-shell[data-theme-mode="dark"] .site-preference-controls .language-switcher,
+.site-shell[data-theme-mode="dark"] .site-preference-controls .theme-switcher {
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .18);
+}
+
+@media (max-width: 960px) {
+  .site-preference-controls {
+    top: 14px;
+    right: 16px;
+    gap: 6px;
+  }
+
+  .site-preference-controls .language-switcher,
+  .site-preference-controls .theme-switcher {
+    height: 32px;
+  }
+}
+
+@media (max-width: 640px) {
+  .site-preference-controls {
+    top: 9px;
+    right: 10px;
+    gap: 5px;
+  }
+
+  .site-preference-controls .language-switcher,
+  .site-preference-controls .theme-switcher {
+    height: 30px;
+    padding-inline: 8px;
+  }
+
+  .site-preference-controls .theme-switcher > span,
+  .site-preference-controls .theme-switcher i,
+  .site-preference-controls .theme-switcher button em {
+    display: none;
+  }
+
+  .site-preference-controls .theme-switcher button {
+    min-width: 18px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 390px) {
+  .site-preference-controls {
+    right: 8px;
+  }
+
+  .site-preference-controls .language-switcher {
+    gap: 4px;
+    padding-inline: 7px;
+  }
+
+  .site-preference-controls .theme-switcher {
+    gap: 5px;
+    padding-inline: 7px;
+  }
+}
+
+/* v109: Japanese/light defaults and more stable mobile typography -------- */
+:root {
+  --serif-ja: "Noto Serif JP", "Noto Serif CJK JP", "Source Han Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
+  --serif-zh: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", STSong, "Noto Serif JP", SimSun, serif;
+}
+
+html[lang="ja"] {
+  --serif: var(--serif-ja);
+}
+
+html[lang="zh-CN"] {
+  --serif: var(--serif-zh);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.site-shell,
+.site-shell button,
+.site-shell input,
+.site-shell textarea,
+.site-shell select {
+  font-synthesis: none;
+  font-synthesis-weight: none;
+  font-synthesis-style: none;
+}
+
+.site-shell :where(h1, h2, h3, h4, h5, h6, p, a, button, span, small, b, strong, dt, dd) {
+  font-optical-sizing: none;
+}
+
+/* Several Android browsers synthesize bold for b/strong when the requested
+   CJK weight is missing. Editorial text uses a single real 400 weight. */
+@media (max-width: 640px) {
+  .site-shell b,
+  .site-shell strong {
+    font-weight: 400;
+  }
+
+  .archive-nav,
+  .archive-nav button,
+  .archive-nav a,
+  .language-switcher,
+  .language-switcher button,
+  .theme-switcher,
+  .theme-switcher button,
+  .collection-page,
+  .collections-page,
+  .archive-page,
+  .about-page {
+    font-synthesis: none;
+  }
+
+  .archive-nav__brand,
+  .archive-nav nav a,
+  .language-switcher button,
+  .theme-switcher button,
+  .chapter-nav button,
+  .collection-hero h1,
+  .collection-overview__copy h3,
+  .exhibit__heading h2,
+  .work-card__meta h4,
+  .recent-card__meta b,
+  .archive-card__meta b,
+  .about-page__lead,
+  .about-page__name,
+  .photo-display-details__description,
+  .lightbox__identity-title {
+    font-family: var(--serif);
+    font-weight: 400;
+  }
+}
+
+/* v110: contact details and stable mobile route transitions --------------- */
+.about-page__contact {
+  width: min(100%, 720px);
+  display: grid;
+  grid-template-columns: minmax(84px, .32fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: clamp(24px, 4vw, 58px);
+  margin: -22px 0 clamp(40px, 6vh, 68px);
+  padding: 17px 0;
+  border-top: 1px solid var(--soft-rule);
+  border-bottom: 1px solid var(--soft-rule);
+  color: var(--muted);
+  font-family: var(--sans);
+  letter-spacing: .09em;
+  transition: color 220ms ease, border-color 260ms ease;
+}
+
+.about-page__contact span {
+  font-size: 7px;
+  letter-spacing: .18em;
+}
+
+.about-page__contact b {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: .08em;
+}
+
+.about-page__contact:hover {
+  color: var(--accent);
+}
+
+footer.site-footer {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+}
+
+.site-footer__contact {
+  color: var(--muted);
+  font-family: var(--sans);
+  letter-spacing: .1em;
+  transition: color 220ms ease;
+}
+
+.site-footer__contact:hover {
+  color: var(--accent);
+}
+
+.site-footer.is-visible > *:nth-child(4) {
+  animation-delay: 450ms;
+}
+
+@media (max-width: 900px) {
+  .about-page__contact {
+    width: 100%;
+    grid-template-columns: 1fr;
+    gap: 9px;
+    margin: -12px 0 34px;
+    padding: 15px 0;
+  }
+
+  .about-page__contact b {
+    font-size: 9px;
+  }
+
+  footer.site-footer {
+    grid-template-columns: 1fr;
+  }
+}
+
+.about-page__body.is-visible > *:nth-child(5) {
+  animation-delay: 310ms;
+}
+
+/* v111: soften dark ambient glow and dim the about portrait -------------- */
+.site-shell[data-theme-mode="dark"] .ambient-field::before {
+  background:
+    radial-gradient(
+      ellipse 58% 52% at 18% 20%,
+      rgba(255, 255, 255, 0.038) 0%,
+      rgba(255, 255, 255, 0.024) 28%,
+      rgba(255, 255, 255, 0.012) 48%,
+      rgba(255, 255, 255, 0.004) 66%,
+      transparent 82%
+    ),
+    radial-gradient(
+      ellipse 62% 56% at 78% 74%,
+      rgba(189, 174, 158, 0.052) 0%,
+      rgba(189, 174, 158, 0.031) 30%,
+      rgba(189, 174, 158, 0.014) 52%,
+      rgba(189, 174, 158, 0.004) 70%,
+      transparent 86%
+    );
+  opacity: 0.78;
+}
+
+.site-shell[data-theme-mode="dark"] .about-page__portrait img {
+  filter: brightness(.72) saturate(.76) contrast(.96);
+}
+
+.site-shell[data-theme-mode="dark"] .about-page__portrait {
+  background: color-mix(in srgb, var(--paper) 94%, black 6%);
+}

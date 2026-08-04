@@ -3363,3 +3363,155 @@
     width: 82px;
   }
 }
+
+/* v107: Studio dark mode ------------------------------------------------ */
+.studio-ui-theme-switch {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--studio-rule);
+  border-radius: 2px;
+  padding: 0 9px;
+  color: var(--studio-muted);
+  background: color-mix(in srgb, var(--studio-surface) 78%, transparent);
+  font-size: 7px;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+
+.studio-ui-theme-switch > span {
+  margin-right: 2px;
+  color: color-mix(in srgb, var(--studio-ink) 42%, transparent);
+  font-size: 6px;
+  letter-spacing: .16em;
+}
+
+.studio-ui-theme-switch i {
+  color: color-mix(in srgb, var(--studio-ink) 20%, transparent);
+  font-style: normal;
+}
+
+.studio-ui-theme-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  padding: 2px 0;
+  color: var(--studio-muted);
+  background: transparent;
+  font-size: 8px;
+  cursor: pointer;
+  transition: color 180ms ease, opacity 180ms ease;
+}
+
+.studio-ui-theme-switch button em {
+  font-style: normal;
+}
+
+.studio-ui-theme-switch button:hover {
+  color: var(--studio-ink);
+}
+
+.studio-ui-theme-switch button[aria-pressed="true"] {
+  color: var(--studio-accent);
+}
+
+.studio-shell[data-theme="dark"] {
+  --studio-bg: #141619;
+  --studio-surface: #1b1e22;
+  --studio-ink: #ece5dc;
+  --studio-muted: #a79f96;
+  --studio-rule: rgba(236, 229, 220, 0.12);
+  --studio-accent: #d36057;
+  color-scheme: dark;
+}
+
+.studio-shell[data-theme="dark"] .studio-sidebar {
+  color: #f3ede4;
+  background: #0f1114;
+}
+
+.studio-shell[data-theme="dark"] .studio-brand,
+.studio-shell[data-theme="dark"] .studio-sidebar__footer {
+  border-color: rgba(255,255,255,.09);
+}
+
+.studio-shell[data-theme="dark"] .studio-topbar {
+  background: rgba(19, 22, 26, .86);
+}
+
+.studio-shell[data-theme="dark"] .studio-button--primary {
+  color: #15181b;
+  background: #ece5dc;
+}
+
+.studio-shell[data-theme="dark"] .studio-button--secondary {
+  border-color: var(--studio-rule);
+}
+
+.studio-shell[data-theme="dark"] .studio-button--ghost,
+.studio-shell[data-theme="dark"] .studio-ui-language-switch,
+.studio-shell[data-theme="dark"] .studio-ui-theme-switch {
+  background: rgba(255,255,255,.04);
+}
+
+.studio-shell[data-theme="dark"] .studio-save-state.is-saved svg {
+  color: #8ac49f;
+}
+
+.studio-shell[data-theme="dark"] .studio-panel-heading .studio-status-pill.is-published {
+  color: #95d3ae;
+  border-color: rgba(149, 211, 174, .28);
+}
+
+.studio-shell[data-theme="dark"] .studio-panel-heading .studio-status-pill.is-draft {
+  color: #d7b37a;
+  border-color: rgba(215, 179, 122, .22);
+}
+
+.studio-shell[data-theme="dark"] .studio-category-switcher select,
+.studio-shell[data-theme="dark"] .studio-field input,
+.studio-shell[data-theme="dark"] .studio-field textarea,
+.studio-shell[data-theme="dark"] .studio-field select,
+.studio-shell[data-theme="dark"] .studio-search input,
+.studio-shell[data-theme="dark"] .asset-inspector__search input {
+  color: var(--studio-ink);
+  background: var(--studio-surface);
+  border-color: var(--studio-rule);
+}
+
+.studio-shell[data-theme="dark"] .studio-settings-group,
+.studio-shell[data-theme="dark"] .studio-card,
+.studio-shell[data-theme="dark"] .asset-inspector,
+.studio-shell[data-theme="dark"] .photo-pool,
+.studio-shell[data-theme="dark"] .photo-grid-toggle,
+.studio-shell[data-theme="dark"] .studio-preview,
+.studio-shell[data-theme="dark"] .studio-list-card,
+.studio-shell[data-theme="dark"] .local-image-asset-field,
+.studio-shell[data-theme="dark"] .about-avatar-field {
+  background: rgba(255,255,255,.025);
+  border-color: var(--studio-rule);
+}
+
+.studio-shell[data-theme="dark"] .studio-preview header {
+  background: rgba(255,255,255,.02);
+}
+
+@media (max-width: 760px) {
+  .studio-ui-theme-switch > span,
+  .studio-ui-theme-switch i {
+    display: none;
+  }
+
+  .studio-ui-theme-switch {
+    padding-inline: 8px;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 520px) {
+  .studio-ui-theme-switch em {
+    display: none;
+  }
+}

@@ -23,6 +23,8 @@ import {
   Trash,
   UploadSimple,
   X,
+  Moon,
+  SunDim,
 } from "@phosphor-icons/react";
 import "./studio.css";
 import { normalizeExhibitPhotoGroups } from "./content-model";
@@ -118,6 +120,10 @@ const StudioUiContext = createContext({
   language: "zh",
   ui: (zh) => zh,
 });
+
+function normalizeThemeMode(value, fallback = "light") {
+  return value === "dark" || value === "light" ? value : fallback;
+}
 
 function useStudioUi() {
   return useContext(StudioUiContext);
@@ -412,6 +418,7 @@ function SitePanel({ draft, mutate }) {
                 onChange={(value) => updateSite("browserTitle", value)}
                 hint={ui("留空时使用“档案名称 — 写真作品集”；Studio 标签会自动追加“— 编辑器”。", "空欄の場合は「アーカイブ名 — 写真作品集」を使用し、Studio のタブには「— 编辑器」が自動で追加されます。")}
               />
+              <Field label={ui("联系邮箱", "連絡先メール")} value={draft.site.contactEmail || "2228055359@qq.com"} onChange={(value) => updateSite("contactEmail", value)} />
               <SelectField label={ui("首页主分类", "ホームの主作品集")} value={draft.site.defaultCollectionId} onChange={(value) => updateSite("defaultCollectionId", value)}>
                 {draft.collections.map((item) => <option value={item.id} key={item.id}>{item.titleZh?.replace(/\n/g, " ") || item.titleJa.replace(/\n/g, " ")}</option>)}
               </SelectField>
@@ -1655,6 +1662,13 @@ export function Studio() {
       return "zh";
     }
   });
+  const [uiTheme, setUiTheme] = useState(() => {
+    try {
+      return normalizeThemeMode(window.localStorage.getItem("hakune-studio-theme-mode-v1"), "light");
+    } catch {
+      return "light";
+    }
+  });
   const ui = (zh, ja) => uiLanguage === "ja" ? ja : zh;
   const uiContextValue = useMemo(() => ({ language: uiLanguage, ui }), [uiLanguage]);
   const [draft, setDraft] = useState(null);
@@ -1703,6 +1717,21 @@ export function Studio() {
     }
     document.documentElement.lang = uiLanguage === "ja" ? "ja" : "zh-CN";
   }, [uiLanguage]);
+
+  useEffect(() => {
+    const mode = normalizeThemeMode(uiTheme, "light");
+    try {
+      window.localStorage.setItem("hakune-studio-theme-mode-v1", mode);
+    } catch {
+      // Storage can be unavailable in private browsing; the current session still works.
+    }
+    document.documentElement.dataset.studioThemeMode = mode;
+    document.documentElement.style.colorScheme = mode;
+    return () => {
+      delete document.documentElement.dataset.studioThemeMode;
+      document.documentElement.style.colorScheme = "";
+    };
+  }, [uiTheme]);
 
   useEffect(() => {
     if (!draft) {
@@ -1851,7 +1880,7 @@ export function Studio() {
 
   return (
     <StudioUiContext.Provider value={uiContextValue}>
-    <div className="studio-shell" data-ui-language={uiLanguage}>
+    <div className="studio-shell" data-ui-language={uiLanguage} data-theme={uiTheme}>
       <aside className="studio-sidebar">
         <div className="studio-brand"><span>HAKUNE</span><small>CONTENT STUDIO</small></div>
         <nav className="studio-primary-nav" aria-label={ui("Studio 功能", "Studio 機能")}>
@@ -1890,6 +1919,12 @@ export function Studio() {
               <button type="button" aria-pressed={uiLanguage === "zh"} onClick={() => setUiLanguage("zh")}>中文</button>
               <i>/</i>
               <button type="button" aria-pressed={uiLanguage === "ja"} onClick={() => setUiLanguage("ja")}>日本語</button>
+            </div>
+            <div className="studio-ui-theme-switch" role="group" aria-label={ui("编辑器显示模式", "エディター表示モード")}>
+              <span>THEME</span>
+              <button type="button" aria-pressed={uiTheme === "light"} onClick={() => setUiTheme("light")}><SunDim size={14} /><em>{ui("浅色", "ライト")}</em></button>
+              <i>/</i>
+              <button type="button" aria-pressed={uiTheme === "dark"} onClick={() => setUiTheme("dark")}><Moon size={14} /><em>{ui("暗色", "ダーク")}</em></button>
             </div>
             <div className="studio-history-actions"><button type="button" onClick={undo} disabled={!historyRef.current.past.length} title={ui("撤销 Ctrl+Z", "元に戻す Ctrl+Z")}><ArrowLeft size={15} /></button><button type="button" onClick={redo} disabled={!historyRef.current.future.length} title={ui("重做 Ctrl+Shift+Z", "やり直す Ctrl+Shift+Z")}><ArrowRight size={15} /></button></div>
             <span className={`studio-save-state is-${saveState}`}>{saveState === "saved" && <Check size={14} />}{saveState === "dirty" ? ui("尚未保存", "未保存") : saveState === "saving" ? ui("保存中…", "保存中…") : saveState === "error" ? ui("保存失败", "保存失敗") : ui("已保存", "保存済み")}</span>
