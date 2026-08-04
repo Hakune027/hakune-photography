@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import {
+  createPublicPhotoNumberMap,
+  normalizeContent,
+  publicPhotoIds,
+  validateContentModel,
+} from "../src/content-model.js";
+import { getStudioExhibitType, resolveExhibitLayout } from "../src/exhibit-layout.js";
+
+const content = JSON.parse(await readFile(new URL("../content/site.json", import.meta.url), "utf8"));
+
+test("portfolio content has the required top-level structure", () => {
+  assert.equal(content.schemaVersion, 1);
+  assert.ok(content.site?.archiveName);
+  assert.ok(content.theme?.paper);
+  assert.ok(Array.isArray(content.photos));
+  assert.ok(Array.isArray(content.collections));
+  assert.ok(content.collections.length > 0);
+});
+
+test("the current content model passes the same validation used by Studio saves", () => {
+  const normalized = normalizeContent(structuredClone(content));
+  assert.deepEqual(validateContentModel(normalized), []);
+});
+
+test("identifiers are unique and removed legacy fields stay removed", () => {
+  assert.equal(new Set(content.photos.map((photo) => photo.id)).size, content.photos.length);
+  assert.equal(new Set(content.collections.map((collection) => collection.id)).size, content.collections.length);
+  assert.ok(content.collections.some((collection) => collection.id === content.site.defaultCollectionId));
+
+  for (const collection of content.collections) {
+    assert.equal("slug" in collection, false, `${collection.id} does not keep the removed slug field`);
+    assert.equal(new Set(collection.exhibits.map((exhibit) => exhibit.id)).size, collection.exhibits.length);
+    for (const exhibit of collection.exhibits) {
+      assert.equal("groupBy" in exhibit, false, `${exhibit.id} does not keep the removed groupBy field`);
+    }
+  }
+});
+
+test("every collection, cover, and chapter reference resolves to a photo", () => {
+  const photoIds = new Set(content.photos.map((photo) => photo.id));
+
+  for (const collection of content.collections) {
+    assert.ok(photoIds.has(collection.coverPhotoId), `${collection.id} has a valid cover`);
+    assert.equal(new Set(collection.photoIds).size, collection.photoIds.length, `${collection.id} does not repeat a photo`);
+    for (const photoId of collection.photoIds) assert.ok(photoIds.has(photoId), `${collection.id} includes ${photoId}`);
+
+    const collectionPhotoIds = new Set(collection.photoIds);
+    for (const exhibit of collection.exhibits) {
+      assert.ok(Array.isArray(exhibit.works), `${exhibit.id} has a photo list`);
+      assert.equal(new Set(exhibit.works).size, exhibit.works.length, `${exhibit.id} does not repeat a photo`);
+      for (const photoId of exhibit.works) {
+        assert.ok(photoIds.has(photoId), `${exhibit.id} resolves ${photoId}`);
+        assert.ok(collectionPhotoIds.has(photoId), `${exhibit.id} is synchronized to its collection`);
+      }
+    }
+  }
+});
+
+test("public photo numbering is stable and independent from internal photo ids", () => {
+  const publishedCollections = content.collections.filter((collection) => collection.status !== "draft" && collection.exhibits.length > 0);
+  const orderedIds = publicPhotoIds(content, publishedCollections);
+  const publicNumbers = createPublicPhotoNumberMap(content, publishedCollections);
+
+  assert.equal(publicNumbers.size, orderedIds.length);
+  orderedIds.forEach((photoId, index) => {
+    assert.equal(publicNumbers.get(photoId), String(index + 1).padStart(2, "0"));
+  });
+});
+
+test("content validation rejects broken defaults, duplicate ids, and missing references", () => {
+  const broken = normalizeContent(structuredClone(content));
+  broken.site.defaultCollectionId = "missing-collection";
+  broken.photos.push({ ...broken.photos[0] });
+  broken.collections[0].exhibits[0].works.push("missing-photo");
+  broken.collections[0].photoIds.push(broken.collections[0].photoIds[0]);
+
+  const errors = validateContentModel(broken).join("\n");
+  assert.match(errors, /默认分类不存在/);
+  assert.match(errors, /照片编号重复或为空/);
+  assert.match(errors, /不存在的照片/);
+  assert.match(errors, /重复引用照片/);
+});
+
+test("automatic exhibit layouts scale with the number of photographs", () => {
+  assert.equal(resolveExhibitLayout({ type: "auto", works: ["01"] }), "focus");
+  assert.equal(resolveExhibitLayout({ type: "auto", works: ["01", "02"] }), "pair");
+  assert.equal(resolveExhibitLayout({ type: "auto", works: ["01", "02", "03"] }), "trio");
+  assert.equal(resolveExhibitLayout({ type: "auto", works: ["01", "02", "03", "04", "05", "06"] }), "editorial");
+});
+
+test("legacy layout names still migrate to conflict-free current layouts", () => {
+  assert.equal(getStudioExhibitType("diptych"), "auto");
+  assert.equal(resolveExhibitLayout({ type: "diptych", align: "right", works: ["01", "02", "03", "04"] }), "editorial");
+  assert.equal(resolveExhibitLayout({ type: "grid", align: "left", works: Array(12).fill("01") }), "grid");
+});

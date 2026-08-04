@@ -1,0 +1,170 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { validateContentModel } from "./src/content-model.js";
+
+const MAX_BODY_BYTES = 64 * 1024 * 1024;
+
+function jsonResponse(response, status, value) {
+  response.statusCode = status;
+  response.setHeader("Content-Type", "application/json; charset=utf-8");
+  response.setHeader("Cache-Control", "no-store");
+  response.end(JSON.stringify(value));
+}
+
+function readJsonBody(request) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    let settled = false;
+
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
+
+    request.on("data", (chunk) => {
+      if (settled) return;
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        fail(new Error("上传内容超过 64 MB 限制"));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    request.on("end", () => {
+      if (settled) return;
+      try {
+        const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        settled = true;
+        resolve(parsed);
+      } catch {
+        fail(new Error("无法解析保存内容"));
+      }
+    });
+    request.on("error", fail);
+  });
+}
+
+async function writeFileAtomically(filePath, contents) {
+  const temporaryPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  await fs.writeFile(temporaryPath, contents, "utf8");
+  try {
+    await fs.rename(temporaryPath, filePath);
+  } finally {
+    await fs.unlink(temporaryPath).catch(() => {});
+  }
+}
+
+function decodeWebp(data) {
+  const match = /^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/.exec(data || "");
+  if (!match) throw new Error("Studio 只接受处理后的 WebP 图片");
+  return Buffer.from(match[1], "base64");
+}
+
+async function nextAvailablePhotoId(photoDirectory, thumbnailDirectory, requestedId) {
+  let storedNumber = Number(requestedId);
+  let storedId = requestedId;
+
+  while (true) {
+    const displayPath = path.join(photoDirectory, `${storedId}.webp`);
+    const thumbnailPath = path.join(thumbnailDirectory, `${storedId}.webp`);
+    const collision = await Promise.all(
+      [displayPath, thumbnailPath].map((filePath) => fs.access(filePath).then(() => true).catch(() => false)),
+    );
+    if (!collision.some(Boolean)) return storedId;
+    storedNumber += 1;
+    storedId = String(storedNumber).padStart(Math.max(2, requestedId.length), "0");
+  }
+}
+
+async function writePhotoPair(photoDirectory, thumbnailDirectory, storedId, display, thumbnail) {
+  const displayPath = path.join(photoDirectory, `${storedId}.webp`);
+  const thumbnailPath = path.join(thumbnailDirectory, `${storedId}.webp`);
+
+  await fs.writeFile(displayPath, display, { flag: "wx" });
+  try {
+    await fs.writeFile(thumbnailPath, thumbnail, { flag: "wx" });
+  } catch (error) {
+    await fs.unlink(displayPath).catch(() => {});
+    throw error;
+  }
+}
+
+function studioApi() {
+  return {
+    name: "hakune-local-studio",
+    configureServer(server) {
+      const root = server.config.root || process.cwd();
+      const contentPath = path.resolve(root, "content", "site.json");
+      const photoDirectory = path.resolve(root, "public", "photos", "studio");
+      const thumbnailDirectory = path.join(photoDirectory, "thumbs");
+
+      server.middlewares.use(async (request, response, next) => {
+        const pathname = new URL(request.url || "/", "http://studio.local").pathname;
+        if (!pathname.startsWith("/__studio/")) return next();
+
+        try {
+          if (pathname === "/__studio/content" && request.method === "GET") {
+            const content = await fs.readFile(contentPath, "utf8");
+            response.statusCode = 200;
+            response.setHeader("Content-Type", "application/json; charset=utf-8");
+            response.setHeader("Cache-Control", "no-store");
+            response.end(content);
+            return;
+          }
+
+          if (pathname === "/__studio/content" && request.method === "PUT") {
+            const content = await readJsonBody(request);
+            const errors = validateContentModel(content);
+            if (errors.length) return jsonResponse(response, 400, { error: "内容校验失败", details: errors });
+
+            await fs.mkdir(path.dirname(contentPath), { recursive: true });
+            await writeFileAtomically(contentPath, `${JSON.stringify(content, null, 2)}\n`);
+            return jsonResponse(response, 200, { ok: true, savedAt: new Date().toISOString() });
+          }
+
+          if (pathname === "/__studio/upload" && request.method === "POST") {
+            const body = await readJsonBody(request);
+            if (!/^\d{2,5}$/.test(body.id || "")) return jsonResponse(response, 400, { error: "照片编号格式不正确" });
+
+            const display = decodeWebp(body.display);
+            const thumbnail = decodeWebp(body.thumbnail);
+            await fs.mkdir(thumbnailDirectory, { recursive: true });
+
+            const storedId = await nextAvailablePhotoId(photoDirectory, thumbnailDirectory, body.id);
+            await writePhotoPair(photoDirectory, thumbnailDirectory, storedId, display, thumbnail);
+            return jsonResponse(response, 201, {
+              id: storedId,
+              src: `/photos/studio/${storedId}.webp`,
+              thumbSrc: `/photos/studio/thumbs/${storedId}.webp`,
+            });
+          }
+
+          return jsonResponse(response, 404, { error: "未知的 Studio 操作" });
+        } catch (error) {
+          return jsonResponse(response, 500, { error: error.message || "Studio 操作失败" });
+        }
+      });
+    },
+  };
+}
+
+export default defineConfig({
+  build: {
+    outDir: "dist/client",
+  },
+  optimizeDeps: {
+    include: ["react", "react-dom/client"],
+  },
+  server: {
+    host: "0.0.0.0",
+    allowedHosts: ["terminal.local"],
+    warmup: {
+      clientFiles: ["./src/main.jsx"],
+    },
+  },
+  plugins: [react(), studioApi()],
+});

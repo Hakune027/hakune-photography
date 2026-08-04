@@ -1,0 +1,212 @@
+const relatedGroupLayouts = new Set(["auto", "pair", "trio", "grid"]);
+
+export function normalizeExhibitPhotoGroups(exhibit) {
+  if (!exhibit || !Array.isArray(exhibit.photoGroups)) {
+    if (exhibit) delete exhibit.photoGroups;
+    return exhibit;
+  }
+
+  const workIds = new Set(Array.isArray(exhibit.works) ? exhibit.works : []);
+  const claimedPhotoIds = new Set();
+  const groupIds = new Set();
+  const normalizedGroups = [];
+
+  exhibit.photoGroups.forEach((group, index) => {
+    if (!group || typeof group !== "object") return;
+
+    let id = String(group.id || `related-${index + 1}`).trim();
+    if (!id) id = `related-${index + 1}`;
+    if (groupIds.has(id)) {
+      let suffix = 2;
+      while (groupIds.has(`${id}-${suffix}`)) suffix += 1;
+      id = `${id}-${suffix}`;
+    }
+
+    const photoIds = [];
+    for (const photoId of Array.isArray(group.photoIds) ? group.photoIds : []) {
+      if (!workIds.has(photoId) || claimedPhotoIds.has(photoId) || photoIds.includes(photoId)) continue;
+      photoIds.push(photoId);
+      if (photoIds.length === 6) break;
+    }
+
+    if (photoIds.length < 2) return;
+
+    photoIds.forEach((photoId) => claimedPhotoIds.add(photoId));
+    groupIds.add(id);
+    normalizedGroups.push({
+      id,
+      layout: relatedGroupLayouts.has(group.layout) ? group.layout : "auto",
+      photoIds,
+    });
+  });
+
+  if (normalizedGroups.length) exhibit.photoGroups = normalizedGroups;
+  else delete exhibit.photoGroups;
+  return exhibit;
+}
+
+export function chapterPhotoIds(collection) {
+  return [...new Set((collection?.exhibits || []).flatMap((exhibit) => exhibit.works || []))];
+}
+
+export function syncCollectionPhotoIds(content) {
+  const validPhotoIds = new Set((content?.photos || []).map((photo) => photo.id));
+  for (const collection of content?.collections || []) {
+    const compatibleIds = [collection.coverPhotoId, ...chapterPhotoIds(collection)]
+      .filter((photoId) => photoId && validPhotoIds.has(photoId));
+    collection.photoIds = [...new Set(compatibleIds)];
+  }
+  return content;
+}
+
+export function removeLegacyCollectionFields(content) {
+  for (const collection of content?.collections || []) {
+    delete collection.slug;
+    for (const exhibit of collection.exhibits || []) {
+      delete exhibit.groupBy;
+      normalizeExhibitPhotoGroups(exhibit);
+    }
+  }
+  return content;
+}
+
+export function normalizeContent(content) {
+  return removeLegacyCollectionFields(syncCollectionPhotoIds(content));
+}
+
+export function publicPhotoIds(content, collections = content?.collections || []) {
+  const validPhotoIds = new Set((content?.photos || []).map((photo) => photo.id));
+  return [...new Set(collections
+    .flatMap((collection) => collection.photoIds || [])
+    .filter((photoId) => validPhotoIds.has(photoId)))];
+}
+
+export function createPublicPhotoNumberMap(content, collections = content?.collections || []) {
+  return new Map(publicPhotoIds(content, collections)
+    .map((photoId, index) => [photoId, String(index + 1).padStart(2, "0")]));
+}
+
+export function validateContentModel(content) {
+  const errors = [];
+
+  if (!content || typeof content !== "object" || Array.isArray(content)) {
+    return ["内容必须是对象"];
+  }
+  if (!content.site || typeof content.site !== "object") errors.push("缺少网站设置");
+  if (!content.theme || typeof content.theme !== "object") errors.push("缺少主题设置");
+  if (!Array.isArray(content.photos)) errors.push("照片资料必须是数组");
+  if (!Array.isArray(content.collections)) errors.push("分类资料必须是数组");
+  if (errors.length) return errors;
+
+  const photoIds = new Set();
+  for (const photo of content.photos) {
+    if (!photo || typeof photo !== "object") {
+      errors.push("照片记录必须是对象");
+      continue;
+    }
+    const photoId = String(photo.id || "").trim();
+    if (!photoId || photoIds.has(photoId)) errors.push(`照片编号重复或为空：${photoId || "未知"}`);
+    else photoIds.add(photoId);
+  }
+
+  if (!content.collections.length) errors.push("至少需要一个分类");
+
+  const collectionIds = new Set();
+  for (const collection of content.collections) {
+    if (!collection || typeof collection !== "object") {
+      errors.push("分类记录必须是对象");
+      continue;
+    }
+
+    const collectionId = String(collection.id || "").trim();
+    if (!collectionId || collectionIds.has(collectionId)) errors.push(`分类编号重复或为空：${collectionId || "未知"}`);
+    else collectionIds.add(collectionId);
+
+    if (!Array.isArray(collection.photoIds)) {
+      errors.push(`分类 ${collectionId || "未知"} 的照片列表格式错误`);
+      continue;
+    }
+    if (!Array.isArray(collection.exhibits)) {
+      errors.push(`分类 ${collectionId || "未知"} 的章节格式错误`);
+      continue;
+    }
+
+    const collectionPhotoIds = new Set();
+    for (const photoId of collection.photoIds) {
+      if (collectionPhotoIds.has(photoId)) errors.push(`分类 ${collectionId} 重复引用照片 ${photoId}`);
+      collectionPhotoIds.add(photoId);
+      if (!photoIds.has(photoId)) errors.push(`分类 ${collectionId} 引用了不存在的照片 ${photoId}`);
+    }
+
+    if (content.photos.length && !photoIds.has(collection.coverPhotoId)) {
+      errors.push(`分类 ${collectionId} 的封面照片不存在：${collection.coverPhotoId || "未设置"}`);
+    }
+    if (collection.coverPhotoId && !collectionPhotoIds.has(collection.coverPhotoId)) {
+      errors.push(`分类 ${collectionId} 的封面照片未同步到照片列表`);
+    }
+
+    const exhibitIds = new Set();
+    for (const exhibit of collection.exhibits) {
+      if (!exhibit || typeof exhibit !== "object") {
+        errors.push(`分类 ${collectionId} 包含无效章节记录`);
+        continue;
+      }
+      const exhibitId = String(exhibit.id || "").trim();
+      if (!exhibitId || exhibitIds.has(exhibitId)) errors.push(`分类 ${collectionId} 的章节编号重复或为空：${exhibitId || "未知"}`);
+      else exhibitIds.add(exhibitId);
+
+      if (!Array.isArray(exhibit.works)) {
+        errors.push(`章节 ${exhibitId || "未知"} 缺少照片列表`);
+        continue;
+      }
+
+      const workIds = new Set();
+      for (const photoId of exhibit.works) {
+        if (workIds.has(photoId)) errors.push(`章节 ${exhibitId} 重复引用照片 ${photoId}`);
+        workIds.add(photoId);
+        if (!photoIds.has(photoId)) errors.push(`章节 ${exhibitId} 引用了不存在的照片 ${photoId}`);
+        if (!collectionPhotoIds.has(photoId)) errors.push(`章节 ${exhibitId} 的照片 ${photoId} 未同步到所属分类`);
+      }
+
+      if (exhibit.photoGroups !== undefined && !Array.isArray(exhibit.photoGroups)) {
+        errors.push(`章节 ${exhibitId} 的关联组格式错误`);
+        continue;
+      }
+
+      const relatedGroupIds = new Set();
+      const groupedPhotoIds = new Set();
+      for (const group of exhibit.photoGroups || []) {
+        if (!group || typeof group !== "object") {
+          errors.push(`章节 ${exhibitId} 包含无效关联组`);
+          continue;
+        }
+
+        const groupId = String(group.id || "").trim();
+        if (!groupId || relatedGroupIds.has(groupId)) errors.push(`章节 ${exhibitId} 的关联组编号重复或为空：${groupId || "未知"}`);
+        else relatedGroupIds.add(groupId);
+
+        if (!relatedGroupLayouts.has(group.layout || "auto")) errors.push(`关联组 ${groupId || "未知"} 使用了无效布局：${group.layout}`);
+        if (!Array.isArray(group.photoIds) || group.photoIds.length < 2 || group.photoIds.length > 6) {
+          errors.push(`关联组 ${groupId || "未知"} 必须包含 2 至 6 张照片`);
+          continue;
+        }
+
+        const localPhotoIds = new Set();
+        for (const photoId of group.photoIds) {
+          if (localPhotoIds.has(photoId)) errors.push(`关联组 ${groupId} 重复引用照片 ${photoId}`);
+          localPhotoIds.add(photoId);
+          if (!workIds.has(photoId)) errors.push(`关联组 ${groupId} 的照片 ${photoId} 不在当前章节中`);
+          if (groupedPhotoIds.has(photoId)) errors.push(`章节 ${exhibitId} 的照片 ${photoId} 同时属于多个关联组`);
+          groupedPhotoIds.add(photoId);
+        }
+      }
+    }
+  }
+
+  const defaultCollectionId = String(content.site?.defaultCollectionId || "").trim();
+  if (!defaultCollectionId || !collectionIds.has(defaultCollectionId)) {
+    errors.push(`默认分类不存在：${defaultCollectionId || "未设置"}`);
+  }
+
+  return errors;
+}

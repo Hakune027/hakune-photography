@@ -1,0 +1,1502 @@
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowClockwise,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowsIn,
+  ArrowsOut,
+  CaretDown,
+  Check,
+  Desktop,
+  DeviceMobile,
+  DotsSixVertical,
+  Eye,
+  FloppyDisk,
+  FolderOpen,
+  ImageSquare,
+  Layout,
+  MagnifyingGlass,
+  Plus,
+  SlidersHorizontal,
+  Trash,
+  UploadSimple,
+  X,
+} from "@phosphor-icons/react";
+import "./studio.css";
+import { getStudioExhibitType } from "./exhibit-layout";
+import { photoMetadata } from "./photoMetadata";
+
+const primaryViews = [
+  { id: "dashboard", labelZh: "概览", labelJa: "概要", icon: Layout },
+  { id: "site", labelZh: "网站设置", labelJa: "サイト設定", icon: SlidersHorizontal },
+  { id: "photos", labelZh: "照片资料库", labelJa: "写真ライブラリ", icon: ImageSquare },
+];
+
+const languageLabels = {
+  zh: { name: "简体中文", nameJa: "簡体中国語", hint: "默认语言", hintJa: "既定言語" },
+  ja: { name: "日本語", nameJa: "日本語", hint: "访客可切换", hintJa: "訪問者が切替可能" },
+  en: { name: "ENGLISH", nameJa: "ENGLISH", hint: "辅助信息", hintJa: "補助情報" },
+};
+
+const exhibitTypes = {
+  zh: [
+    ["auto", "自动编排 · 推荐"],
+    ["editorial", "画册流 · 错落留白"],
+    ["grid", "规整网格 · 适合多图"],
+    ["sequence", "纵向叙事 · 大图交替"],
+  ],
+  ja: [
+    ["auto", "自動レイアウト · 推奨"],
+    ["editorial", "写真集フロー · 余白を活かす"],
+    ["grid", "整列グリッド · 多数の写真向け"],
+    ["sequence", "縦方向の物語 · 大判交互"],
+  ],
+};
+
+const exhibitTypeDescriptions = {
+  zh: {
+    auto: "按照片数量自动切换单幅、双幅、三幅或多图画册流。",
+    editorial: "用大小与位置变化制造画册节奏，照片再多也会继续排版。",
+    grid: "统一列宽、连续向下扩展，适合照片较多且需要清楚浏览的区块。",
+    sequence: "每张照片保持较大尺寸并左右交替，适合强调观看顺序。",
+  },
+  ja: {
+    auto: "写真数に応じて単写真・2枚・3枚・複数写真の流れを自動で切り替えます。",
+    editorial: "大きさと位置の変化で写真集らしいリズムを作り、写真が増えても継続して配置します。",
+    grid: "列幅を揃えて下方向へ連続配置します。写真が多く、明快に閲覧させたい章に向きます。",
+    sequence: "各写真を大きく保ちながら左右交互に配置し、見る順序を強調します。",
+  },
+};
+
+const previewDevices = {
+  desktop: { width: 1440, height: 1024, labelZh: "桌面", labelJa: "デスクトップ" },
+  mobile: { width: 390, height: 844, labelZh: "手机", labelJa: "モバイル" },
+};
+
+const StudioUiContext = createContext({
+  language: "zh",
+  ui: (zh) => zh,
+});
+
+function useStudioUi() {
+  return useContext(StudioUiContext);
+}
+
+const inputDate = (timestamp) => {
+  const value = new Date(timestamp);
+  return [value.getDate(), value.getMonth() + 1, value.getFullYear()].map((item, index) => index < 2 ? String(item).padStart(2, "0") : item).join(".");
+};
+
+const clone = (value) => structuredClone(value);
+
+function chapterPhotoIds(collection) {
+  return [...new Set((collection?.exhibits || []).flatMap((exhibit) => exhibit.works || []))];
+}
+
+function syncCollectionPhotoIds(content) {
+  const validPhotoIds = new Set((content.photos || []).map((photo) => photo.id));
+  for (const collection of content.collections || []) {
+    const compatibleIds = [collection.coverPhotoId, ...chapterPhotoIds(collection)]
+      .filter((photoId) => photoId && validPhotoIds.has(photoId));
+    collection.photoIds = [...new Set(compatibleIds)];
+  }
+  return content;
+}
+
+function removeLegacyCollectionFields(content) {
+  for (const collection of content.collections || []) {
+    delete collection.slug;
+    for (const exhibit of collection.exhibits || []) delete exhibit.groupBy;
+  }
+  return content;
+}
+
+function studioPublicNumberMap(content) {
+  const validPhotoIds = new Set((content.photos || []).map((photo) => photo.id));
+  const publicPhotoIds = [...new Set((content.collections || [])
+    .filter((collection) => collection.status !== "draft" && (collection.exhibits || []).length > 0)
+    .flatMap((collection) => collection.photoIds || [])
+    .filter((photoId) => validPhotoIds.has(photoId)))];
+  return new Map(publicPhotoIds.map((photoId, index) => [photoId, String(index + 1).padStart(2, "0")]));
+}
+
+function studioPublicNumberLabel(publicNumber) {
+  return publicNumber || "—";
+}
+
+function hydratePhotoMetadata(content) {
+  for (const photo of content.photos || []) {
+    const metadata = photoMetadata[photo.id];
+    if (!metadata) continue;
+    for (const [field, value] of Object.entries(metadata)) {
+      if (!photo[field] && value) photo[field] = value;
+    }
+  }
+  return content;
+}
+
+function ReadOnlyMetadataItem({ label, value, wide = false }) {
+  const { ui } = useStudioUi();
+  const isMissing = !String(value || "").trim();
+  return (
+    <div className={`asset-metadata-item${wide ? " is-wide" : ""}${isMissing ? " is-missing" : ""}`}>
+      <span>{label}</span>
+      <strong>{String(value || "").trim() || ui("未读取", "未取得")}</strong>
+    </div>
+  );
+}
+
+function chapterKey(collectionId, exhibitId) {
+  return `${collectionId}::${exhibitId}`;
+}
+
+function parseChapterKey(value) {
+  const separator = value.indexOf("::");
+  if (separator < 0) return { collectionId: "", exhibitId: "" };
+  return { collectionId: value.slice(0, separator), exhibitId: value.slice(separator + 2) };
+}
+
+function Field({ label, value = "", onChange, multiline = false, type = "text", hint }) {
+  const Input = multiline ? "textarea" : "input";
+  return (
+    <label className="studio-field">
+      <span>{label}</span>
+      <Input type={type} value={value} onChange={(event) => onChange(event.target.value)} rows={multiline ? 4 : undefined} />
+      {hint && <small>{hint}</small>}
+    </label>
+  );
+}
+
+function SelectField({ label, value, onChange, children }) {
+  return (
+    <label className="studio-field">
+      <span>{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)}>{children}</select>
+    </label>
+  );
+}
+
+function PanelHeading({ eyebrow, title, description, action }) {
+  return (
+    <header className="studio-panel-heading">
+      <div><span>{eyebrow}</span><h1>{title}</h1><p>{description}</p></div>
+      {action}
+    </header>
+  );
+}
+
+function SettingsGroup({ eyebrow, title, description, children, open = true, className = "" }) {
+  return (
+    <details className={`studio-settings-group ${className}`} open={open || undefined}>
+      <summary>
+        <div><span>{eyebrow}</span><h2>{title}</h2>{description && <p>{description}</p>}</div>
+        <CaretDown size={17} />
+      </summary>
+      <div className="studio-settings-group__body">{children}</div>
+    </details>
+  );
+}
+
+function LanguageColumn({ language, hint, children }) {
+  return (
+    <section className="studio-language-column">
+      <header><b>{language}</b><span>{hint}</span></header>
+      <div>{children}</div>
+    </section>
+  );
+}
+
+function StudioCard({ eyebrow, title, description, action, children, className = "" }) {
+  return (
+    <section className={`studio-card ${className}`}>
+      <header className="studio-card__header">
+        <div><span>{eyebrow}</span><h2>{title}</h2>{description && <p>{description}</p>}</div>
+        {action}
+      </header>
+      <div className="studio-card__body">{children}</div>
+    </section>
+  );
+}
+
+function LanguageTabs({ value, onChange, languages = ["zh", "ja", "en"] }) {
+  const { language: uiLanguage, ui } = useStudioUi();
+  return (
+    <div className="studio-language-tabs" role="tablist" aria-label={ui("编辑语言", "編集する言語")}>
+      {languages.map((language) => (
+        <button type="button" role="tab" aria-selected={value === language} onClick={() => onChange(language)} key={language}>
+          <b>{uiLanguage === "ja" ? languageLabels[language].nameJa : languageLabels[language].name}</b>
+          <small>{uiLanguage === "ja" ? languageLabels[language].hintJa : languageLabels[language].hint}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function StatusPill({ status }) {
+  const { ui } = useStudioUi();
+  return <span className={`studio-status-pill is-${status}`}>{status === "published" ? ui("公开", "公開") : ui("草稿", "下書き")}</span>;
+}
+
+function parsePhotoDate(value = "") {
+  const [day, month, year] = String(value).split(".").map(Number);
+  return year && month && day ? new Date(year, month - 1, day).getTime() : 0;
+}
+
+function SitePanel({ draft, mutate }) {
+  const { language: uiLanguage, ui } = useStudioUi();
+  const [language, setLanguage] = useState("zh");
+  const updateSite = (key, value) => mutate((next) => { next.site[key] = value; });
+  const updateTheme = (key, value) => mutate((next) => { next.theme[key] = value; });
+
+  const heroFields = {
+    ja: { eyebrow: "heroEyebrow", title: "heroTitleJa", action: "heroAction" },
+    zh: { eyebrow: "heroEyebrowZh", title: "heroTitleZh", action: "heroActionZh" },
+    en: { title: "heroTitleEn", action: "heroActionEn" },
+  }[language];
+
+  const aboutFields = {
+    ja: { label: "aboutLabel", lead: "aboutLead", body: "aboutJa", footer: "footerText" },
+    zh: { label: "aboutLabelZh", lead: "aboutLeadZh", body: "aboutZh", footer: "footerTextZh" },
+    en: { body: "aboutEn" },
+  }[language];
+
+  return (
+    <div className="studio-panel-content">
+      <PanelHeading eyebrow="SITE" title={ui("网站设置", "サイト設定")} description={ui("只处理全站身份、首页文案、作者信息和主题。分类与章节从左侧内容树进入。", "サイト全体の名称、ホーム文言、作者情報、テーマを設定します。作品集と章は左側のコンテンツツリーから編集します。")} />
+
+      <div className="studio-page-grid studio-page-grid--site">
+        <div className="studio-site-sidebar">
+          <StudioCard eyebrow="IDENTITY" title={ui("站点身份", "サイト情報")} description={ui("最常用的两个全局设置。", "使用頻度の高い2つの全体設定です。")}>
+            <div className="studio-form-grid studio-form-grid--single">
+              <Field label={ui("档案名称", "アーカイブ名")} value={draft.site.archiveName} onChange={(value) => updateSite("archiveName", value)} />
+              <SelectField label={ui("首页主分类", "ホームの主作品集")} value={draft.site.defaultCollectionId} onChange={(value) => updateSite("defaultCollectionId", value)}>
+                {draft.collections.map((item) => <option value={item.id} key={item.id}>{item.titleZh?.replace(/\n/g, " ") || item.titleJa.replace(/\n/g, " ")}</option>)}
+              </SelectField>
+            </div>
+          </StudioCard>
+
+          <StudioCard eyebrow="APPEARANCE" title={ui("视觉参数", "表示設定")} description={ui("低频设置集中在这里。", "変更頻度の低い表示設定をまとめています。")}>
+            <div className="studio-color-grid">
+              {[["paper", ui("纸张", "背景")], ["ink", ui("文字", "文字")], ["muted", ui("辅助文字", "補助文字")], ["accent", ui("强调色", "アクセント")]].map(([key, label]) => (
+                <label className="studio-color" key={key}><input type="color" value={draft.theme[key]} onChange={(event) => updateTheme(key, event.target.value)} /><span>{label}</span><code>{draft.theme[key]}</code></label>
+              ))}
+            </div>
+            <div className="studio-range-grid studio-range-grid--stacked">
+              <label className="studio-range"><span>{ui("背景线条透明度", "背景線の不透明度")} <b>{draft.theme.ambientOpacity}</b></span><input type="range" min="0" max="0.8" step="0.05" value={draft.theme.ambientOpacity} onChange={(event) => updateTheme("ambientOpacity", Number(event.target.value))} /></label>
+              <label className="studio-range"><span>{ui("漂浮周期", "浮遊周期")} <b>{draft.theme.motionSeconds} {ui("秒", "秒")}</b></span><input type="range" min="30" max="140" step="2" value={draft.theme.motionSeconds} onChange={(event) => updateTheme("motionSeconds", Number(event.target.value))} /></label>
+            </div>
+          </StudioCard>
+        </div>
+
+        <StudioCard eyebrow="COPY" title={ui("多语言内容", "多言語コンテンツ")} description={ui("切换语言后只编辑当前语言，不再同时面对三列表单。", "言語を切り替え、選択中の言語だけを編集します。")} className="studio-site-copy-card">
+          <LanguageTabs value={language} onChange={setLanguage} />
+          <div className="studio-copy-workspace">
+            <section>
+              <h3>{ui("首页封面", "ホームカバー")}</h3>
+              <div className="studio-form-grid studio-form-grid--single">
+                {heroFields.eyebrow && <Field label={ui("眉题", "アイブロウ")} value={draft.site[heroFields.eyebrow] || ""} onChange={(value) => updateSite(heroFields.eyebrow, value)} />}
+                <Field label={ui("主标题", "メインタイトル")} value={draft.site[heroFields.title] || ""} onChange={(value) => updateSite(heroFields.title, value)} />
+                <Field label={ui("入口按钮", "入口ボタン")} value={draft.site[heroFields.action] || ""} onChange={(value) => updateSite(heroFields.action, value)} />
+              </div>
+            </section>
+            <section>
+              <h3>{ui("作者与页脚", "作者とフッター")}</h3>
+              <div className="studio-form-grid studio-form-grid--single">
+                {language === "ja" && <Field label={ui("作者名称（共用）", "作者名（共通）")} value={draft.site.aboutName} onChange={(value) => updateSite("aboutName", value)} />}
+                {aboutFields.label && <Field label={ui("关于标签", "紹介ラベル")} value={draft.site[aboutFields.label] || ""} onChange={(value) => updateSite(aboutFields.label, value)} />}
+                {aboutFields.lead && <Field label={ui("作者短句", "作者の短文")} value={draft.site[aboutFields.lead] || ""} onChange={(value) => updateSite(aboutFields.lead, value)} />}
+                <Field label={ui("作者介绍", "作者紹介")} value={draft.site[aboutFields.body] || ""} onChange={(value) => updateSite(aboutFields.body, value)} multiline />
+                {aboutFields.footer && <Field label={ui("页脚文字", "フッター文言")} value={draft.site[aboutFields.footer] || ""} onChange={(value) => updateSite(aboutFields.footer, value)} />}
+              </div>
+            </section>
+          </div>
+        </StudioCard>
+      </div>
+    </div>
+  );
+}
+
+function DashboardPanel({ draft, selectedCollectionId, setSelectedCollectionId, setView, setSelectedPhotoId }) {
+  const { ui } = useStudioUi();
+  const publishedCount = draft.collections.filter((item) => item.status === "published").length;
+  const activeCollection = draft.collections.find((item) => item.id === selectedCollectionId) || draft.collections[0];
+  const usedPhotoIds = chapterPhotoIds(activeCollection);
+  const placements = activeCollection.exhibits.reduce((total, exhibit) => total + exhibit.works.length, 0);
+  const recent = [...draft.photos].sort((left, right) => parsePhotoDate(right.date) - parsePhotoDate(left.date)).slice(0, 6);
+
+  return (
+    <div className="studio-panel-content">
+      <PanelHeading eyebrow="OVERVIEW" title={ui("摄影档案概览", "写真アーカイブ概要")} description={ui("从这里判断下一步要做什么：补充分类、编排章节，或处理尚未整理的照片。", "作品集の追加、章の構成、未整理写真の処理など、次に行う作業を確認できます。")} />
+      <div className="studio-stat-grid">
+        <button type="button" onClick={() => setView("collection")}><span>COLLECTIONS</span><strong>{draft.collections.length}</strong><small>{publishedCount} {ui("个已公开", "件公開")}</small></button>
+        <button type="button" onClick={() => setView("photos")}><span>PHOTOS</span><strong>{draft.photos.length}</strong><small>{ui("全部照片资料", "すべての写真資料")}</small></button>
+        <button type="button" onClick={() => setView("chapter")}><span>CHAPTERS</span><strong>{activeCollection.exhibits.length}</strong><small>{activeCollection.titleJa.replace(/\n/g, " ")}</small></button>
+        <button type="button" onClick={() => setView("chapter")}><span>PLACEMENTS</span><strong>{placements}</strong><small>{usedPhotoIds.length} {ui("张照片用于当前作品集", "枚を現在の作品集で使用")}</small></button>
+      </div>
+
+      <div className="studio-dashboard-grid">
+        <StudioCard eyebrow="CURRENT COLLECTION" title={ui("当前分类", "現在の作品集")} action={<button className="studio-button studio-button--secondary" type="button" onClick={() => setView("collection")}>{ui("编辑分类", "作品集を編集")}</button>}>
+          <div className="studio-current-collection">
+            <img src={(draft.photos.find((photo) => photo.id === activeCollection.coverPhotoId) || draft.photos[0])?.thumbSrc || (draft.photos.find((photo) => photo.id === activeCollection.coverPhotoId) || draft.photos[0])?.src} alt="" />
+            <div><StatusPill status={activeCollection.status} /><h3>{activeCollection.titleJa.replace(/\n/g, " ")}</h3><p>{activeCollection.titleEn}</p><dl><div><dt>{ui("使用照片", "使用写真")}</dt><dd>{usedPhotoIds.length}</dd></div><div><dt>{ui("章节", "章")}</dt><dd>{activeCollection.exhibits.length}</dd></div></dl></div>
+          </div>
+        </StudioCard>
+
+        <StudioCard eyebrow="RECENT" title={ui("最近照片", "最近の写真")} action={<button className="studio-button studio-button--secondary" type="button" onClick={() => setView("photos")}>{ui("打开资料库", "ライブラリを開く")}</button>}>
+          <div className="studio-recent-strip">
+            {recent.map((photo) => <button type="button" onClick={() => { setSelectedPhotoId(photo.id); setView("photos"); }} key={photo.id}><img src={photo.thumbSrc || photo.src} alt="" /><span>{photo.id}</span></button>)}
+          </div>
+        </StudioCard>
+      </div>
+    </div>
+  );
+}
+
+function CollectionPanel({ draft, selectedId, mutate, setView, setSelectedExhibitId }) {
+  const { ui } = useStudioUi();
+  const [language, setLanguage] = useState("zh");
+  const collection = draft.collections.find((item) => item.id === selectedId) || draft.collections[0];
+  const update = (key, value) => mutate((next) => {
+    const target = next.collections.find((item) => item.id === collection.id);
+    target[key] = value;
+  });
+  const usedPhotoIds = chapterPhotoIds(collection);
+  const placements = collection.exhibits.reduce((total, exhibit) => total + exhibit.works.length, 0);
+  const cover = draft.photos.find((photo) => photo.id === collection.coverPhotoId) || draft.photos[0];
+  const publicNumberMap = useMemo(() => studioPublicNumberMap(draft), [draft.collections, draft.photos]);
+
+  const languageFields = {
+    ja: { title: "titleJa", status: "statusLabelJa", intro: "introJa" },
+    zh: { title: "titleZh", status: "statusLabelZh", intro: "introZh" },
+    en: { title: "titleEn", status: "statusLabelEn" },
+  }[language];
+
+  const addExhibit = () => {
+    const id = `chapter-${Date.now()}`;
+    mutate((next) => {
+      const target = next.collections.find((item) => item.id === collection.id);
+      target.exhibits.push({ id, type: "auto", ja: "新しい章", zh: "新的章节", en: "NEW CHAPTER", works: [], mark: "square", noteJa: "", noteZh: "", noteEn: "" });
+    });
+    setSelectedExhibitId(id);
+    setView("chapter");
+  };
+
+  const removeCollection = () => {
+    if (draft.collections.length === 1 || !window.confirm(ui(`删除分类“${collection.titleJa}”？照片文件不会被删除。`, `作品集「${collection.titleJa}」を削除しますか？ 写真ファイルは削除されません。`))) return;
+    mutate((next) => {
+      const fallback = next.collections.find((item) => item.id !== collection.id);
+      next.collections = next.collections.filter((item) => item.id !== collection.id);
+      if (next.site.defaultCollectionId === collection.id) next.site.defaultCollectionId = fallback.id;
+    });
+  };
+
+
+  return (
+    <div className="studio-panel-content">
+      <PanelHeading eyebrow="COLLECTION" title={collection.titleJa.replace(/\n/g, " ")} description={ui("分类只负责页面信息和章节结构；所有章节都从同一个全局照片资料库取图。", "作品集ではページ情報と章構成を管理します。すべての章は共通の写真ライブラリから写真を使用します。")} action={<StatusPill status={collection.status} />} />
+
+      <div className="studio-collection-hero">
+        <div className="studio-collection-cover"><img src={cover?.src || cover?.thumbSrc} alt="" /><label><span>{ui("封面照片", "カバー写真")}</span><select value={collection.coverPhotoId} onChange={(event) => update("coverPhotoId", event.target.value)}>{draft.photos.map((photo) => <option value={photo.id} key={photo.id}>{ui("公开", "公開")} {studioPublicNumberLabel(publicNumberMap.get(photo.id))} · {ui("索引", "索引")} {photo.id} · {photo.zh || photo.ja || photo.en}</option>)}</select></label></div>
+        <div className="studio-collection-summary"><span>COLLECTION</span><h2>{collection.titleJa.replace(/\n/g, " ")}</h2><p>{collection.titleEn}</p><dl><div><dt>USED PHOTOS</dt><dd>{usedPhotoIds.length}</dd></div><div><dt>CHAPTERS</dt><dd>{collection.exhibits.length}</dd></div><div><dt>PLACEMENTS</dt><dd>{placements}</dd></div></dl></div>
+      </div>
+
+      <div className="studio-page-grid studio-page-grid--collection">
+        <StudioCard eyebrow="PUBLISH" title={ui("发布与版式", "公開とレイアウト")} description={ui("这里只保留会直接影响公开页面的设置。", "公開ページに直接影響する設定だけをまとめています。")}>
+          <div className="studio-form-grid studio-form-grid--single">
+            <SelectField label={ui("公开状态", "公開状態")} value={collection.status} onChange={(value) => update("status", value)}><option value="published">{ui("公开", "公開")}</option><option value="draft">{ui("草稿", "下書き")}</option></SelectField>
+            <SelectField label={ui("照片尺寸与留白", "写真サイズと余白")} value={collection.density} onChange={(value) => update("density", value)}><option value="air">{ui("余白 · 图片更小", "余白 · 写真を小さく")}</option><option value="standard">{ui("标准 · 推荐", "標準 · 推奨")}</option><option value="record">{ui("记录 · 更紧凑", "記録 · より密に")}</option></SelectField>
+            <Field label={ui("分类标识", "作品集識別子")} value={collection.focus || ""} onChange={(value) => update("focus", value)} hint={ui("例如 STREET / MEMORY", "例：STREET / MEMORY")} />
+            <Field label={ui("章节眉题", "章のアイブロウ")} value={collection.eyebrow} onChange={(value) => update("eyebrow", value)} />
+          </div>
+        </StudioCard>
+
+        <StudioCard eyebrow="COPY" title={ui("分类文字", "作品集テキスト")} description={ui("一次只编辑一种语言。", "一度に1つの言語を編集します。")} className="studio-card--wide">
+          <LanguageTabs value={language} onChange={setLanguage} />
+          <div className="studio-form-grid studio-form-grid--single studio-form-grid--comfortable">
+            <Field label={ui("分类名称", "作品集名")} value={collection[languageFields.title] || ""} onChange={(value) => update(languageFields.title, value)} hint={ui("换行可控制公开页面标题断行", "改行で公開ページのタイトル折返しを調整できます")} />
+            <Field label={ui("档案状态", "アーカイブ状態")} value={collection[languageFields.status] || ""} onChange={(value) => update(languageFields.status, value)} />
+            {languageFields.intro ? <Field label={ui("照片集介绍", "作品集紹介")} value={collection[languageFields.intro] || ""} onChange={(value) => update(languageFields.intro, value)} multiline /> : <p className="studio-field-note">{ui("当前公开页面没有单独的英文介绍字段；英文标题与状态会继续显示。", "現在の公開ページには英語紹介の専用欄がありません。英語タイトルと状態は引き続き表示されます。")}</p>}
+          </div>
+        </StudioCard>
+
+        <StudioCard eyebrow="CHAPTERS" title={ui("章节", "章")} description={ui("点击某一章后进入独立编排界面。", "章を選ぶと専用の編集画面に移動します。")} className="studio-card--full-span" action={<button className="studio-button studio-button--secondary" type="button" onClick={addExhibit}><Plus size={16} /> {ui("新建章节", "章を追加")}</button>}>
+          <div className="studio-chapter-cards">
+            {collection.exhibits.map((exhibit, index) => (
+              <button type="button" onClick={() => { setSelectedExhibitId(exhibit.id); setView("chapter"); }} key={exhibit.id}>
+                <span>{String(index + 1).padStart(2, "0")}</span><div><b>{exhibit.ja}</b><small>{exhibit.en}</small></div><em>{exhibit.works.length} {ui("张", "枚")}</em>
+              </button>
+            ))}
+            {!collection.exhibits.length && <div className="studio-empty-inline"><Layout size={24} weight="thin" /><span>{ui("还没有章节，先建立第一章。", "章がありません。最初の章を作成してください。")}</span></div>}
+          </div>
+        </StudioCard>
+      </div>
+
+      <div className="studio-danger-row"><button type="button" onClick={removeCollection} disabled={draft.collections.length === 1}><Trash size={15} /> {ui("删除这个分类", "この作品集を削除")}</button></div>
+    </div>
+  );
+}
+
+function trimExifText(value) {
+  return String(value || "").replace(/\0+$/g, "").trim();
+}
+
+function formatExifNumber(value, maximumFractionDigits = 2) {
+  if (!Number.isFinite(value)) return "";
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits, useGrouping: false }).format(value);
+}
+
+function formatExifDateTime(value) {
+  const match = /^(\d{4}):(\d{2}):(\d{2})(?:\s+(\d{2}):(\d{2})(?::\d{2})?)?/.exec(trimExifText(value));
+  if (!match) return { date: "", capturedAt: "" };
+  const [, year, month, day, hour, minute] = match;
+  return {
+    date: `${day}.${month}.${year}`,
+    capturedAt: hour && minute ? `${day}.${month}.${year} / ${hour}:${minute}` : `${day}.${month}.${year}`,
+  };
+}
+
+function formatExifShutter(rational) {
+  if (!rational || !Number.isFinite(rational.value) || rational.value <= 0) return "";
+  if (rational.numerator === 1 && rational.denominator > 1) return `1/${rational.denominator} s`;
+  if (rational.value < 1) return `1/${Math.max(1, Math.round(1 / rational.value))} s`;
+  return `${formatExifNumber(rational.value, 2)} s`;
+}
+
+async function readPhotoFileMetadata(file, bitmap) {
+  const fallback = {
+    date: inputDate(file.lastModified),
+    capturedAt: "",
+    camera: "",
+    focal35: "",
+    focal: "",
+    aperture: "",
+    shutter: "",
+    iso: "",
+    dimensions: `${bitmap.width} × ${bitmap.height}`,
+    shape: bitmap.width / bitmap.height > 1.15 ? "landscape" : bitmap.width / bitmap.height < 0.86 ? "portrait" : "square",
+  };
+
+  if (!/jpe?g/i.test(file.type) && !/\.jpe?g$/i.test(file.name)) return fallback;
+
+  try {
+    const buffer = await file.arrayBuffer();
+    const view = new DataView(buffer);
+    if (view.byteLength < 12 || view.getUint16(0, false) !== 0xffd8) return fallback;
+
+    let segmentOffset = 2;
+    let tiffOffset = -1;
+    while (segmentOffset + 4 <= view.byteLength) {
+      if (view.getUint8(segmentOffset) !== 0xff) {
+        segmentOffset += 1;
+        continue;
+      }
+      const markerValue = view.getUint16(segmentOffset, false);
+      segmentOffset += 2;
+      if (markerValue === 0xffd9 || markerValue === 0xffda) break;
+      if (segmentOffset + 2 > view.byteLength) break;
+      const segmentLength = view.getUint16(segmentOffset, false);
+      if (segmentLength < 2 || segmentOffset + segmentLength > view.byteLength) break;
+      const payloadOffset = segmentOffset + 2;
+      const isExif = markerValue === 0xffe1
+        && payloadOffset + 6 <= view.byteLength
+        && view.getUint32(payloadOffset, false) === 0x45786966
+        && view.getUint16(payloadOffset + 4, false) === 0;
+      if (isExif) {
+        tiffOffset = payloadOffset + 6;
+        break;
+      }
+      segmentOffset += segmentLength;
+    }
+
+    if (tiffOffset < 0 || tiffOffset + 8 > view.byteLength) return fallback;
+    const endianMark = view.getUint16(tiffOffset, false);
+    const littleEndian = endianMark === 0x4949;
+    if (!littleEndian && endianMark !== 0x4d4d) return fallback;
+
+    const getUint16 = (offset) => view.getUint16(offset, littleEndian);
+    const getUint32 = (offset) => view.getUint32(offset, littleEndian);
+    const typeSizes = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
+
+    const readEntryValue = (entryOffset) => {
+      if (entryOffset + 12 > view.byteLength) return null;
+      const type = getUint16(entryOffset + 2);
+      const count = getUint32(entryOffset + 4);
+      const byteSize = (typeSizes[type] || 0) * count;
+      if (!byteSize) return null;
+      const valueOffset = byteSize <= 4 ? entryOffset + 8 : tiffOffset + getUint32(entryOffset + 8);
+      if (valueOffset < 0 || valueOffset + byteSize > view.byteLength) return null;
+
+      if (type === 2) {
+        const bytes = new Uint8Array(buffer, valueOffset, Math.max(0, count - 1));
+        return trimExifText(new TextDecoder("ascii").decode(bytes));
+      }
+      if (type === 3) return getUint16(valueOffset);
+      if (type === 4) return getUint32(valueOffset);
+      if (type === 9) return view.getInt32(valueOffset, littleEndian);
+      if (type === 5 || type === 10) {
+        const signed = type === 10;
+        const numerator = signed ? view.getInt32(valueOffset, littleEndian) : getUint32(valueOffset);
+        const denominator = signed ? view.getInt32(valueOffset + 4, littleEndian) : getUint32(valueOffset + 4);
+        return { numerator, denominator, value: denominator ? numerator / denominator : NaN };
+      }
+      return view.getUint8(valueOffset);
+    };
+
+    const readIfd = (relativeOffset) => {
+      const result = new Map();
+      const ifdOffset = tiffOffset + Number(relativeOffset || 0);
+      if (ifdOffset < 0 || ifdOffset + 2 > view.byteLength) return result;
+      const count = getUint16(ifdOffset);
+      for (let index = 0; index < count; index += 1) {
+        const entryOffset = ifdOffset + 2 + index * 12;
+        if (entryOffset + 12 > view.byteLength) break;
+        result.set(getUint16(entryOffset), readEntryValue(entryOffset));
+      }
+      return result;
+    };
+
+    const ifd0 = readIfd(getUint32(tiffOffset + 4));
+    const exifPointer = ifd0.get(0x8769);
+    const exif = Number.isFinite(exifPointer) ? readIfd(exifPointer) : new Map();
+    const dateTime = formatExifDateTime(exif.get(0x9003) || exif.get(0x9004) || ifd0.get(0x0132));
+    const make = trimExifText(ifd0.get(0x010f));
+    const model = trimExifText(ifd0.get(0x0110));
+    const camera = model
+      ? (make && !model.toLocaleLowerCase().includes(make.toLocaleLowerCase()) ? `${make} ${model}` : model)
+      : make;
+    const focalValue = exif.get(0x920a);
+    const apertureValue = exif.get(0x829d);
+    const exposureValue = exif.get(0x829a);
+    const isoValue = exif.get(0x8827);
+    const focal35Value = exif.get(0xa405);
+    const widthValue = exif.get(0xa002) || ifd0.get(0x0100);
+    const heightValue = exif.get(0xa003) || ifd0.get(0x0101);
+
+    return {
+      ...fallback,
+      date: dateTime.date || fallback.date,
+      capturedAt: dateTime.capturedAt,
+      camera,
+      focal35: Number.isFinite(focal35Value) && focal35Value > 0 ? `${Math.round(focal35Value)} mm` : "",
+      focal: focalValue && Number.isFinite(focalValue.value) ? `${formatExifNumber(focalValue.value, 2)} mm` : "",
+      aperture: apertureValue && Number.isFinite(apertureValue.value) ? `f/${formatExifNumber(apertureValue.value, 1)}` : "",
+      shutter: formatExifShutter(exposureValue),
+      iso: Number.isFinite(isoValue) && isoValue > 0 ? `ISO ${isoValue}` : "",
+      dimensions: Number.isFinite(widthValue) && Number.isFinite(heightValue) ? `${widthValue} × ${heightValue}` : fallback.dimensions,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+async function canvasDataUrl(bitmap, maxSide, quality) {
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d", { alpha: false }).drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return { data: canvas.toDataURL("image/webp", quality), width: canvas.width, height: canvas.height };
+}
+
+function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
+  const { ui } = useStudioUi();
+  const [uploading, setUploading] = useState(false);
+  const [libraryQuery, setLibraryQuery] = useState("");
+  const [selectedPhotoIds, setSelectedPhotoIds] = useState([]);
+  const [targetChapterKey, setTargetChapterKey] = useState("");
+  const [sortMode, setSortMode] = useState("import-newest");
+  const [gridDensity, setGridDensity] = useState("comfortable");
+  const [inspectorTab, setInspectorTab] = useState("content");
+  const [editLanguage, setEditLanguage] = useState("zh");
+  const [dragActive, setDragActive] = useState(false);
+  const [metadataReading, setMetadataReading] = useState(false);
+
+  const selected = draft.photos.find((photo) => photo.id === selectedPhotoId) || draft.photos[0] || null;
+  const publicNumberMap = useMemo(() => studioPublicNumberMap(draft), [draft.collections, draft.photos]);
+  const selectedPublicNumber = selected ? publicNumberMap.get(selected.id) : "";
+  const chapterOptions = useMemo(() => draft.collections.flatMap((collection) =>
+    collection.exhibits.map((exhibit) => ({
+      key: chapterKey(collection.id, exhibit.id),
+      collectionId: collection.id,
+      collectionTitle: collection.titleJa.replace(/\n/g, " "),
+      exhibitId: exhibit.id,
+      exhibitTitle: exhibit.zh || exhibit.ja || exhibit.en,
+      count: exhibit.works.length,
+    }))), [draft.collections]);
+
+  useEffect(() => {
+    setLibraryQuery("");
+    setSelectedPhotoIds([]);
+    setInspectorTab("content");
+  }, []);
+
+  useEffect(() => {
+    if (chapterOptions.some((option) => option.key === targetChapterKey)) return;
+    setTargetChapterKey(chapterOptions[0]?.key || "");
+  }, [chapterOptions, targetChapterKey]);
+
+  const visiblePhotos = useMemo(() => {
+    const query = libraryQuery.trim().toLocaleLowerCase();
+    const importOrder = new Map(draft.photos.map((photo, index) => [photo.id, index]));
+    const importTime = (photo) => {
+      const timestamp = Date.parse(photo.importedAt || photo.createdAt || "");
+      return Number.isFinite(timestamp) ? timestamp : importOrder.get(photo.id) ?? 0;
+    };
+    const filtered = draft.photos.filter((photo) => {
+      if (!query) return true;
+      return [photo.id, photo.ja, photo.zh, photo.en, photo.descriptionJa, photo.descriptionZh, photo.descriptionEn, photo.date, ...(photo.tags || [])]
+        .some((value) => String(value || "").toLocaleLowerCase().includes(query));
+    });
+
+    return [...filtered].sort((left, right) => {
+      if (sortMode === "oldest") return parsePhotoDate(left.date) - parsePhotoDate(right.date) || String(left.id).localeCompare(String(right.id), undefined, { numeric: true });
+      if (sortMode === "import-newest") return importTime(right) - importTime(left) || String(right.id).localeCompare(String(left.id), undefined, { numeric: true });
+      if (sortMode === "import-oldest") return importTime(left) - importTime(right) || String(left.id).localeCompare(String(right.id), undefined, { numeric: true });
+      if (sortMode === "id") return String(left.id).localeCompare(String(right.id), undefined, { numeric: true });
+      if (sortMode === "public-number") {
+        const leftPublicNumber = Number.parseInt(publicNumberMap.get(left.id) || "", 10);
+        const rightPublicNumber = Number.parseInt(publicNumberMap.get(right.id) || "", 10);
+        const leftHasPublicNumber = Number.isFinite(leftPublicNumber);
+        const rightHasPublicNumber = Number.isFinite(rightPublicNumber);
+        if (leftHasPublicNumber && rightHasPublicNumber) return leftPublicNumber - rightPublicNumber;
+        if (leftHasPublicNumber) return -1;
+        if (rightHasPublicNumber) return 1;
+        return importTime(right) - importTime(left) || String(right.id).localeCompare(String(left.id), undefined, { numeric: true });
+      }
+      if (sortMode === "title") return String(left.zh || left.ja || left.en || left.id).localeCompare(String(right.zh || right.ja || right.en || right.id), "zh-CN");
+      return parsePhotoDate(right.date) - parsePhotoDate(left.date) || String(right.id).localeCompare(String(left.id), undefined, { numeric: true });
+    });
+  }, [draft.photos, libraryQuery, publicNumberMap, sortMode]);
+
+  const selectedVisibleIndex = selected ? visiblePhotos.findIndex((photo) => photo.id === selected.id) : -1;
+  const allVisibleSelected = visiblePhotos.length > 0 && visiblePhotos.every((photo) => selectedPhotoIds.includes(photo.id));
+
+
+  const togglePhotoSelection = (photoId) => setSelectedPhotoIds((current) => current.includes(photoId)
+    ? current.filter((id) => id !== photoId)
+    : [...current, photoId]);
+
+  const toggleVisibleSelection = () => setSelectedPhotoIds((current) => {
+    const visibleIds = visiblePhotos.map((photo) => photo.id);
+    if (visibleIds.every((photoId) => current.includes(photoId))) return current.filter((photoId) => !visibleIds.includes(photoId));
+    return [...new Set([...current, ...visibleIds])];
+  });
+
+  const selectAdjacentPhoto = (direction) => {
+    if (!visiblePhotos.length) return;
+    const currentIndex = selectedVisibleIndex >= 0 ? selectedVisibleIndex : 0;
+    const nextIndex = (currentIndex + direction + visiblePhotos.length) % visiblePhotos.length;
+    setSelectedPhotoId(visiblePhotos[nextIndex].id);
+  };
+
+  const updatePhoto = (key, value) => {
+    if (!selected) return;
+    mutate((next) => {
+      const photo = next.photos.find((item) => item.id === selected.id);
+      if (photo) photo[key] = value;
+    });
+  };
+
+
+  const placePhotoIds = (photoIds) => {
+    if (!targetChapterKey || !photoIds.length) return;
+    const target = parseChapterKey(targetChapterKey);
+    mutate((next) => {
+      const collection = next.collections.find((item) => item.id === target.collectionId);
+      const exhibit = collection?.exhibits.find((item) => item.id === target.exhibitId);
+      if (exhibit) exhibit.works = [...new Set([...exhibit.works, ...photoIds])];
+    });
+  };
+
+  const deletePhotoIds = (photoIds) => {
+    const uniqueIds = [...new Set(photoIds)].filter((photoId) => draft.photos.some((photo) => photo.id === photoId));
+    if (!uniqueIds.length) return;
+    const photoTitle = draft.photos.find((photo) => photo.id === uniqueIds[0])?.ja
+      || draft.photos.find((photo) => photo.id === uniqueIds[0])?.zh
+      || draft.photos.find((photo) => photo.id === uniqueIds[0])?.en
+      || ui("未命名", "無題");
+    const label = uniqueIds.length === 1
+      ? ui(`照片 ${uniqueIds[0]}“${photoTitle}”`, `写真 ${uniqueIds[0]}「${photoTitle}」`)
+      : ui(`${uniqueIds.length} 张照片`, `${uniqueIds.length}枚の写真`);
+    if (!window.confirm(ui(
+      `删除${label}？
+
+这些照片会从资料库、所有分类和章节中移除。章节本身会保留，磁盘中的原始照片文件不会删除。`,
+      `${label}を削除しますか？
+
+写真はライブラリ、すべての作品集と章から取り除かれます。章自体とディスク上の元画像は削除されません。`,
+    ))) return;
+
+    const deleted = new Set(uniqueIds);
+    const fallbackPhoto = visiblePhotos.find((photo) => !deleted.has(photo.id)) || draft.photos.find((photo) => !deleted.has(photo.id));
+    mutate((next) => {
+      next.photos = next.photos.filter((photo) => !deleted.has(photo.id));
+      const fallbackGlobalId = next.photos[0]?.id || "";
+      for (const target of next.collections) {
+        target.photoIds = target.photoIds.filter((photoId) => !deleted.has(photoId));
+        for (const exhibit of target.exhibits) exhibit.works = exhibit.works.filter((photoId) => !deleted.has(photoId));
+        if (deleted.has(target.coverPhotoId)) target.coverPhotoId = chapterPhotoIds(target)[0] || fallbackGlobalId;
+      }
+    });
+    setSelectedPhotoIds([]);
+    setSelectedPhotoId(fallbackPhoto?.id || "");
+  };
+
+  const deletePhoto = () => {
+    if (selected) deletePhotoIds([selected.id]);
+  };
+
+  const refreshSelectedMetadata = async (file) => {
+    if (!selected || !file) return;
+    setMetadataReading(true);
+    try {
+      const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+      const metadata = await readPhotoFileMetadata(file, bitmap);
+      bitmap.close();
+      mutate((next) => {
+        const photo = next.photos.find((item) => item.id === selected.id);
+        if (!photo) return;
+        for (const key of ["date", "capturedAt", "camera", "focal35", "focal", "aperture", "shutter", "iso", "dimensions", "shape"]) {
+          if (metadata[key]) photo[key] = metadata[key];
+        }
+      });
+    } catch (error) {
+      window.alert(ui(`读取照片信息失败：${error.message}`, `写真情報の読み取りに失敗しました：${error.message}`));
+    } finally {
+      setMetadataReading(false);
+    }
+  };
+
+  const uploadFiles = async (files) => {
+    const imageFiles = files.filter((file) => file.type.startsWith("image/"));
+    if (!imageFiles.length) return;
+    setUploading(true);
+    try {
+      let nextNumber = Math.max(0, ...draft.photos.map((photo) => Number(photo.id)).filter(Number.isFinite)) + 1;
+      const additions = [];
+      for (const file of imageFiles) {
+        const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+        const fileMetadata = await readPhotoFileMetadata(file, bitmap);
+        const display = await canvasDataUrl(bitmap, 2400, 0.88);
+        const thumb = await canvasDataUrl(bitmap, 520, 0.8);
+        const id = String(nextNumber++).padStart(2, "0");
+        const response = await fetch("/__studio/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, display: display.data, thumbnail: thumb.data }),
+        });
+        if (!response.ok) throw new Error(await response.text());
+        const stored = await response.json();
+        const date = fileMetadata.date || inputDate(file.lastModified);
+        additions.push({
+          id: stored.id,
+          src: stored.src,
+          thumbSrc: stored.thumbSrc,
+          ja: file.name.replace(/\.[^.]+$/, ""),
+          zh: file.name.replace(/\.[^.]+$/, ""),
+          en: "",
+          descriptionJa: "",
+          descriptionZh: "",
+          descriptionEn: "",
+          date,
+          shape: fileMetadata.shape,
+          alt: "",
+          capturedAt: fileMetadata.capturedAt,
+          camera: fileMetadata.camera,
+          focal35: fileMetadata.focal35,
+          focal: fileMetadata.focal,
+          aperture: fileMetadata.aperture,
+          shutter: fileMetadata.shutter,
+          iso: fileMetadata.iso,
+          dimensions: fileMetadata.dimensions,
+          tags: [],
+          importedAt: new Date().toISOString(),
+        });
+        bitmap.close();
+      }
+      mutate((next) => {
+        next.photos.push(...additions);
+      });
+      setSelectedPhotoId(additions[0]?.id || "");
+      setSelectedPhotoIds(additions.map((photo) => photo.id));
+    } catch (error) {
+      window.alert(ui(`照片导入失败：${error.message}`, `写真の読み込みに失敗しました：${error.message}`));
+    } finally {
+      setUploading(false);
+      setDragActive(false);
+    }
+  };
+
+  const languageField = {
+    ja: ["ja", "descriptionJa", ui("日文标题", "日本語タイトル"), ui("日文描述", "日本語説明")],
+    zh: ["zh", "descriptionZh", ui("中文标题", "中国語タイトル"), ui("中文描述", "中国語説明")],
+    en: ["en", "descriptionEn", ui("英文标题", "英語タイトル"), ui("英文描述", "英語説明")],
+  }[editLanguage];
+
+
+  return (
+    <div className="studio-panel-content studio-photo-panel">
+      <PanelHeading
+        eyebrow="PHOTO LIBRARY"
+        title={ui("照片资料库", "写真ライブラリ")}
+        description={ui("统一浏览和编辑全部照片。资料库不属于任何分类，每个章节都可以直接使用这里的任意照片。", "すべての写真を一元的に閲覧・編集します。ライブラリは特定の作品集に属さず、どの章からでも使用できます。")}
+        action={
+          <div className="photo-library-actions">
+            <label className={`studio-button studio-button--secondary ${uploading ? "is-disabled" : ""}`}>
+              <UploadSimple size={17} /> {uploading ? ui("正在处理…", "処理中…") : ui("导入照片", "写真を読み込む")}
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={uploading} onChange={(event) => uploadFiles([...event.target.files])} />
+            </label>
+          </div>
+        }
+      />
+
+      <section className="asset-library" onDragOver={(event) => { event.preventDefault(); setDragActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDragActive(false); }} onDrop={(event) => { event.preventDefault(); setDragActive(false); uploadFiles([...event.dataTransfer.files]); }}>
+        <header className="asset-commandbar">
+          <div className="asset-library-heading">
+            <span>ALL PHOTOS</span>
+            <strong>{ui("全部照片", "すべての写真")}</strong>
+            <b>{draft.photos.length}</b>
+          </div>
+
+          <div className="asset-commandbar__tools">
+            <label className="asset-search"><MagnifyingGlass size={16} /><input value={libraryQuery} onChange={(event) => setLibraryQuery(event.target.value)} placeholder={ui("搜索编号、标题、描述、标签…", "番号・タイトル・説明・タグを検索…")} />{libraryQuery && <button type="button" onClick={() => setLibraryQuery("")} aria-label={ui("清空搜索", "検索をクリア")}><X size={13} /></button>}</label>
+            <select className="asset-sort" value={sortMode} onChange={(event) => setSortMode(event.target.value)} aria-label={ui("照片排序", "写真の並び順")}>
+              <option value="newest">{ui("拍摄时间 · 新到旧", "撮影日時 · 新しい順")}</option>
+              <option value="oldest">{ui("拍摄时间 · 旧到新", "撮影日時 · 古い順")}</option>
+              <option value="import-newest">{ui("导入时间 · 新到旧", "読み込み日時 · 新しい順")}</option>
+              <option value="import-oldest">{ui("导入时间 · 旧到新", "読み込み日時 · 古い順")}</option>
+              <option value="public-number">{ui("公开编号顺序", "公開番号順")}</option>
+              <option value="id">{ui("内部索引顺序", "内部索引順")}</option>
+              <option value="title">{ui("标题顺序", "タイトル順")}</option>
+            </select>
+            <div className="asset-density" role="group" aria-label={ui("网格密度", "グリッド密度")}>
+              <button type="button" aria-pressed={gridDensity === "comfortable"} onClick={() => setGridDensity("comfortable")}>{ui("大图", "大")}</button>
+              <button type="button" aria-pressed={gridDensity === "compact"} onClick={() => setGridDensity("compact")}>{ui("紧凑", "コンパクト")}</button>
+            </div>
+          </div>
+        </header>
+
+        <div className="asset-summarybar">
+          <div><span>{ui("照片总数", "写真総数")}</span><b>{draft.photos.length}</b></div>
+          <p>{visiblePhotos.length} {ui("张结果", "件")} {selectedPhotoIds.length ? ui(` · 已选 ${selectedPhotoIds.length} 张`, ` · ${selectedPhotoIds.length}枚選択`) : ""}</p>
+          <button type="button" onClick={toggleVisibleSelection} disabled={!visiblePhotos.length}>{allVisibleSelected ? ui("取消全选", "全選択を解除") : ui("全选结果", "結果をすべて選択")}</button>
+        </div>
+
+        <div className={`asset-workspace ${dragActive ? "is-dragging" : ""}`}>
+          <section className="asset-browser">
+            {dragActive && <div className="asset-drop-overlay"><UploadSimple size={30} weight="thin" /><strong>{ui("松开以导入照片", "ドロップして写真を読み込む")}</strong><span>{ui("照片会加入资料库，并可在任意章节中使用", "写真はライブラリに追加され、どの章でも使用できます")}</span></div>}
+            <div className={`asset-grid is-${gridDensity}`}>
+              {visiblePhotos.map((photo) => {
+                const isSelected = selectedPhotoIds.includes(photo.id);
+                return (
+                  <article className={`asset-card ${photo.id === selected?.id ? "is-active" : ""} ${isSelected ? "is-selected" : ""}`} key={photo.id}>
+                    <button className="asset-card__select" type="button" aria-pressed={isSelected} aria-label={`${isSelected ? ui("取消选择", "選択解除") : ui("选择", "選択")} ${ui("照片", "写真")} ${photo.id}`} onClick={() => togglePhotoSelection(photo.id)}>
+                      {isSelected && <Check size={13} weight="bold" />}
+                    </button>
+                    <button className="asset-card__open" type="button" onClick={() => { setSelectedPhotoId(photo.id); setInspectorTab("content"); }} aria-label={`${ui("查看照片", "写真を表示")} ${photo.id}：${photo.zh || photo.ja || photo.en}`}>
+                      <span className="asset-card__image"><img src={photo.thumbSrc || photo.src} alt="" /></span>
+                    </button>
+                    <div className="asset-card__meta">
+                      <div className="asset-card__numbers">
+                        <b>{ui("索引", "索引")} {photo.id}</b>
+                        <em>{ui("公开", "公開")} {studioPublicNumberLabel(publicNumberMap.get(photo.id))}</em>
+                        <time>{photo.date || "—"}</time>
+                      </div>
+                      <strong>{photo.zh || photo.ja || photo.en || ui(`照片 ${photo.id}`, `写真 ${photo.id}`)}</strong>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            {!visiblePhotos.length && <div className="asset-empty"><ImageSquare size={32} weight="thin" /><strong>{libraryQuery ? ui("没有匹配的照片", "一致する写真がありません") : ui("资料库还没有照片", "ライブラリに写真がありません")}</strong><span>{libraryQuery ? ui("尝试修改搜索关键词。", "検索語を変更してください。") : ui("可以拖入图片，或点击右上角导入照片。", "画像をドロップするか、右上から写真を読み込めます。")}</span></div>}
+          </section>
+
+          <aside className="asset-inspector">
+            {selected ? (
+              <>
+                <header className="asset-inspector__preview">
+                  <img src={selected.src} alt={selected.alt || selected.ja} />
+                  <div className="asset-inspector__navigation">
+                    <button type="button" onClick={() => selectAdjacentPhoto(-1)} disabled={visiblePhotos.length < 2} aria-label={ui("上一张照片", "前の写真")}><ArrowLeft size={15} /></button>
+                    <div className="asset-inspector__numbering">
+                      <span>{ui("索引", "索引")} {selected.id}</span>
+                      <b>{ui("公开", "公開")} {studioPublicNumberLabel(selectedPublicNumber)}</b>
+                      {selectedVisibleIndex >= 0 && <small>{selectedVisibleIndex + 1} / {visiblePhotos.length}</small>}
+                    </div>
+                    <button type="button" onClick={() => selectAdjacentPhoto(1)} disabled={visiblePhotos.length < 2} aria-label={ui("下一张照片", "次の写真")}><ArrowRight size={15} /></button>
+                  </div>
+                </header>
+
+                <div className="asset-inspector__heading">
+                  <div><span>SELECTED PHOTO</span><h2>{selected.zh || selected.ja || selected.en || ui(`照片 ${selected.id}`, `写真 ${selected.id}`)}</h2></div>
+                  <div className="asset-inspector__heading-meta">
+                    <div className="asset-inspector__number-badges" aria-label={ui("照片编号", "写真番号")}>
+                      <span>{ui("索引", "索引")} <b>{selected.id}</b></span>
+                      <span>{ui("公开", "公開")} <b>{studioPublicNumberLabel(selectedPublicNumber)}</b></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="asset-inspector__tabs" role="tablist" aria-label={ui("照片详情", "写真詳細")}>
+                  {[["content", ui("内容", "内容")], ["metadata", ui("信息", "情報")]].map(([id, label]) => <button type="button" role="tab" aria-selected={inspectorTab === id} onClick={() => setInspectorTab(id)} key={id}>{label}</button>)}
+                </div>
+
+                <div className="asset-inspector__body">
+                  {inspectorTab === "content" && (
+                    <section className="asset-inspector-panel">
+                      <LanguageTabs value={editLanguage} onChange={setEditLanguage} />
+                      <div className="asset-field-stack">
+                        <Field label={languageField[2]} value={selected[languageField[0]] || ""} onChange={(value) => updatePhoto(languageField[0], value)} />
+                        <Field label={languageField[3]} value={selected[languageField[1]] || ""} onChange={(value) => updatePhoto(languageField[1], value)} multiline hint={ui("可以留空；公开页面不会显示空描述。", "空欄にできます。公開ページでは空の説明は表示されません。")} />
+                        <Field label={ui("替代文字", "代替テキスト")} value={selected.alt || ""} onChange={(value) => updatePhoto("alt", value)} multiline hint={ui("用于无障碍阅读和图片无法加载时的说明。", "アクセシビリティと画像が表示できない場合の説明に使用します。")} />
+                        <Field label={ui("标签", "タグ")} value={(selected.tags || []).join("，")} onChange={(value) => updatePhoto("tags", value.split(/[，,]/).map((tag) => tag.trim()).filter(Boolean))} hint={ui("使用逗号分隔，仅用于资料库搜索。", "カンマ区切り。ライブラリ検索にのみ使用します。")} />
+                      </div>
+                      <div className="asset-quick-chapter">
+                        <div><span>CHAPTER ACTION</span><strong>{ui("加入任意作品集的章节", "任意の作品集の章へ追加")}</strong></div>
+                        <label className="asset-target-select"><span>{ui("目标章节", "追加先の章")}</span><select value={targetChapterKey} onChange={(event) => setTargetChapterKey(event.target.value)} disabled={!chapterOptions.length}><option value="">{chapterOptions.length ? ui("选择章节", "章を選択") : ui("还没有可用章节", "利用可能な章がありません")}</option>{draft.collections.map((collection) => collection.exhibits.length ? <optgroup label={collection.titleJa.replace(/\n/g, " ")} key={collection.id}>{collection.exhibits.map((exhibit) => <option value={chapterKey(collection.id, exhibit.id)} key={exhibit.id}>{exhibit.ja} · {exhibit.works.length} {ui("张", "枚")}</option>)}</optgroup> : null)}</select></label>
+                        <div className="asset-placement-actions">
+                          <button type="button" onClick={() => placePhotoIds([selected.id])} disabled={!targetChapterKey}>{ui("加入章节", "章に追加")}</button>
+                        </div>
+                      </div>
+                    </section>
+                  )}
+
+
+                  {inspectorTab === "metadata" && (
+                    <section className="asset-inspector-panel asset-inspector-panel--metadata">
+                      <div className="asset-readonly-notice">
+                        <span>READ ONLY</span>
+                        <div><strong>{ui("照片文件信息", "写真ファイル情報")}</strong><p>{ui("这些数据来自图片文件或导入时记录，只用于查看，不能在编辑器中修改。", "画像ファイルまたは読み込み時に記録された情報です。閲覧専用で、エディターからは変更できません。")}</p></div>
+                      </div>
+
+                      <div className="asset-metadata-refresh">
+                        <div><strong>{ui("已有照片显示“未读取”？", "既存写真が「未取得」と表示されますか？")}</strong><p>{ui("旧版本导入时没有保存 EXIF。重新选择这张照片的原始 JPEG，即可补回参数，不会替换当前图片。", "旧バージョンではEXIFが保存されていません。元のJPEGを選び直すと、現在の画像を置き換えずに情報を補完できます。")}</p></div>
+                        <label className={`studio-button studio-button--secondary ${metadataReading ? "is-disabled" : ""}`}>
+                          {metadataReading ? ui("正在读取…", "読み取り中…") : ui("从原图读取信息", "元画像から情報を取得")}
+                          <input type="file" accept="image/jpeg" hidden disabled={metadataReading} onChange={(event) => { const file = event.target.files?.[0]; if (file) refreshSelectedMetadata(file); event.target.value = ""; }} />
+                        </label>
+                      </div>
+
+                      <div className="asset-metadata-grid">
+                        <ReadOnlyMetadataItem label={ui("内部索引", "内部索引")} value={selected.id} />
+                        <ReadOnlyMetadataItem label={ui("公开序号", "公開番号")} value={studioPublicNumberLabel(selectedPublicNumber)} />
+                        <ReadOnlyMetadataItem label={ui("拍摄日期", "撮影日")} value={selected.date} />
+                        <ReadOnlyMetadataItem label={ui("照片比例", "写真比率")} value={selected.shape === "landscape" ? ui("横幅", "横") : selected.shape === "square" ? ui("近方形", "正方形に近い") : selected.shape === "portrait" ? ui("竖幅", "縦") : selected.shape} />
+                        <ReadOnlyMetadataItem label={ui("拍摄时间", "撮影日時")} value={selected.capturedAt} wide />
+                        <ReadOnlyMetadataItem label={ui("相机记录", "カメラ記録")} value={selected.camera} wide />
+                        <ReadOnlyMetadataItem label={ui("等效焦距", "35mm換算焦点距離")} value={selected.focal35} />
+                        <ReadOnlyMetadataItem label={ui("实际焦距", "実焦点距離")} value={selected.focal} />
+                        <ReadOnlyMetadataItem label={ui("光圈", "絞り")} value={selected.aperture} />
+                        <ReadOnlyMetadataItem label={ui("快门", "シャッター")} value={selected.shutter} />
+                        <ReadOnlyMetadataItem label="ISO" value={selected.iso} />
+                        <ReadOnlyMetadataItem label={ui("原始尺寸", "元サイズ")} value={selected.dimensions} />
+                      </div>
+
+                      <section className="asset-delete-zone is-deletable">
+                        <div><span>DELETE RECORD</span><strong>{ui("从编辑器删除照片记录", "エディターから写真記録を削除")}</strong><p>{ui("会从资料库、全部作品集和章节中移除，但磁盘中的原始照片文件不会删除。", "ライブラリ、すべての作品集と章から削除しますが、ディスク上の元画像は削除しません。")}</p></div>
+                        <button type="button" onClick={deletePhoto}><Trash size={15} /> {ui("删除", "削除")}</button>
+                      </section>
+                    </section>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="asset-inspector-empty"><ImageSquare size={30} weight="thin" /><strong>{ui("选择一张照片", "写真を選択")}</strong><span>{ui("标题、描述和拍摄信息会显示在这里。", "タイトル、説明、撮影情報がここに表示されます。")}</span></div>
+            )}
+          </aside>
+        </div>
+
+        {selectedPhotoIds.length > 0 && (
+          <div className="asset-batch-dock" role="region" aria-label={ui("批量处理照片", "写真を一括処理")}>
+            <div className="asset-batch-dock__count"><strong>{selectedPhotoIds.length}</strong><span>{ui("张已选", "枚選択")}</span></div>
+            <label><span>{ui("目标章节", "追加先の章")}</span><select value={targetChapterKey} onChange={(event) => setTargetChapterKey(event.target.value)} disabled={!chapterOptions.length}><option value="">{ui("选择章节", "章を選択")}</option>{draft.collections.map((collection) => collection.exhibits.length ? <optgroup label={collection.titleJa.replace(/\n/g, " ")} key={collection.id}>{collection.exhibits.map((exhibit) => <option value={chapterKey(collection.id, exhibit.id)} key={exhibit.id}>{exhibit.ja} · {exhibit.works.length} {ui("张", "枚")}</option>)}</optgroup> : null)}</select></label>
+            <button type="button" onClick={() => { placePhotoIds(selectedPhotoIds); setSelectedPhotoIds([]); }} disabled={!targetChapterKey}>{ui("加入章节", "章に追加")}</button>
+            <button className="is-danger" type="button" onClick={() => deletePhotoIds(selectedPhotoIds)}><Trash size={14} /> {ui("批量删除", "一括削除")}</button>
+            <button className="asset-batch-dock__clear" type="button" onClick={() => setSelectedPhotoIds([])} aria-label={ui("取消选择", "選択解除")}><X size={16} /></button>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function ChapterPanel({ draft, selectedCollectionId, selectedExhibitId, setSelectedExhibitId, setSelectedPhotoId, setView, mutate }) {
+  const { language: uiLanguage, ui } = useStudioUi();
+  const [language, setLanguage] = useState("zh");
+  const [availableQuery, setAvailableQuery] = useState("");
+  const [showUnusedOnly, setShowUnusedOnly] = useState(true);
+  const [dragPhotoIndex, setDragPhotoIndex] = useState(null);
+  const collection = draft.collections.find((item) => item.id === selectedCollectionId) || draft.collections[0];
+  const exhibit = collection.exhibits.find((item) => item.id === selectedExhibitId) || collection.exhibits[0];
+
+  useEffect(() => {
+    if (!collection.exhibits.length) return;
+    if (!collection.exhibits.some((item) => item.id === selectedExhibitId)) setSelectedExhibitId(collection.exhibits[0].id);
+  }, [collection.id, collection.exhibits, selectedExhibitId, setSelectedExhibitId]);
+
+  if (!exhibit) return <div className="studio-panel-content"><PanelHeading eyebrow="CHAPTER" title={ui("还没有章节", "章がありません")} description={ui("在当前分类中建立第一章，再开始编排照片。", "現在の作品集に最初の章を作成してから、写真の配置を始めてください。")} /><div className="studio-empty"><Layout size={34} weight="thin" /><p>{ui("当前分类没有章节。", "現在の作品集には章がありません。")}</p></div></div>;
+
+  const exhibitIndex = collection.exhibits.findIndex((item) => item.id === exhibit.id);
+  const updateExhibit = (key, value) => mutate((next) => {
+    const target = next.collections.find((item) => item.id === collection.id).exhibits.find((item) => item.id === exhibit.id);
+    target[key] = value;
+  });
+  const languageFields = {
+    ja: { title: "ja", note: "noteJa" },
+    zh: { title: "zh", note: "noteZh" },
+    en: { title: "en", note: "noteEn" },
+  }[language];
+
+  const publicNumberMap = useMemo(() => studioPublicNumberMap(draft), [draft.collections, draft.photos]);
+  const availableUsageMap = useMemo(() => {
+    const usageMap = new Map();
+    const addUsage = (photoId, label) => {
+      if (!photoId) return;
+      const current = usageMap.get(photoId) || { count: 0, locations: [] };
+      current.count += 1;
+      current.locations.push(label);
+      usageMap.set(photoId, current);
+    };
+
+    for (const item of draft.collections || []) {
+      const collectionTitle = item.titleZh || item.titleJa || item.titleEn || item.id;
+      if (item.coverPhotoId) addUsage(item.coverPhotoId, `${collectionTitle} / ${ui("封面", "カバー")}`);
+      for (const chapter of item.exhibits || []) {
+        if (item.id === collection.id && chapter.id === exhibit.id) continue;
+        const chapterTitle = chapter.zh || chapter.ja || chapter.en || chapter.id;
+        for (const photoId of new Set(chapter.works || [])) addUsage(photoId, `${collectionTitle} / ${chapterTitle}`);
+      }
+    }
+    return usageMap;
+  }, [draft.collections, collection.id, exhibit.id]);
+
+  const moveExhibit = (direction) => mutate((next) => {
+    const list = next.collections.find((item) => item.id === collection.id).exhibits;
+    const from = list.findIndex((item) => item.id === exhibit.id);
+    const to = from + direction;
+    if (to < 0 || to >= list.length) return;
+    [list[from], list[to]] = [list[to], list[from]];
+  });
+
+  const addExhibit = () => {
+    const id = `chapter-${Date.now()}`;
+    mutate((next) => {
+      const target = next.collections.find((item) => item.id === collection.id);
+      target.exhibits.splice(exhibitIndex + 1, 0, { id, type: "auto", ja: "新しい章", zh: "新的章节", en: "NEW CHAPTER", works: [], mark: "square", noteJa: "", noteZh: "", noteEn: "" });
+    });
+    setSelectedExhibitId(id);
+  };
+
+  const removeExhibit = () => {
+    if (!window.confirm(ui(`删除章节“${exhibit.ja}”？照片仍会保留在全局资料库，可继续用于其他章节。`, `章「${exhibit.ja}」を削除しますか？ 写真は共通ライブラリに残り、ほかの章でも引き続き使用できます。`))) return;
+    const fallback = collection.exhibits[exhibitIndex + 1] || collection.exhibits[exhibitIndex - 1];
+    mutate((next) => {
+      const target = next.collections.find((item) => item.id === collection.id);
+      target.exhibits = target.exhibits.filter((item) => item.id !== exhibit.id);
+    });
+    setSelectedExhibitId(fallback?.id || "");
+  };
+
+  const movePhoto = (from, to) => {
+    if (to < 0 || to >= exhibit.works.length || from === to) return;
+    const nextWorks = [...exhibit.works];
+    const [moved] = nextWorks.splice(from, 1);
+    nextWorks.splice(to, 0, moved);
+    updateExhibit("works", nextWorks);
+  };
+
+  const availablePhotos = draft.photos
+    .filter((photo) => !exhibit.works.includes(photo.id))
+    .filter((photo) => !showUnusedOnly || !availableUsageMap.has(photo.id))
+    .filter((photo) => {
+      const query = availableQuery.trim().toLocaleLowerCase();
+      return !query || [photo.id, photo.ja, photo.zh, photo.en, ...(photo.tags || [])].some((value) => String(value || "").toLocaleLowerCase().includes(query));
+    });
+
+  const addPhotoToChapter = (photoId) => mutate((next) => {
+    const targetCollection = next.collections.find((item) => item.id === collection.id);
+    const targetExhibit = targetCollection.exhibits.find((item) => item.id === exhibit.id);
+    targetExhibit.works = [...new Set([...targetExhibit.works, photoId])];
+  });
+
+  const openPhotoEditor = (photoId) => {
+    setSelectedPhotoId(photoId);
+    setView("photos");
+  };
+
+  const removePhotoFromChapter = (photoIndex) => {
+    updateExhibit("works", exhibit.works.filter((_, itemIndex) => itemIndex !== photoIndex));
+  };
+
+
+  return (
+    <div className="studio-panel-content studio-panel-content--chapter">
+      <PanelHeading eyebrow={`CHAPTER ${String(exhibitIndex + 1).padStart(2, "0")}`} title={exhibit.ja} description={`${collection.titleJa.replace(/\n/g, " ")} · ${exhibit.works.length} ${ui("张照片", "枚の写真")}`} />
+
+
+      <div className="studio-chapter-switcher">
+        {collection.exhibits.map((item, index) => <button className={item.id === exhibit.id ? "is-active" : ""} type="button" onClick={() => setSelectedExhibitId(item.id)} key={item.id}><span>{String(index + 1).padStart(2, "0")}</span><b>{item.ja}</b><small>{item.works.length}</small></button>)}
+        <button className="is-add" type="button" onClick={addExhibit}><Plus size={15} /> {ui("新建", "追加")}</button>
+      </div>
+
+      <div className="studio-page-grid studio-page-grid--chapter">
+        <StudioCard eyebrow="STRUCTURE" title={ui("章节设置", "章の設定")} description={ui("编排策略与章节顺序。", "レイアウト方法と章の順序を設定します。")}>
+          <div className="studio-form-grid studio-form-grid--single">
+            <SelectField label={ui("编排方式", "レイアウト方式")} value={getStudioExhibitType(exhibit.type)} onChange={(value) => updateExhibit("type", value)}>{exhibitTypes[uiLanguage].map(([value, label]) => <option value={value} key={value}>{label}</option>)}</SelectField>
+            <p className="studio-field-note">{exhibitTypeDescriptions[uiLanguage][getStudioExhibitType(exhibit.type)]}</p>
+          </div>
+          <div className="studio-inline-buttons"><button type="button" onClick={() => moveExhibit(-1)} disabled={exhibitIndex === 0}><ArrowUp size={14} /> {ui("上移章节", "章を上へ")}</button><button type="button" onClick={() => moveExhibit(1)} disabled={exhibitIndex === collection.exhibits.length - 1}><ArrowDown size={14} /> {ui("下移章节", "章を下へ")}</button><button className="is-danger" type="button" onClick={removeExhibit}><Trash size={14} /> {ui("删除", "削除")}</button></div>
+        </StudioCard>
+
+        <StudioCard eyebrow="COPY" title={ui("章节文字", "章のテキスト")} description={ui("一次编辑一种语言。", "一度に1つの言語を編集します。")} className="studio-card--wide">
+          <LanguageTabs value={language} onChange={setLanguage} />
+          <div className="studio-form-grid studio-form-grid--single studio-form-grid--comfortable">
+            <Field label={ui("章节标题", "章タイトル")} value={exhibit[languageFields.title] || ""} onChange={(value) => updateExhibit(languageFields.title, value)} />
+            <Field label={ui("补充说明", "補足説明")} value={exhibit[languageFields.note] || ""} onChange={(value) => updateExhibit(languageFields.note, value)} />
+          </div>
+        </StudioCard>
+      </div>
+
+      <StudioCard eyebrow="SEQUENCE" title={ui("当前照片顺序", "現在の写真順序")} description={ui("拖动卡片，或用左右按钮调整顺序。", "カードをドラッグするか、左右ボタンで順序を調整します。")} className="studio-card--full">
+        <div className="studio-sequence-list">
+          {exhibit.works.map((photoId, index) => {
+            const photo = draft.photos.find((item) => item.id === photoId);
+            return (
+              <article
+                draggable
+                onDragStart={() => setDragPhotoIndex(index)}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={() => { movePhoto(dragPhotoIndex, index); setDragPhotoIndex(null); }}
+                key={`${photoId}-${index}`}
+              >
+                <button
+                  className="studio-sequence-open"
+                  type="button"
+                  onClick={() => openPhotoEditor(photoId)}
+                  aria-label={`${ui("编辑照片", "写真を編集")} ${photoId}：${photo?.zh || photo?.ja || photo?.en || ui("未命名", "無題")}`}
+                  title={ui("打开照片信息编辑", "写真情報を編集")}
+                >
+                  <img src={photo?.thumbSrc || photo?.src} alt="" draggable="false" />
+                  <span className="studio-sequence-copy">
+                    <span className="studio-sequence-position">{ui("章内", "章内")} {String(index + 1).padStart(2, "0")}</span>
+                    <b>{photo?.zh || photo?.ja || photo?.en || photoId}</b>
+                    <small><span>{ui("索引", "索引")} {photoId}</span><em>{ui("公开", "公開")} {studioPublicNumberLabel(publicNumberMap.get(photoId))}</em></small>
+                  </span>
+                </button>
+                <div className="studio-sequence-actions">
+                  <button type="button" onClick={() => movePhoto(index, index - 1)} disabled={index === 0} aria-label={ui("向左移动", "左へ移動")}><ArrowLeft size={14} /></button>
+                  <button type="button" onClick={() => movePhoto(index, index + 1)} disabled={index === exhibit.works.length - 1} aria-label={ui("向右移动", "右へ移動")}><ArrowRight size={14} /></button>
+                  <button className="is-remove" type="button" onClick={() => removePhotoFromChapter(index)} aria-label={`${ui("从当前章节移除照片", "現在の章から写真を外す")} ${photoId}`} title={ui("从当前章节移除", "現在の章から外す")}><Trash size={14} /></button>
+                </div>
+              </article>
+            );
+          })}
+          {!exhibit.works.length && <div className="studio-empty-inline"><ImageSquare size={25} weight="thin" /><span>{ui("这一章还没有照片，从下方资料中添加。", "この章にはまだ写真がありません。下のライブラリから追加してください。")}</span></div>}
+        </div>
+      </StudioCard>
+
+      <StudioCard eyebrow="AVAILABLE" title={ui("全局照片资料库", "共通写真ライブラリ")} description={ui("每个章节都访问同一份照片资料库；照片无需归属任何分类即可直接加入。", "すべての章は同じ写真ライブラリを参照します。写真は特定の作品集に属していなくても追加できます。")} className="studio-card--full">
+        <div className="studio-available-toolbar">
+          <label className="photo-library-search studio-available-search"><MagnifyingGlass size={15} /><input value={availableQuery} onChange={(event) => setAvailableQuery(event.target.value)} placeholder={ui("搜索编号、标题或标签", "番号・タイトル・タグを検索")} /></label>
+          <label className="studio-filter-switch">
+            <input type="checkbox" checked={showUnusedOnly} onChange={(event) => setShowUnusedOnly(event.target.checked)} />
+            <span className="studio-filter-switch__track" aria-hidden="true"><i /></span>
+            <span className="studio-filter-switch__copy"><b>{ui("仅显示未使用", "未使用のみ表示")}</b><small>{showUnusedOnly ? ui("已开启", "オン") : ui("已关闭", "オフ")}</small></span>
+          </label>
+        </div>
+        <div className="studio-available-grid">
+          {availablePhotos.map((photo) => {
+            const usage = availableUsageMap.get(photo.id);
+            const usageTitle = usage?.locations.join("\n") || "";
+            return (
+              <button type="button" onClick={() => addPhotoToChapter(photo.id)} key={photo.id}>
+                <div className="studio-available-thumb">
+                  <img src={photo.thumbSrc || photo.src} alt="" />
+                  {usage && <span className="studio-available-usage" title={usageTitle} aria-label={ui(`已在其他位置使用，共 ${usage.count} 处`, `ほかの場所で使用中、合計 ${usage.count}か所`)}>{ui("已使用", "使用中")}</span>}
+                </div>
+                <span className="studio-available-copy"><b>{ui("索引", "索引")} {photo.id} · {ui("公开", "公開")} {studioPublicNumberLabel(publicNumberMap.get(photo.id))}</b><small>{photo.zh || photo.ja || photo.en}</small></span>
+                <Plus size={15} />
+              </button>
+            );
+          })}
+          {!availablePhotos.length && <div className="studio-empty-inline"><Check size={22} /><span>{availableQuery ? ui("没有匹配照片", "一致する写真がありません") : showUnusedOnly ? ui("没有未使用的可用照片", "未使用の写真がありません") : ui("资料库中的照片都已加入本章", "ライブラリの写真はすべてこの章に追加済みです")}</span></div>}
+        </div>
+      </StudioCard>
+    </div>
+  );
+}
+
+function LoadingScreen({ error, onRetry, ui }) {
+  return (
+    <main className="studio-loading">
+      <span>HAKUNE STUDIO</span>
+      {error
+        ? <><h1>{ui("无法读取内容", "コンテンツを読み込めません")}</h1><p>{error}</p><button type="button" onClick={onRetry}><ArrowClockwise size={17} /> {ui("重试", "再試行")}</button></>
+        : <><div className="studio-loading__line" /><p>{ui("正在整理摄影档案…", "写真アーカイブを準備しています…")}</p></>}
+    </main>
+  );
+}
+
+export function Studio() {
+  const [uiLanguage, setUiLanguage] = useState(() => {
+    try {
+      return window.localStorage.getItem("hakune-studio-ui-language") === "ja" ? "ja" : "zh";
+    } catch {
+      return "zh";
+    }
+  });
+  const ui = (zh, ja) => uiLanguage === "ja" ? ja : zh;
+  const uiContextValue = useMemo(() => ({ language: uiLanguage, ui }), [uiLanguage]);
+  const [draft, setDraft] = useState(null);
+  const [error, setError] = useState("");
+  const [view, setView] = useState("dashboard");
+  const [selectedPhotoId, setSelectedPhotoId] = useState("");
+  const [selectedCollectionId, setSelectedCollectionId] = useState("");
+  const [selectedExhibitId, setSelectedExhibitId] = useState("");
+  const [saveState, setSaveState] = useState("saved");
+  const [previewRevision, setPreviewRevision] = useState(() => Date.now());
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewExpanded, setPreviewExpanded] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState("desktop");
+  const [previewScale, setPreviewScale] = useState(0.5);
+  const previewRef = useRef(null);
+  const previewCanvasRef = useRef(null);
+  const editorRef = useRef(null);
+  const historyRef = useRef({ past: [], future: [] });
+
+  const load = async () => {
+    setError("");
+    try {
+      const response = await fetch("/__studio/content");
+      if (!response.ok) throw new Error(ui("请确认 Studio 是通过 npm run studio 启动的。", "Studio が npm run studio で起動されているか確認してください。"));
+      const content = hydratePhotoMetadata(removeLegacyCollectionFields(syncCollectionPhotoIds(await response.json())));
+      const collectionId = content.site.defaultCollectionId || content.collections[0]?.id || "";
+      setDraft(content);
+      setSelectedPhotoId(content.photos[0]?.id || "");
+      setSelectedCollectionId(collectionId);
+      setSelectedExhibitId(content.collections.find((item) => item.id === collectionId)?.exhibits[0]?.id || "");
+      setPreviewRevision(Date.now());
+      setSaveState("saved");
+      historyRef.current = { past: [], future: [] };
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("hakune-studio-ui-language", uiLanguage);
+    } catch {
+      // Storage can be unavailable in private browsing; the current session still works.
+    }
+    document.documentElement.lang = uiLanguage === "ja" ? "ja" : "zh-CN";
+  }, [uiLanguage]);
+
+  const activeCollection = useMemo(() => draft?.collections.find((item) => item.id === selectedCollectionId) || draft?.collections[0], [draft, selectedCollectionId]);
+  const activeExhibit = useMemo(() => activeCollection?.exhibits.find((item) => item.id === selectedExhibitId) || activeCollection?.exhibits[0], [activeCollection, selectedExhibitId]);
+
+  useEffect(() => {
+    if (!activeCollection) return;
+    if (!activeCollection.exhibits.some((item) => item.id === selectedExhibitId)) setSelectedExhibitId(activeCollection.exhibits[0]?.id || "");
+  }, [activeCollection?.id, activeCollection?.exhibits, selectedExhibitId]);
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      editor.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [view, selectedCollectionId, selectedExhibitId]);
+
+  useEffect(() => {
+    const canvas = previewCanvasRef.current;
+    if (!canvas || !previewOpen || !("ResizeObserver" in window)) return undefined;
+    const updateScale = () => {
+      const device = previewDevices[previewDevice];
+      const availableWidth = Math.max(280, canvas.clientWidth - 32);
+      const availableHeight = Math.max(420, canvas.clientHeight - 32);
+      const maxScale = previewDevice === "mobile" ? 1 : 0.78;
+      setPreviewScale(Math.max(0.3, Math.min(maxScale, availableWidth / device.width, availableHeight / device.height)));
+    };
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(canvas);
+    updateScale();
+    return () => observer.disconnect();
+  }, [draft, previewOpen, previewExpanded, previewDevice]);
+
+  const previewFocusPhotoId = view === "photos" ? selectedPhotoId : view === "chapter" ? activeExhibit?.works[0] || null : null;
+  const previewFocusCategoryId = ["collection", "chapter"].includes(view) ? activeCollection?.id : null;
+  const previewCollectionId = ["collection", "chapter"].includes(view) ? activeCollection?.id : null;
+
+  useEffect(() => {
+    if (!draft || !previewOpen || !previewRef.current?.contentWindow) return;
+    previewRef.current.contentWindow.postMessage({ type: "hakune-preview", content: draft, focusPhotoId: previewFocusPhotoId, focusCategoryId: previewFocusCategoryId, previewCollectionId }, window.location.origin);
+  }, [draft, previewOpen, view, selectedPhotoId, selectedCollectionId, selectedExhibitId]);
+
+  const mutate = (recipe) => {
+    setDraft((current) => {
+      const next = clone(current);
+      recipe(next);
+      removeLegacyCollectionFields(syncCollectionPhotoIds(next));
+      historyRef.current.past.push(current);
+      if (historyRef.current.past.length > 60) historyRef.current.past.shift();
+      historyRef.current.future = [];
+      return next;
+    });
+    setSaveState("dirty");
+  };
+
+  const undo = () => {
+    const previous = historyRef.current.past.pop();
+    if (!previous) return;
+    setDraft((current) => { historyRef.current.future.push(current); return previous; });
+    setSaveState("dirty");
+  };
+
+  const redo = () => {
+    const next = historyRef.current.future.pop();
+    if (!next) return;
+    setDraft((current) => { historyRef.current.past.push(current); return next; });
+    setSaveState("dirty");
+  };
+
+
+  const save = async () => {
+    setSaveState("saving");
+    try {
+      const contentToSave = removeLegacyCollectionFields(syncCollectionPhotoIds(clone(draft)));
+      const response = await fetch("/__studio/content", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(contentToSave) });
+      if (!response.ok) throw new Error(await response.text());
+      setSaveState("saved");
+      setPreviewRevision(Date.now());
+      historyRef.current = { past: [], future: [] };
+      setDraft(contentToSave);
+      if ("BroadcastChannel" in window) { const channel = new BroadcastChannel("hakune-studio-content"); channel.postMessage({ type: "saved", content: contentToSave }); channel.close(); }
+    } catch (saveError) {
+      setSaveState("error");
+      window.alert(ui(`保存失败：${saveError.message}`, `保存に失敗しました：${saveError.message}`));
+    }
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      if (event.key.toLowerCase() === "s") { event.preventDefault(); save(); }
+      if (event.key.toLowerCase() === "z" && !event.shiftKey) { event.preventDefault(); undo(); }
+      if ((event.key.toLowerCase() === "z" && event.shiftKey) || event.key.toLowerCase() === "y") { event.preventDefault(); redo(); }
+    };
+    const handleBeforeUnload = (event) => { if (saveState === "dirty" || saveState === "error") { event.preventDefault(); event.returnValue = ""; } };
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => { window.removeEventListener("keydown", handleKeyDown); window.removeEventListener("beforeunload", handleBeforeUnload); };
+  }, [draft, saveState]);
+
+  const addCollection = () => {
+    const id = `collection-${Date.now()}`;
+    mutate((next) => { next.collections.push({ id, status: "draft", coverPhotoId: next.photos[0]?.id || "", eyebrow: "PHOTO COLLECTION", titleJa: "新しい分類", titleZh: "新的分类", titleEn: "NEW COLLECTION", statusLabelJa: "継続更新", statusLabelZh: "持续更新", statusLabelEn: "ONGOING ARCHIVE", focus: "", introJa: "この分類に収めた写真の記録。", introZh: "收录在这个分类中的影像记录。", density: "standard", photoIds: [], exhibits: [] }); });
+    setSelectedCollectionId(id);
+    setSelectedExhibitId("");
+    setView("collection");
+  };
+
+  const selectCollection = (collectionId, nextView = "collection") => {
+    const collection = draft.collections.find((item) => item.id === collectionId);
+    setSelectedCollectionId(collectionId);
+    setSelectedExhibitId(collection?.exhibits[0]?.id || "");
+    setView(nextView);
+  };
+
+  if (!draft) {
+    return (
+      <StudioUiContext.Provider value={uiContextValue}>
+        <LoadingScreen error={error} onRetry={load} ui={ui} />
+      </StudioUiContext.Provider>
+    );
+  }
+
+  const viewLabels = uiLanguage === "ja"
+    ? { dashboard: "概要", site: "サイト設定", collection: "作品集設定", chapter: "章の編集", photos: "写真ライブラリ" }
+    : { dashboard: "概览", site: "网站设置", collection: "分类设置", chapter: "章节编排", photos: "照片资料库" };
+  const studioViewKey = view === "collection"
+    ? `${view}-${activeCollection.id}`
+    : view === "chapter"
+      ? `${view}-${activeExhibit?.id || "empty"}`
+      : view;
+
+  return (
+    <StudioUiContext.Provider value={uiContextValue}>
+    <div className="studio-shell" data-ui-language={uiLanguage}>
+      <aside className="studio-sidebar">
+        <div className="studio-brand"><span>HAKUNE</span><small>CONTENT STUDIO</small></div>
+        <nav className="studio-primary-nav" aria-label={ui("Studio 功能", "Studio 機能")}>
+          {primaryViews.map((item) => { const Icon = item.icon; return <button className={view === item.id ? "is-active" : ""} type="button" onClick={() => setView(item.id)} key={item.id}><Icon size={18} weight="thin" /><span>{uiLanguage === "ja" ? item.labelJa : item.labelZh}</span></button>; })}
+        </nav>
+
+        <div className="studio-tree-heading"><span>COLLECTIONS</span><button type="button" onClick={addCollection} aria-label={ui("新建分类", "作品集を追加")}><Plus size={15} /></button></div>
+        <div className="studio-collection-tree">
+          {draft.collections.map((collection) => {
+            const isActive = collection.id === activeCollection.id;
+            const cover = draft.photos.find((photo) => photo.id === collection.coverPhotoId) || draft.photos[0];
+            return (
+              <section className={isActive ? "is-active" : ""} key={collection.id}>
+                <button className="studio-tree-collection" type="button" onClick={() => selectCollection(collection.id)}>
+                  <img src={cover?.thumbSrc || cover?.src} alt="" /><span><b>{(uiLanguage === "ja" ? collection.titleJa : collection.titleZh || collection.titleJa).replace(/\n/g, " ")}</b><small>{chapterPhotoIds(collection).length} {ui("张使用", "枚使用")} · {collection.exhibits.length} {ui("章", "章")}</small></span><StatusPill status={collection.status} />
+                </button>
+                {isActive && (
+                  <div className="studio-tree-children">
+                    <button className={view === "collection" ? "is-current" : ""} type="button" onClick={() => setView("collection")}><FolderOpen size={14} /> {ui("分类概览", "作品集概要")}</button>
+                    {collection.exhibits.map((exhibit, index) => <button className={view === "chapter" && exhibit.id === activeExhibit?.id ? "is-current" : ""} type="button" onClick={() => { setSelectedExhibitId(exhibit.id); setView("chapter"); }} key={exhibit.id}><span>{String(index + 1).padStart(2, "0")}</span>{uiLanguage === "ja" ? exhibit.ja : exhibit.zh || exhibit.ja}<small>{exhibit.works.length}</small></button>)}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+        <div className="studio-sidebar__footer"><span>LOCAL ONLY</span><small>Ctrl+S {ui("保存", "保存")} · Ctrl+Z {ui("撤销", "元に戻す")}</small></div>
+      </aside>
+
+      <main className="studio-main">
+        <header className="studio-topbar">
+          <div className="studio-breadcrumb"><span>HAKUNE STUDIO</span><i>/</i><b>{viewLabels[view]}</b>{["collection", "chapter"].includes(view) && <><i>/</i><em>{(uiLanguage === "ja" ? activeCollection.titleJa : activeCollection.titleZh || activeCollection.titleJa).replace(/\n/g, " ")}</em></>}</div>
+          <div className="studio-topbar__actions">
+            <div className="studio-ui-language-switch" role="group" aria-label={ui("编辑器界面语言", "エディター表示言語")}>
+              <span>UI</span>
+              <button type="button" aria-pressed={uiLanguage === "zh"} onClick={() => setUiLanguage("zh")}>中文</button>
+              <i>/</i>
+              <button type="button" aria-pressed={uiLanguage === "ja"} onClick={() => setUiLanguage("ja")}>日本語</button>
+            </div>
+            <div className="studio-history-actions"><button type="button" onClick={undo} disabled={!historyRef.current.past.length} title={ui("撤销 Ctrl+Z", "元に戻す Ctrl+Z")}><ArrowLeft size={15} /></button><button type="button" onClick={redo} disabled={!historyRef.current.future.length} title={ui("重做 Ctrl+Shift+Z", "やり直す Ctrl+Shift+Z")}><ArrowRight size={15} /></button></div>
+            <span className={`studio-save-state is-${saveState}`}>{saveState === "saved" && <Check size={14} />}{saveState === "dirty" ? ui("尚未保存", "未保存") : saveState === "saving" ? ui("保存中…", "保存中…") : saveState === "error" ? ui("保存失败", "保存失敗") : ui("已保存", "保存済み")}</span>
+            <button className={`studio-button studio-button--ghost ${previewOpen ? "is-active" : ""}`} type="button" onClick={() => setPreviewOpen((value) => !value)}><Eye size={16} /> {previewOpen ? ui("关闭预览", "プレビューを閉じる") : ui("打开预览", "プレビューを開く")}</button>
+            <a className="studio-button studio-button--ghost" href="/" target="_blank" rel="noreferrer"><ArrowsOut size={16} /> {ui("打开网站", "サイトを開く")}</a>
+            <button className="studio-button studio-button--primary" type="button" onClick={save} disabled={saveState === "saving" || saveState === "saved"}><FloppyDisk size={16} /> {ui("保存", "保存")}</button>
+          </div>
+        </header>
+
+        <div className={`studio-workspace ${previewOpen ? "is-preview-open" : ""} ${previewExpanded ? "is-preview-expanded" : ""}`}>
+          <section className="studio-editor" ref={editorRef}>
+            <div className="studio-view-stage" key={studioViewKey}>
+              {view === "dashboard" && <DashboardPanel draft={draft} selectedCollectionId={activeCollection.id} setSelectedCollectionId={setSelectedCollectionId} setView={setView} setSelectedPhotoId={setSelectedPhotoId} />}
+              {view === "site" && <SitePanel draft={draft} mutate={mutate} />}
+              {view === "collection" && <CollectionPanel draft={draft} selectedId={activeCollection.id} mutate={mutate} setView={setView} setSelectedExhibitId={setSelectedExhibitId} />}
+              {view === "chapter" && <ChapterPanel draft={draft} selectedCollectionId={activeCollection.id} selectedExhibitId={activeExhibit?.id || ""} setSelectedExhibitId={setSelectedExhibitId} setSelectedPhotoId={setSelectedPhotoId} setView={setView} mutate={mutate} />}
+              {view === "photos" && <PhotosPanel draft={draft} selectedPhotoId={selectedPhotoId} setSelectedPhotoId={setSelectedPhotoId} mutate={mutate} />}
+            </div>
+          </section>
+
+          {previewOpen && <aside className="studio-preview">
+            <header><div className="studio-preview__meta"><span>LIVE PREVIEW</span><small>{uiLanguage === "ja" ? previewDevices[previewDevice].labelJa : previewDevices[previewDevice].labelZh} · {Math.round(previewScale * 100)}%</small></div><div className="studio-preview__controls"><div className="studio-device-switcher" role="group" aria-label={ui("预览设备", "プレビュー端末")}><button type="button" aria-pressed={previewDevice === "desktop"} onClick={() => setPreviewDevice("desktop")}><Desktop size={15} /><span>{ui("桌面", "デスクトップ")}</span></button><button type="button" aria-pressed={previewDevice === "mobile"} onClick={() => setPreviewDevice("mobile")}><DeviceMobile size={15} /><span>{ui("手机", "モバイル")}</span></button></div><button type="button" onClick={() => setPreviewExpanded((value) => !value)}>{previewExpanded ? <ArrowsIn size={16} /> : <ArrowsOut size={16} />}<span>{previewExpanded ? ui("恢复", "元に戻す") : ui("放大", "拡大")}</span></button></div></header>
+            <div className="studio-preview__canvas" ref={previewCanvasRef}><div className={`studio-preview__stage is-${previewDevice}`} style={{ width: `${previewDevices[previewDevice].width * previewScale}px`, height: `${previewDevices[previewDevice].height * previewScale}px`, "--preview-scale": previewScale }}><iframe key={`${previewRevision}-${previewDevice}`} ref={previewRef} title={ui("网站实时预览", "サイトのライブプレビュー")} style={{ width: `${previewDevices[previewDevice].width}px`, height: `${previewDevices[previewDevice].height}px` }} src={`/?studioPreview=1&revision=${previewRevision}`} onLoad={() => previewRef.current?.contentWindow?.postMessage({ type: "hakune-preview", content: draft, focusPhotoId: previewFocusPhotoId, focusCategoryId: previewFocusCategoryId, previewCollectionId }, window.location.origin)} /></div></div>
+          </aside>}
+        </div>
+      </main>
+    </div>
+    </StudioUiContext.Provider>
+  );
+}
+
