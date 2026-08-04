@@ -5,6 +5,7 @@ import portfolioContent from "../content/site.json";
 import { resolveExhibitLayout, resolveRelatedGroupLayout } from "./exhibit-layout";
 import { createPublicPhotoNumberMap, publicPhotoIds } from "./content-model";
 import { createRevealController, notifyContentMotionReleased } from "./motion-controller";
+import { setDocumentFavicon } from "./site-assets";
 
 const spaceMarkIcons = {
   circle: Circle,
@@ -525,6 +526,11 @@ function CollectionOverview({ collections, photoMap, language, publicNumberMap }
           const coverDisplayTitle = cover ? publicPhotoTitle(cover, language, coverPublicNumber) : "";
           return (
             <li className="collection-overview__item reveal" data-category-id={collection.id} key={collection.id}>
+              <div className="collection-overview__ornament" aria-hidden="true">
+                <span className="collection-overview__ornament-arc" />
+                <span className="collection-overview__ornament-rule" />
+                <span className="collection-overview__ornament-dot" />
+              </div>
               <div className="collection-overview__image cover-drafting-frame">
                 <CoverDraftingCorners />
                 <a
@@ -765,6 +771,7 @@ function CollectionPage({ collection, collectionIndex, collectionCount, photoMap
   const chapterScrollLockRef = useRef(null);
   const chapterScrollFrameRef = useRef(null);
   const chapterScrollFallbackRef = useRef(null);
+  const chapterNavListRef = useRef(null);
   const collectionStoryRef = useRef(null);
 
   useEffect(() => {
@@ -856,6 +863,30 @@ function CollectionPage({ collection, collectionIndex, collectionCount, photoMap
     }, 1200);
   };
 
+  useLayoutEffect(() => {
+    if (!activeExhibitId || window.innerWidth > 640) return;
+
+    const list = chapterNavListRef.current;
+    const activeButton = Array.from(list?.querySelectorAll("[data-exhibit-nav-id]") || [])
+      .find((button) => button.dataset.exhibitNavId === activeExhibitId);
+    if (!list || !activeButton) return;
+
+    const listRect = list.getBoundingClientRect();
+    const buttonRect = activeButton.getBoundingClientRect();
+    // Apply the correction before paint. Waiting for a normal effect or a
+    // requestAnimationFrame lets the browser briefly expose its own scroll
+    // anchoring/snap adjustment, which looks like the active item nudging
+    // right and then returning.
+    const preferredAnchor = listRect.width * 0.36;
+    const buttonAnchor = (buttonRect.left - listRect.left) + (buttonRect.width / 2);
+    const targetLeft = list.scrollLeft + buttonAnchor - preferredAnchor;
+    const maximumLeft = Math.max(0, list.scrollWidth - list.clientWidth);
+    const nextLeft = Math.min(maximumLeft, Math.max(0, targetLeft));
+    if (Math.abs(nextLeft - list.scrollLeft) < 1) return;
+
+    list.scrollLeft = nextLeft;
+  }, [activeExhibitId, collection.id]);
+
   return (
     <main className={`collection-page density-${collection.density || "standard"}`}>
       <header className="collection-hero" id={categoryId} data-category-id={collection.id} aria-labelledby={`${categoryId}-title`}>
@@ -898,12 +929,13 @@ function CollectionPage({ collection, collectionIndex, collectionCount, photoMap
         {collection.exhibits.length > 1 && (
           <nav className="chapter-nav" aria-label={language === "zh" ? "子分类导航" : "小分類ナビゲーション"}>
             <span>{language === "zh" ? "章节" : "章"}</span>
-            <ol>
+            <ol ref={chapterNavListRef}>
               {collection.exhibits.map((exhibit, index) => (
                 <li key={exhibit.id}>
                   <button
                     type="button"
                     aria-current={activeExhibitId === exhibit.id ? "true" : undefined}
+                    data-exhibit-nav-id={exhibit.id}
                     onClick={() => scrollToExhibit(exhibit.id)}
                   >
                     <small>{String(index + 1).padStart(2, "0")}</small>
@@ -1304,9 +1336,9 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
             draggable="false"
             style={{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})` }}
           />
-          <span className="lightbox__zoom-status" aria-hidden="true">
-            {zoom > 1 ? `${Math.round(zoom * 100)}% · 拖动查看` : "滚轮 / 双指缩放"}
-          </span>
+          {zoom > 1 && (
+            <span className="lightbox__zoom-status" aria-hidden="true">{Math.round(zoom * 100)}%</span>
+          )}
         </div>
         <button type="button" className="icon-button lightbox__next" onClick={() => onMove(1)} aria-label="下一张作品" disabled={zoom > 1}><ArrowRight size={24} weight="thin" /></button>
       </div>
@@ -1515,6 +1547,10 @@ export function App() {
     const archiveName = String(content.site.archiveName || "HAKUNE ARCHIVE").trim();
     document.title = customTitle || `${archiveName} — 写真作品集`;
   }, [content.site.archiveName, content.site.browserTitle]);
+
+  useEffect(() => {
+    setDocumentFavicon(content.site.faviconSrc);
+  }, [content.site.faviconSrc]);
 
   useEffect(() => {
     routeRef.current = route;

@@ -28,6 +28,7 @@ import "./studio.css";
 import { normalizeExhibitPhotoGroups } from "./content-model";
 import { getStudioExhibitType } from "./exhibit-layout";
 import { photoMetadata } from "./photoMetadata";
+import { defaultSiteIcon, setDocumentFavicon } from "./site-assets";
 
 const primaryViews = [
   { id: "dashboard", labelZh: "概览", labelJa: "概要", icon: Layout },
@@ -219,45 +220,95 @@ function SelectField({ label, value, onChange, children }) {
   );
 }
 
-function AboutAvatarField({ value = "", alt = "", photos, onChange, onAltChange }) {
+function LocalImageAssetField({
+  value = "",
+  onChange,
+  fallbackSrc = "",
+  previewShape = "portrait",
+  maxSide = 1200,
+  outputType = "image/webp",
+  quality = 0.9,
+  square = false,
+  uploadLabelZh = "从本地上传",
+  uploadLabelJa = "ローカルから選択",
+  replaceLabelZh = "更换图片",
+  replaceLabelJa = "画像を変更",
+  removeLabelZh = "移除图片",
+  removeLabelJa = "画像を削除",
+  hintZh = "图片会压缩后保存在站点内容中。",
+  hintJa = "画像は圧縮され、サイト内容に保存されます。",
+}) {
   const { ui } = useStudioUi();
-  const matchedPhoto = photos.find((photo) => photo.src === value || photo.thumbSrc === value);
-  const previewSrc = matchedPhoto?.thumbSrc || matchedPhoto?.src || value;
-  const selectValue = matchedPhoto?.src || (value ? "__custom__" : "");
+  const inputRef = useRef(null);
+  const [processing, setProcessing] = useState(false);
+  const previewSrc = value || fallbackSrc;
+
+  const handleFile = async (file) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    setProcessing(true);
+    try {
+      const dataUrl = await imageAssetDataUrl(file, { maxSide, outputType, quality, square });
+      onChange(dataUrl);
+    } catch (error) {
+      window.alert(ui(`图片处理失败：${error.message}`, `画像の処理に失敗しました：${error.message}`));
+    } finally {
+      setProcessing(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  };
 
   return (
-    <div className="studio-avatar-editor">
-      <div className={`studio-avatar-editor__preview${previewSrc ? " has-image" : ""}`}>
+    <div className={`studio-image-asset-editor is-${previewShape}`}>
+      <div className={`studio-image-asset-editor__preview${previewSrc ? " has-image" : ""}`}>
         {previewSrc
           ? <img src={previewSrc} alt="" />
           : <ImageSquare size={28} weight="thin" aria-hidden="true" />}
       </div>
-      <div className="studio-avatar-editor__controls">
-        <SelectField label={ui("从照片资料库选择", "写真ライブラリから選択")} value={selectValue} onChange={(nextValue) => {
-          if (nextValue === "__custom__") return;
-          onChange(nextValue);
-        }}>
-          <option value="">{ui("不显示头像", "ポートレートを表示しない")}</option>
-          {value && !matchedPhoto && <option value="__custom__">{ui("当前自定义路径", "現在のカスタムパス")}</option>}
-          {photos.map((photo) => (
-            <option value={photo.src} key={photo.id}>
-              {photo.id} · {(photo.zh || photo.ja || photo.en || ui("未命名", "無題")).replace(/\n/g, " ")}
-            </option>
-          ))}
-        </SelectField>
-        <Field
-          label={ui("头像图片路径", "ポートレート画像のパス")}
-          value={value}
-          onChange={onChange}
-          hint={ui("可直接填写 /photos/... 路径；也可以先在照片资料库导入，再从上方选择。", "/photos/... のパスを直接入力できます。写真ライブラリへ読み込んでから選択することもできます。")}
-        />
-        <Field
-          label={ui("头像替代文字", "ポートレートの代替テキスト")}
-          value={alt}
-          onChange={onAltChange}
-          hint={ui("留空时自动使用作者名称。", "空欄の場合は作者名を使用します。")}
-        />
+      <div className="studio-image-asset-editor__controls">
+        <div className="studio-image-asset-editor__actions">
+          <label className={`studio-button studio-button--ghost${processing ? " is-disabled" : ""}`}>
+            <UploadSimple size={15} />
+            {processing ? ui("处理中…", "処理中…") : value ? ui(replaceLabelZh, replaceLabelJa) : ui(uploadLabelZh, uploadLabelJa)}
+            <input
+              ref={inputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={processing}
+              onChange={(event) => handleFile(event.target.files?.[0])}
+            />
+          </label>
+          {value && (
+            <button className="studio-button studio-button--ghost" type="button" onClick={() => onChange("")} disabled={processing}>
+              <Trash size={15} /> {ui(removeLabelZh, removeLabelJa)}
+            </button>
+          )}
+        </div>
+        <small>{ui(hintZh, hintJa)}</small>
       </div>
+    </div>
+  );
+}
+
+function AboutAvatarField({ value = "", alt = "", onChange, onAltChange }) {
+  const { ui } = useStudioUi();
+  return (
+    <div className="studio-avatar-editor">
+      <LocalImageAssetField
+        value={value}
+        onChange={onChange}
+        previewShape="portrait"
+        maxSide={1200}
+        outputType="image/webp"
+        quality={0.9}
+        hintZh="从电脑选择头像；上传后会压缩并随网站内容保存，不会加入照片资料库。"
+        hintJa="パソコンからポートレートを選択します。圧縮後にサイト内容へ保存され、写真ライブラリには追加されません。"
+      />
+      <Field
+        label={ui("头像替代文字", "ポートレートの代替テキスト")}
+        value={alt}
+        onChange={onAltChange}
+        hint={ui("留空时自动使用作者名称。", "空欄の場合は作者名を使用します。")}
+      />
     </div>
   );
 }
@@ -359,7 +410,7 @@ function SitePanel({ draft, mutate }) {
                 label={ui("网页名称（浏览器标签）", "ページ名（ブラウザータブ）")}
                 value={draft.site.browserTitle || ""}
                 onChange={(value) => updateSite("browserTitle", value)}
-                hint={ui("留空时使用“档案名称 — 写真作品集”。", "空欄の場合は「アーカイブ名 — 写真作品集」を使用します。")}
+                hint={ui("留空时使用“档案名称 — 写真作品集”；Studio 标签会自动追加“— 编辑器”。", "空欄の場合は「アーカイブ名 — 写真作品集」を使用し、Studio のタブには「— 编辑器」が自動で追加されます。")}
               />
               <SelectField label={ui("首页主分类", "ホームの主作品集")} value={draft.site.defaultCollectionId} onChange={(value) => updateSite("defaultCollectionId", value)}>
                 {draft.collections.map((item) => <option value={item.id} key={item.id}>{item.titleZh?.replace(/\n/g, " ") || item.titleJa.replace(/\n/g, " ")}</option>)}
@@ -367,11 +418,31 @@ function SitePanel({ draft, mutate }) {
             </div>
           </StudioCard>
 
-          <StudioCard eyebrow="PORTRAIT" title={ui("关于页头像", "紹介ページのポートレート")} description={ui("为关于页选择一张作者头像，可随时更换或隐藏。", "紹介ページに表示する作者ポートレートを選択・変更・非表示にできます。")}>
+          <StudioCard eyebrow="SITE ICON" title={ui("网页图标", "サイトアイコン")} description={ui("控制浏览器标签页与设备收藏时显示的图标。", "ブラウザータブや端末のお気に入りに表示するアイコンを設定します。")}>
+            <LocalImageAssetField
+              value={draft.site.faviconSrc || ""}
+              fallbackSrc={defaultSiteIcon}
+              onChange={(value) => updateSite("faviconSrc", value)}
+              previewShape="square"
+              maxSide={256}
+              outputType="image/png"
+              quality={1}
+              square
+              uploadLabelZh="从本地上传图标"
+              uploadLabelJa="ローカルからアイコンを選択"
+              replaceLabelZh="更换图标"
+              replaceLabelJa="アイコンを変更"
+              removeLabelZh="恢复默认图标"
+              removeLabelJa="既定アイコンに戻す"
+              hintZh="默认使用照片夹图标；上传图片会自动缩放为透明方形图标。"
+              hintJa="既定では写真クリップのアイコンを使用します。画像は透明な正方形アイコンへ自動調整されます。"
+            />
+          </StudioCard>
+
+          <StudioCard eyebrow="PORTRAIT" title={ui("关于页头像", "紹介ページのポートレート")} description={ui("从电脑上传作者头像，可随时更换或隐藏。", "パソコンから作者ポートレートをアップロードし、いつでも変更・非表示にできます。")}>
             <AboutAvatarField
               value={draft.site.aboutAvatarSrc || ""}
               alt={draft.site.aboutAvatarAlt || ""}
-              photos={draft.photos}
               onChange={(value) => updateSite("aboutAvatarSrc", value)}
               onAltChange={(value) => updateSite("aboutAvatarAlt", value)}
             />
@@ -698,6 +769,70 @@ async function canvasDataUrl(bitmap, maxSide, quality) {
   canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext("2d", { alpha: false }).drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   return { data: canvas.toDataURL("image/webp", quality), width: canvas.width, height: canvas.height };
+}
+
+async function imageAssetDataUrl(file, { maxSide = 1200, outputType = "image/webp", quality = 0.9, square = false } = {}) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  try {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d", { alpha: true });
+    if (!context) throw new Error("浏览器无法创建图片画布");
+
+    if (square) {
+      const sourceScale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
+      const sourceCanvas = document.createElement("canvas");
+      sourceCanvas.width = Math.max(1, Math.round(bitmap.width * sourceScale));
+      sourceCanvas.height = Math.max(1, Math.round(bitmap.height * sourceScale));
+      const sourceContext = sourceCanvas.getContext("2d", { alpha: true });
+      if (!sourceContext) throw new Error("浏览器无法读取图标画布");
+      sourceContext.drawImage(bitmap, 0, 0, sourceCanvas.width, sourceCanvas.height);
+
+      let cropX = 0;
+      let cropY = 0;
+      let cropWidth = sourceCanvas.width;
+      let cropHeight = sourceCanvas.height;
+      const pixels = sourceContext.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height).data;
+      let left = sourceCanvas.width;
+      let top = sourceCanvas.height;
+      let right = -1;
+      let bottom = -1;
+      for (let y = 0; y < sourceCanvas.height; y += 1) {
+        for (let x = 0; x < sourceCanvas.width; x += 1) {
+          if (pixels[(y * sourceCanvas.width + x) * 4 + 3] < 8) continue;
+          if (x < left) left = x;
+          if (x > right) right = x;
+          if (y < top) top = y;
+          if (y > bottom) bottom = y;
+        }
+      }
+      if (right >= left && bottom >= top) {
+        const cropPadding = Math.max(2, Math.round(Math.max(right - left + 1, bottom - top + 1) * 0.04));
+        cropX = Math.max(0, left - cropPadding);
+        cropY = Math.max(0, top - cropPadding);
+        cropWidth = Math.min(sourceCanvas.width - cropX, right - left + 1 + cropPadding * 2);
+        cropHeight = Math.min(sourceCanvas.height - cropY, bottom - top + 1 + cropPadding * 2);
+      }
+
+      canvas.width = maxSide;
+      canvas.height = maxSide;
+      const available = maxSide * 0.86;
+      const scale = Math.min(available / cropWidth, available / cropHeight);
+      const width = Math.max(1, Math.round(cropWidth * scale));
+      const height = Math.max(1, Math.round(cropHeight * scale));
+      context.clearRect(0, 0, maxSide, maxSide);
+      context.drawImage(sourceCanvas, cropX, cropY, cropWidth, cropHeight, Math.round((maxSide - width) / 2), Math.round((maxSide - height) / 2), width, height);
+    } else {
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    }
+
+    return canvas.toDataURL(outputType, quality);
+  } finally {
+    bitmap.close();
+  }
 }
 
 function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
@@ -1568,6 +1703,19 @@ export function Studio() {
     }
     document.documentElement.lang = uiLanguage === "ja" ? "ja" : "zh-CN";
   }, [uiLanguage]);
+
+  useEffect(() => {
+    if (!draft) {
+      document.title = "HAKUNE STUDIO — 编辑器";
+      setDocumentFavicon("");
+      return;
+    }
+    const customTitle = String(draft.site.browserTitle || "").trim();
+    const archiveName = String(draft.site.archiveName || "HAKUNE ARCHIVE").trim();
+    const publicTitle = customTitle || `${archiveName} — 写真作品集`;
+    document.title = `${publicTitle} — 编辑器`;
+    setDocumentFavicon(draft.site.faviconSrc);
+  }, [draft?.site?.archiveName, draft?.site?.browserTitle, draft?.site?.faviconSrc]);
 
   const activeCollection = useMemo(() => draft?.collections.find((item) => item.id === selectedCollectionId) || draft?.collections[0], [draft, selectedCollectionId]);
   const activeExhibit = useMemo(() => activeCollection?.exhibits.find((item) => item.id === selectedExhibitId) || activeCollection?.exhibits[0], [activeCollection, selectedExhibitId]);
