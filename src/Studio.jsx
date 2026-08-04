@@ -25,6 +25,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import "./studio.css";
+import { normalizeExhibitPhotoGroups } from "./content-model";
 import { getStudioExhibitType } from "./exhibit-layout";
 import { photoMetadata } from "./photoMetadata";
 
@@ -70,6 +71,43 @@ const exhibitTypeDescriptions = {
   },
 };
 
+const relatedLayoutPresets = {
+  zh: [
+    { id: "auto", label: "自动", hint: "按照片数量自动选择双联、三联或小网格。" },
+    { id: "pair", label: "双联对页", hint: "两列并置，适合成对呼应的照片。" },
+    { id: "trio", label: "三联画", hint: "三张等宽连续展开，节奏简洁。" },
+    { id: "grid", label: "规整网格", hint: "统一尺寸的多图矩阵，浏览效率最高。" },
+    { id: "stack", label: "错落堆叠", hint: "照片轻微旋转并重叠，形成实体印样感。" },
+    { id: "polaroid", label: "拍立得卡片", hint: "白边相纸、轻微倾斜和克制阴影。" },
+    { id: "filmstrip", label: "胶片条", hint: "浅色胶片框与齿孔节奏，保留连续观看感。" },
+    { id: "contact", label: "联系印样", hint: "暖白工作台式网格，紧凑但不脱离页面气质。" },
+    { id: "editorial", label: "杂志拼贴", hint: "大小错落与留白并置，强调画册编辑感。" },
+    { id: "hero", label: "主图焦点", hint: "首张作为主视觉，其余照片形成辅助序列。" },
+    { id: "stagger", label: "阶梯错位", hint: "照片上下错位排列，保持秩序同时增加流动感。" },
+  ],
+  ja: [
+    { id: "auto", label: "自動", hint: "枚数に応じて2枚組・3枚組・小グリッドを選びます。" },
+    { id: "pair", label: "見開き2枚", hint: "2列で並べ、対になる写真を見せます。" },
+    { id: "trio", label: "3連作", hint: "3枚を同じ幅で連続させる簡潔な構成です。" },
+    { id: "grid", label: "整列グリッド", hint: "均一なサイズの多写真マトリクスです。" },
+    { id: "stack", label: "重ね置き", hint: "写真を少し回転・重ねてプリントの質感を作ります。" },
+    { id: "polaroid", label: "ポラロイド", hint: "白い余白、控えめな傾きと影を使います。" },
+    { id: "filmstrip", label: "フィルムストリップ", hint: "明るいフィルム枠とパーフォレーションで連続感を残します。" },
+    { id: "contact", label: "コンタクトシート", hint: "温かい白の作業台に、写真と番号を整然と並べます。" },
+    { id: "editorial", label: "エディトリアル", hint: "大小と余白を組み合わせ、写真集らしく編集します。" },
+    { id: "hero", label: "メイン写真", hint: "1枚目を主役にし、残りを補助写真として配置します。" },
+    { id: "stagger", label: "段違い", hint: "上下にずらし、秩序を保ちながら流れを作ります。" },
+  ],
+};
+
+function RelatedLayoutPreview({ layout }) {
+  return (
+    <span className={`studio-related-layout-preview studio-related-layout-preview--${layout}`} aria-hidden="true">
+      {Array.from({ length: 6 }, (_, index) => <i key={index} />)}
+    </span>
+  );
+}
+
 const previewDevices = {
   desktop: { width: 1440, height: 1024, labelZh: "桌面", labelJa: "デスクトップ" },
   mobile: { width: 390, height: 844, labelZh: "手机", labelJa: "モバイル" },
@@ -108,7 +146,10 @@ function syncCollectionPhotoIds(content) {
 function removeLegacyCollectionFields(content) {
   for (const collection of content.collections || []) {
     delete collection.slug;
-    for (const exhibit of collection.exhibits || []) delete exhibit.groupBy;
+    for (const exhibit of collection.exhibits || []) {
+      delete exhibit.groupBy;
+      normalizeExhibitPhotoGroups(exhibit);
+    }
   }
   return content;
 }
@@ -1028,6 +1069,9 @@ function ChapterPanel({ draft, selectedCollectionId, selectedExhibitId, setSelec
   const [availableQuery, setAvailableQuery] = useState("");
   const [showUnusedOnly, setShowUnusedOnly] = useState(true);
   const [dragPhotoIndex, setDragPhotoIndex] = useState(null);
+  const [selectedRelatedPhotoIds, setSelectedRelatedPhotoIds] = useState([]);
+  const [relatedGroupLayout, setRelatedGroupLayout] = useState("auto");
+  const [relatedEditorOpen, setRelatedEditorOpen] = useState(false);
   const collection = draft.collections.find((item) => item.id === selectedCollectionId) || draft.collections[0];
   const exhibit = collection.exhibits.find((item) => item.id === selectedExhibitId) || collection.exhibits[0];
 
@@ -1035,6 +1079,12 @@ function ChapterPanel({ draft, selectedCollectionId, selectedExhibitId, setSelec
     if (!collection.exhibits.length) return;
     if (!collection.exhibits.some((item) => item.id === selectedExhibitId)) setSelectedExhibitId(collection.exhibits[0].id);
   }, [collection.id, collection.exhibits, selectedExhibitId, setSelectedExhibitId]);
+
+  useEffect(() => {
+    setSelectedRelatedPhotoIds([]);
+    setRelatedGroupLayout("auto");
+    setRelatedEditorOpen(false);
+  }, [collection.id, exhibit?.id]);
 
   if (!exhibit) return <div className="studio-panel-content"><PanelHeading eyebrow="CHAPTER" title={ui("还没有章节", "章がありません")} description={ui("在当前分类中建立第一章，再开始编排照片。", "現在の作品集に最初の章を作成してから、写真の配置を始めてください。")} /><div className="studio-empty"><Layout size={34} weight="thin" /><p>{ui("当前分类没有章节。", "現在の作品集には章がありません。")}</p></div></div>;
 
@@ -1104,7 +1154,13 @@ function ChapterPanel({ draft, selectedCollectionId, selectedExhibitId, setSelec
     const nextWorks = [...exhibit.works];
     const [moved] = nextWorks.splice(from, 1);
     nextWorks.splice(to, 0, moved);
-    updateExhibit("works", nextWorks);
+    mutate((next) => {
+      const target = next.collections.find((item) => item.id === collection.id).exhibits.find((item) => item.id === exhibit.id);
+      target.works = nextWorks;
+      for (const group of target.photoGroups || []) {
+        group.photoIds.sort((left, right) => nextWorks.indexOf(left) - nextWorks.indexOf(right));
+      }
+    });
   };
 
   const availablePhotos = draft.photos
@@ -1127,8 +1183,63 @@ function ChapterPanel({ draft, selectedCollectionId, selectedExhibitId, setSelec
   };
 
   const removePhotoFromChapter = (photoIndex) => {
-    updateExhibit("works", exhibit.works.filter((_, itemIndex) => itemIndex !== photoIndex));
+    const removedPhotoId = exhibit.works[photoIndex];
+    mutate((next) => {
+      const target = next.collections.find((item) => item.id === collection.id).exhibits.find((item) => item.id === exhibit.id);
+      target.works = target.works.filter((_, itemIndex) => itemIndex !== photoIndex);
+    });
+    setSelectedRelatedPhotoIds((current) => current.filter((photoId) => photoId !== removedPhotoId));
   };
+
+  const relatedGroups = Array.isArray(exhibit.photoGroups) ? exhibit.photoGroups : [];
+  const relatedPhotoGroupMap = new Map();
+  relatedGroups.forEach((group, groupIndex) => {
+    for (const photoId of group.photoIds || []) relatedPhotoGroupMap.set(photoId, groupIndex);
+  });
+
+  const toggleRelatedPhoto = (photoId) => {
+    if (relatedPhotoGroupMap.has(photoId)) return;
+    if (!selectedRelatedPhotoIds.includes(photoId)) setRelatedEditorOpen(true);
+    setSelectedRelatedPhotoIds((current) => {
+      if (current.includes(photoId)) return current.filter((item) => item !== photoId);
+      if (current.length >= 6) {
+        window.alert(ui("每个关联组最多包含 6 张照片。", "1つの関連セットには最大6枚まで追加できます。"));
+        return current;
+      }
+      return [...current, photoId];
+    });
+  };
+
+  const createRelatedGroup = () => {
+    const orderedPhotoIds = exhibit.works.filter((photoId) => selectedRelatedPhotoIds.includes(photoId) && !relatedPhotoGroupMap.has(photoId));
+    if (orderedPhotoIds.length < 2 || orderedPhotoIds.length > 6) return;
+    mutate((next) => {
+      const target = next.collections.find((item) => item.id === collection.id).exhibits.find((item) => item.id === exhibit.id);
+      const groups = Array.isArray(target.photoGroups) ? target.photoGroups : [];
+      target.photoGroups = [...groups, {
+        id: `related-${Date.now()}`,
+        layout: relatedGroupLayout,
+        photoIds: orderedPhotoIds,
+      }];
+    });
+    setSelectedRelatedPhotoIds([]);
+  };
+
+  const updateRelatedGroupLayout = (groupId, layout) => mutate((next) => {
+    const target = next.collections.find((item) => item.id === collection.id).exhibits.find((item) => item.id === exhibit.id);
+    const group = (target.photoGroups || []).find((item) => item.id === groupId);
+    if (group) group.layout = layout;
+  });
+
+  const removeRelatedGroup = (groupId) => mutate((next) => {
+    const target = next.collections.find((item) => item.id === collection.id).exhibits.find((item) => item.id === exhibit.id);
+    const remaining = (target.photoGroups || []).filter((item) => item.id !== groupId);
+    if (remaining.length) target.photoGroups = remaining;
+    else delete target.photoGroups;
+  });
+
+  const relatedLayoutPresetsForUi = relatedLayoutPresets[uiLanguage];
+  const relatedLayoutOptions = relatedLayoutPresetsForUi.map(({ id, label }) => [id, label]);
 
 
   return (
@@ -1165,12 +1276,33 @@ function ChapterPanel({ draft, selectedCollectionId, selectedExhibitId, setSelec
             const photo = draft.photos.find((item) => item.id === photoId);
             return (
               <article
+                className={`${selectedRelatedPhotoIds.includes(photoId) ? "is-related-selected" : ""}${relatedPhotoGroupMap.has(photoId) ? " is-related-grouped" : ""}`.trim()}
                 draggable
-                onDragStart={() => setDragPhotoIndex(index)}
+                onDragStart={(event) => {
+                  if (event.target.closest(".studio-sequence-group-toggle")) {
+                    event.preventDefault();
+                    return;
+                  }
+                  setDragPhotoIndex(index);
+                }}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={() => { movePhoto(dragPhotoIndex, index); setDragPhotoIndex(null); }}
                 key={`${photoId}-${index}`}
               >
+                {relatedPhotoGroupMap.has(photoId) ? (
+                  <span className="studio-sequence-group-state">{ui("组", "組")} {String(relatedPhotoGroupMap.get(photoId) + 1).padStart(2, "0")}</span>
+                ) : (
+                  <button
+                    className="studio-sequence-group-toggle"
+                    type="button"
+                    aria-pressed={selectedRelatedPhotoIds.includes(photoId)}
+                    onClick={() => toggleRelatedPhoto(photoId)}
+                    title={selectedRelatedPhotoIds.includes(photoId) ? ui("取消关联组选择", "関連セットの選択を解除") : ui("选入关联影像组", "関連写真セットに選択")}
+                  >
+                    {selectedRelatedPhotoIds.includes(photoId) && <Check size={11} weight="bold" />}
+                    <span>{selectedRelatedPhotoIds.includes(photoId) ? ui("已选", "選択中") : ui("选择", "選択")}</span>
+                  </button>
+                )}
                 <button
                   className="studio-sequence-open"
                   type="button"
@@ -1195,6 +1327,88 @@ function ChapterPanel({ draft, selectedCollectionId, selectedExhibitId, setSelec
           })}
           {!exhibit.works.length && <div className="studio-empty-inline"><ImageSquare size={25} weight="thin" /><span>{ui("这一章还没有照片，从下方资料中添加。", "この章にはまだ写真がありません。下のライブラリから追加してください。")}</span></div>}
         </div>
+
+        <section className="studio-related-editor" aria-label={ui("关联影像组编辑", "関連写真セット編集")}>
+          <header className="studio-related-editor__heading">
+            <div>
+              <span>RELATED SETS</span>
+              <h3>{ui("关联影像组", "関連写真セット")}</h3>
+              <p>{ui("在上方选择 2–6 张尚未分组的照片，再建立一个整体编排。每张照片只能属于一个关联组。", "上で未グループの写真を2〜6枚選び、ひとつのまとまりとして配置します。各写真は1つのセットにのみ所属できます。")}</p>
+            </div>
+            <div className="studio-related-editor__heading-actions">
+              <strong>{relatedGroups.length} {ui("组", "組")}{selectedRelatedPhotoIds.length > 0 ? ` · ${selectedRelatedPhotoIds.length} ${ui("张已选", "枚選択")}` : ""}</strong>
+              <button
+                className="studio-related-editor__toggle"
+                type="button"
+                aria-expanded={relatedEditorOpen}
+                onClick={() => setRelatedEditorOpen((current) => !current)}
+              >
+                <span>{relatedEditorOpen ? ui("收起预设", "プリセットを閉じる") : ui("选择版式", "レイアウトを選択")}</span>
+                <CaretDown size={13} />
+              </button>
+            </div>
+          </header>
+
+          <div className={`studio-related-editor__collapse${relatedEditorOpen ? " is-open" : ""}`}>
+            <div className="studio-related-editor__collapse-inner">
+              <div className="studio-related-editor__create">
+                <div className="studio-related-editor__create-head">
+                  <div className="studio-related-editor__selection">
+                    <b>{selectedRelatedPhotoIds.length}</b>
+                    <span>{ui("张已选择", "枚選択中")}</span>
+                    {selectedRelatedPhotoIds.length > 0 && <button type="button" onClick={() => setSelectedRelatedPhotoIds([])}>{ui("清除", "クリア")}</button>}
+                  </div>
+                  <button className="studio-related-editor__create-button" type="button" onClick={createRelatedGroup} disabled={selectedRelatedPhotoIds.length < 2 || selectedRelatedPhotoIds.length > 6}>
+                    <Plus size={14} /> {ui("建立关联组", "関連セットを作成")}
+                  </button>
+                </div>
+                <div className="studio-related-preset-picker" role="radiogroup" aria-label={ui("组内版式", "セット内レイアウト")}>
+                  {relatedLayoutPresetsForUi.map((preset) => (
+                    <button
+                      className={relatedGroupLayout === preset.id ? "is-active" : ""}
+                      type="button"
+                      role="radio"
+                      aria-checked={relatedGroupLayout === preset.id}
+                      onClick={() => setRelatedGroupLayout(preset.id)}
+                      key={preset.id}
+                    >
+                      <RelatedLayoutPreview layout={preset.id} />
+                      <span><b>{preset.label}</b><small>{preset.hint}</small></span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {relatedGroups.length > 0 ? (
+            <div className="studio-related-groups">
+              {relatedGroups.map((group, groupIndex) => (
+                <article className="studio-related-group-card" key={group.id}>
+                  <div className="studio-related-group-card__number"><span>{ui("组", "組")}</span><b>{String(groupIndex + 1).padStart(2, "0")}</b></div>
+                  <div className="studio-related-group-card__photos">
+                    {(group.photoIds || []).map((photoId) => {
+                      const photo = draft.photos.find((item) => item.id === photoId);
+                      return <img src={photo?.thumbSrc || photo?.src} alt="" title={photo?.zh || photo?.ja || photoId} key={photoId} />;
+                    })}
+                  </div>
+                  <div className="studio-related-group-card__layout">
+                    <RelatedLayoutPreview layout={group.layout || "auto"} />
+                    <label>
+                      <span>{ui("版式", "レイアウト")}</span>
+                      <select value={group.layout || "auto"} onChange={(event) => updateRelatedGroupLayout(group.id, event.target.value)}>
+                        {relatedLayoutOptions.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <button className="studio-related-group-card__remove" type="button" onClick={() => removeRelatedGroup(group.id)}><X size={13} /> {ui("解除分组", "セット解除")}</button>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="studio-related-editor__empty">{ui("当前章节还没有关联影像组。", "現在の章には関連写真セットがありません。")}</div>
+          )}
+        </section>
       </StudioCard>
 
       <StudioCard eyebrow="AVAILABLE" title={ui("全局照片资料库", "共通写真ライブラリ")} description={ui("每个章节都访问同一份照片资料库；照片无需归属任何分类即可直接加入。", "すべての章は同じ写真ライブラリを参照します。写真は特定の作品集に属していなくても追加できます。")} className="studio-card--full">

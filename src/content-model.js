@@ -1,4 +1,16 @@
-const relatedGroupLayouts = new Set(["auto", "pair", "trio", "grid"]);
+const relatedGroupLayouts = new Set([
+  "auto",
+  "pair",
+  "trio",
+  "grid",
+  "stack",
+  "polaroid",
+  "filmstrip",
+  "contact",
+  "editorial",
+  "hero",
+  "stagger",
+]);
 
 export function normalizeExhibitPhotoGroups(exhibit) {
   if (!exhibit || !Array.isArray(exhibit.photoGroups)) {

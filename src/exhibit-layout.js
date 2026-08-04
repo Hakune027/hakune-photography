@@ -1,5 +1,17 @@
 const editorLayouts = new Set(["auto", "editorial", "grid", "sequence"]);
-const relatedLayouts = new Set(["auto", "pair", "trio", "grid"]);
+const relatedLayouts = new Set([
+  "auto",
+  "pair",
+  "trio",
+  "grid",
+  "stack",
+  "polaroid",
+  "filmstrip",
+  "contact",
+  "editorial",
+  "hero",
+  "stagger",
+]);
 
 export function getStudioExhibitType(type) {
   return editorLayouts.has(type) ? type : "auto";

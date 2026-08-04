@@ -13,12 +13,12 @@
     "defaultCollectionId": "light-city-distance",
     "aboutLabel": "ABOUT / 作家について",
     "aboutLabelZh": "ABOUT",
-    "aboutLead": "見ること、残すこと。",
-    "aboutLeadZh": "观看，并留下。",
+    "aboutLead": "時よ止まれ、お前はあまりにも美しい",
+    "aboutLeadZh": "时间，请停下吧，你是那么的美丽",
     "aboutName": "HAKUNE",
-    "aboutJa": "街を歩きながら、時間が一瞬だけ静止する場所を探しています。光と影、人と風景のあいだにある距離を、写真として残します。",
-    "aboutZh": "行走在城市中，寻找时间短暂停驻的地方。我用照片留下光与影、人与风景之间安静的距离。",
-    "aboutEn": "I photograph the quiet distance between light, people, and the changing city.",
+    "aboutJa": "新しくやって来た身で、美しさを見つける目が欲しい",
+    "aboutZh": "初来乍到的，想发现美的眼睛",
+    "aboutEn": "New‑comer, longing for eyes that can spot beauty",
     "footerText": "ただ気まぐれに撮っただけ",
     "footerTextZh": "我只是拍着玩的",
     "copyright": "ALL IMAGES © HAKUNE"
@@ -1477,7 +1477,7 @@
           "photoGroups": [
             {
               "id": "related-1785823876962",
-              "layout": "pair",
+              "layout": "polaroid",
               "photoIds": [
                 "05",
                 "06",
