@@ -7699,3 +7699,87 @@ body.lightbox-open {
     opacity: 0.46;
   }
 }
+
+/* v97: remove the horizontal construction rule between collection entries */
+@media (min-width: 961px) {
+  .collection-overview__item::after {
+    content: none;
+    display: none;
+  }
+}
+
+/* v98: make the background construction geometry easier to perceive ------- */
+.ambient-field {
+  opacity: min(0.9, calc(var(--ambient-opacity, 0.5) * 1.45));
+}
+
+.ambient-field::before {
+  background:
+    radial-gradient(circle at 20% 18%, rgba(255, 255, 255, 0.92), transparent 31%),
+    radial-gradient(circle at 76% 72%, rgba(207, 200, 188, 0.34), transparent 39%);
+}
+
+.ambient-geometry span {
+  border-color: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.ambient-geometry--square span,
+.ambient-geometry--diamond span {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper) 30%, transparent);
+}
+
+.collection-overview__ornament-arc {
+  border-color: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.collection-overview__ornament-arc::after {
+  border-color: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.collection-overview__ornament-dot {
+  width: 5px;
+  height: 5px;
+  border-color: color-mix(in srgb, var(--accent) 72%, transparent);
+}
+
+@media (max-width: 640px) {
+  .ambient-field {
+    opacity: min(0.78, calc(var(--ambient-opacity, 0.5) * 1.22));
+  }
+
+  .ambient-geometry span {
+    border-color: color-mix(in srgb, var(--ink) 10%, transparent);
+  }
+
+  .collection-overview__ornament {
+    opacity: 0.76;
+  }
+
+  .collection-overview__ornament-arc {
+    border-color: color-mix(in srgb, var(--ink) 10%, transparent);
+  }
+
+  .collection-overview__ornament-arc::after {
+    border-color: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+/* v99: keep collection arcs intact and remove the stray locator dot ------- */
+.collection-overview__ornament {
+  overflow: visible;
+}
+
+.collection-overview__ornament-dot {
+  display: none !important;
+}
+
+@media (min-width: 961px) {
+  .collection-overview__ornament-arc {
+    right: 0;
+  }
+
+  .collection-overview__item:nth-child(even) .collection-overview__ornament-arc {
+    right: auto;
+    left: 0;
+  }
+}
