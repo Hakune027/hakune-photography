@@ -22,6 +22,49 @@ document.documentElement.lang = initialLanguage === "zh" ? "zh-CN" : "ja";
 document.documentElement.dataset.themeMode = initialThemeMode;
 document.documentElement.style.colorScheme = initialThemeMode;
 
+function installStableMobileViewportMetrics() {
+  const root = document.documentElement;
+  let lastViewportWidth = 0;
+  let orientationTimer = null;
+
+  const viewportWidth = () => Math.round(window.visualViewport?.width || window.innerWidth || 0);
+
+  const apply = () => {
+    const currentWidth = viewportWidth();
+    const screenWidth = Number(window.screen?.width) || currentWidth || 390;
+    const screenHeight = Number(window.screen?.height) || window.innerHeight || 844;
+    const landscape = window.matchMedia?.("(orientation: landscape)")?.matches ?? currentWidth > window.innerHeight;
+    const shortSide = Math.min(screenWidth, screenHeight);
+    const longSide = Math.max(screenWidth, screenHeight);
+    const stableWidth = landscape ? longSide : shortSide;
+    const stableHeight = landscape ? shortSide : longSide;
+
+    root.style.setProperty("--stable-viewport-width", `${Math.round(stableWidth)}px`);
+    root.style.setProperty("--stable-viewport-height", `${Math.round(stableHeight)}px`);
+    lastViewportWidth = currentWidth;
+  };
+
+  const handleResize = () => {
+    const nextWidth = viewportWidth();
+    // Mobile browser toolbars mostly change only the visual viewport height.
+    // Ignore those resizes so fixed background geometry does not jump.
+    if (Math.abs(nextWidth - lastViewportWidth) < 32) return;
+    apply();
+  };
+
+  const handleOrientationChange = () => {
+    if (orientationTimer !== null) window.clearTimeout(orientationTimer);
+    orientationTimer = window.setTimeout(apply, 180);
+  };
+
+  apply();
+  window.addEventListener("resize", handleResize, { passive: true });
+  window.addEventListener("orientationchange", handleOrientationChange, { passive: true });
+  window.visualViewport?.addEventListener("resize", handleResize, { passive: true });
+}
+
+installStableMobileViewportMetrics();
+
 const wantsStudio = window.location.pathname.startsWith("/studio");
 
 function StudioUnavailable() {

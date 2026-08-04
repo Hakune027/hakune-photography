@@ -468,7 +468,7 @@ function ArchiveNavigation({ archiveName, language, route, collections, photoMap
                 onClick={() => setCollectionsMenuOpen(false)}
               >
                 <span className="archive-nav__collection-thumb" aria-hidden="true">
-                  {cover && <img src={cover.thumbSrc || cover.src} alt="" loading="lazy" />}
+                  {cover && <DeferredImage src={cover.thumbSrc || cover.src} alt="" loading="lazy" />}
                 </span>
                 <span className="archive-nav__collection-copy">
                   <b lang={language === "zh" ? "zh-CN" : "ja"}>{title}</b>
@@ -520,6 +520,53 @@ function CoverDraftingCorners() {
   );
 }
 
+function DeferredImage({ src, alt = "", ...imgProps }) {
+  const imageRef = useRef(null);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useLayoutEffect(() => {
+    const image = imageRef.current;
+    let cancelled = false;
+    setIsLoaded(false);
+
+    if (!image) return () => { cancelled = true; };
+
+    const finish = () => {
+      if (!cancelled) setIsLoaded(true);
+    };
+
+    const finalize = () => {
+      if (typeof image.decode !== "function") {
+        finish();
+        return;
+      }
+      image.decode().then(finish).catch(finish);
+    };
+
+    if (image.complete && image.naturalWidth > 0) {
+      finalize();
+      return () => { cancelled = true; };
+    }
+
+    image.addEventListener("load", finalize);
+
+    return () => {
+      cancelled = true;
+      image.removeEventListener("load", finalize);
+    };
+  }, [src]);
+
+  return (
+    <img
+      ref={imageRef}
+      src={src}
+      alt={alt}
+      className={isLoaded ? "is-loaded" : ""}
+      {...imgProps}
+    />
+  );
+}
+
 function HomeHero({ content, collection, heroWork, workCount, onOpen, language, publicNumber }) {
   const displayTitle = publicPhotoTitle(heroWork, language, publicNumber);
   const displayEnglish = publicPhotoEnglishTitle(heroWork);
@@ -549,7 +596,7 @@ function HomeHero({ content, collection, heroWork, workCount, onOpen, language, 
           onClick={() => onOpen(heroWork.id)}
           aria-label={`全屏查看作品 ${publicNumber}：${displayTitle}`}
         >
-          <img src={heroWork.src} alt={heroWork.alt || displayTitle} fetchPriority="high" />
+          <DeferredImage src={heroWork.src} alt={heroWork.alt || displayTitle} fetchPriority="high" />
         </button>
       </div>
 
@@ -591,7 +638,7 @@ function CollectionOverview({ collections, photoMap, language, publicNumberMap }
                   className="cover-drafting-frame__media"
                   href={collectionHref(collection)}
                 >
-                  {cover && <img src={cover.src} alt={cover.alt || coverDisplayTitle} loading={index < 2 ? "eager" : "lazy"} />}
+                  {cover && <DeferredImage src={cover.src} alt={cover.alt || coverDisplayTitle} loading={index < 2 ? "eager" : "lazy"} />}
                 </a>
               </div>
               <div className="collection-overview__copy">
@@ -658,7 +705,7 @@ function RecentWorks({ works, onOpen, language, publicNumberMap }) {
                   key={work.id}
                 >
                   <button type="button" onClick={() => onOpen(work.id)} aria-label={`全屏查看作品 ${publicNumber}：${displayTitle}`}>
-                    <img src={work.src} alt={work.alt || displayTitle} loading={workIndex < 2 ? "eager" : "lazy"} />
+                    <DeferredImage src={work.src} alt={work.alt || displayTitle} loading={workIndex < 2 ? "eager" : "lazy"} />
                   </button>
                   <div className="recent-card__meta">
                     <span>{publicNumber}</span>
@@ -680,13 +727,13 @@ function RecentWorks({ works, onOpen, language, publicNumberMap }) {
 function HomeAbout({ content, language }) {
   return (
     <section className="about-preview" aria-labelledby="about-preview-title">
-      <p className="section-label">{language === "zh" ? content.site.aboutLabelZh || content.site.aboutLabel : content.site.aboutLabel}</p>
+      <p className="section-label">{language === "zh" ? content.site.aboutLabelZh || content.site.aboutLabel : "ABOUT / 紹介"}</p>
       <div className="about-preview__copy reveal">
         <p className="about-preview__lead" lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.aboutLeadZh || content.site.aboutLead : content.site.aboutLead}</p>
         <div>
           <h2 id="about-preview-title">{content.site.aboutName}</h2>
           <p lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.aboutZh || content.site.aboutJa : content.site.aboutJa}</p>
-          <a className="text-link" href="#/about"><span>{language === "zh" ? "了解更多" : "作家について"}</span><ArrowDownRight size={18} weight="thin" /></a>
+          <a className="text-link" href="#/about"><span>{language === "zh" ? "了解更多" : "紹介を見る"}</span><ArrowDownRight size={18} weight="thin" /></a>
         </div>
       </div>
     </section>
@@ -738,7 +785,7 @@ function WorkCard({ work, position, onOpen, language, cardId, publicNumber, prio
       style={{ "--work-card-max-width": `${Math.max(1, (intrinsicSize.width / intrinsicSize.height) * maxHeightVh)}vh` }}
     >
       <button type="button" className="work-card__image reveal" onClick={() => onOpen(work.id)} aria-label={`全屏查看作品 ${publicNumber}：${displayTitle}`}>
-        <img
+        <DeferredImage
           src={work.src}
           alt={work.alt || `${displayTitle}，${work.date}`}
           loading={priority ? "eager" : "lazy"}
@@ -966,7 +1013,7 @@ function CollectionPage({ collection, collectionIndex, collectionCount, photoMap
               onClick={() => onOpen(cover.id)}
               aria-label={`全屏查看作品 ${coverPublicNumber}：${coverDisplayTitle}`}
             >
-              <img src={cover.src} alt={cover.alt || coverDisplayTitle} fetchPriority="high" />
+              <DeferredImage src={cover.src} alt={cover.alt || coverDisplayTitle} fetchPriority="high" />
             </button>
           </div>
         )}
@@ -1164,7 +1211,7 @@ function ArchivePage({ collections, works, onOpen, language, publicNumberMap }) 
             key={work.id}
           >
             <button type="button" onClick={() => onOpen(work.id)} aria-label={`全屏查看作品 ${publicNumber}：${displayTitle}`}>
-              <img
+              <DeferredImage
                 src={work.thumbSrc || work.src}
                 alt={work.alt || displayTitle}
                 loading={index < 15 ? "eager" : "lazy"}
@@ -1201,7 +1248,7 @@ function AboutPage({ content, language }) {
   return (
     <main className="about-page" id="about" aria-labelledby="about-title">
       <div className="about-page__heading reveal">
-        <p className="section-label">{language === "zh" ? content.site.aboutLabelZh || content.site.aboutLabel : content.site.aboutLabel}</p>
+        <p className="section-label">{language === "zh" ? content.site.aboutLabelZh || content.site.aboutLabel : "ABOUT / 紹介"}</p>
         <p className="about-page__lead" lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.aboutLeadZh || content.site.aboutLead : content.site.aboutLead}</p>
       </div>
       <div className="about-page__body reveal">
@@ -1209,7 +1256,7 @@ function AboutPage({ content, language }) {
         <section className={`about-page__identity${avatarSrc ? " has-avatar" : ""}`}>
           {avatarSrc && (
             <figure className="about-page__portrait">
-              <img src={avatarSrc} alt={avatarAlt} decoding="async" />
+              <DeferredImage src={avatarSrc} alt={avatarAlt} decoding="async" />
             </figure>
           )}
           <h1 id="about-title">{content.site.aboutName}</h1>
@@ -1430,8 +1477,12 @@ export function App() {
   const lightboxHistoryRef = useRef(null);
   const [previewCollectionId, setPreviewCollectionId] = useState(null);
   const [language, setLanguage] = useState(() => {
-    const storedLanguage = window.localStorage.getItem("hakune-language-v4");
-    return storedLanguage === "zh" || storedLanguage === "ja" ? storedLanguage : "ja";
+    try {
+      const storedLanguage = window.localStorage.getItem("hakune-language-v4");
+      return storedLanguage === "zh" || storedLanguage === "ja" ? storedLanguage : "ja";
+    } catch {
+      return "ja";
+    }
   });
   const [themeMode, setThemeMode] = useState(() => {
     try {
@@ -1442,7 +1493,6 @@ export function App() {
   });
   const [route, setRoute] = useState(routeFromHash);
   const routeRef = useRef(route);
-  const routePositionBehaviorRef = useRef("auto");
   const motionRootRef = useRef(null);
   const isStudioPreview = useMemo(() => new URLSearchParams(window.location.search).has("studioPreview"), []);
   const resolvedTheme = useMemo(() => resolveThemeTokens(content.theme, themeMode), [content.theme, themeMode]);
@@ -1534,7 +1584,6 @@ export function App() {
     const commitRoute = (nextRoute) => {
       flushSync(() => setRoute(nextRoute));
       routeRef.current = nextRoute;
-      positionRoute(nextRoute);
     };
 
     const cancelContentMotionRelease = () => {
@@ -1641,7 +1690,11 @@ export function App() {
   }, [isStudioPreview]);
 
   useEffect(() => {
-    window.localStorage.setItem("hakune-language-v4", language);
+    try {
+      window.localStorage.setItem("hakune-language-v4", language);
+    } catch {
+      // Storage can be unavailable in private browsing; the current session still works.
+    }
     document.documentElement.lang = language === "zh" ? "zh-CN" : "ja";
   }, [language]);
 
@@ -1688,9 +1741,7 @@ export function App() {
   }, []);
 
   useLayoutEffect(() => {
-    const behavior = routePositionBehaviorRef.current;
-    routePositionBehaviorRef.current = "auto";
-    positionRoute(route, behavior);
+    positionRoute(route, "auto");
   }, [route.page, route.id, route.anchor]);
 
   useEffect(() => {
@@ -1766,12 +1817,21 @@ export function App() {
 
   useEffect(() => {
     const updateProgress = () => {
-      const height = document.documentElement.scrollHeight - window.innerHeight;
-      document.documentElement.style.setProperty("--scroll-progress", height > 0 ? window.scrollY / height : 0);
+      const root = document.documentElement;
+      const stableViewportHeight = Number.parseFloat(getComputedStyle(root).getPropertyValue("--stable-viewport-height"));
+      const viewportHeight = Number.isFinite(stableViewportHeight) && stableViewportHeight > 0
+        ? stableViewportHeight
+        : window.innerHeight;
+      const height = root.scrollHeight - viewportHeight;
+      root.style.setProperty("--scroll-progress", height > 0 ? Math.min(1, Math.max(0, window.scrollY / height)) : 0);
     };
     updateProgress();
     window.addEventListener("scroll", updateProgress, { passive: true });
-    return () => window.removeEventListener("scroll", updateProgress);
+    window.addEventListener("orientationchange", updateProgress, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateProgress);
+      window.removeEventListener("orientationchange", updateProgress);
+    };
   }, [route]);
 
   useEffect(() => {

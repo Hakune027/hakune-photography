@@ -39,47 +39,51 @@ function decodeImage(image, signal) {
     let settled = false;
     let fallbackTimer = null;
 
-    const finish = () => {
+    const finish = (markLoaded = false) => {
       if (settled) return;
       settled = true;
       image.removeEventListener("load", handleLoad);
-      image.removeEventListener("error", finish);
-      signal?.removeEventListener("abort", finish);
+      image.removeEventListener("error", handleError);
+      signal?.removeEventListener("abort", handleAbort);
       if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
-      image.classList.add("is-loaded");
-      image.dataset.motionDecoded = "true";
+      if (markLoaded) {
+        image.classList.add("is-loaded");
+        image.dataset.motionDecoded = "true";
+      }
       resolve();
     };
 
     const decode = () => {
       if (typeof image.decode !== "function") {
-        finish();
+        finish(true);
         return;
       }
-      image.decode().then(finish).catch(finish);
+      image.decode().then(() => finish(true)).catch(() => finish(true));
     };
 
     const handleLoad = () => decode();
+    const handleError = () => finish(false);
+    const handleAbort = () => finish(false);
 
     if (signal?.aborted) {
-      finish();
+      finish(false);
       return;
     }
 
-    signal?.addEventListener("abort", finish, { once: true });
+    signal?.addEventListener("abort", handleAbort, { once: true });
 
     if (image.complete) {
-      decode();
+      if (image.naturalWidth > 0) decode();
+      else finish(false);
       return;
     }
 
     image.addEventListener("load", handleLoad, { once: true });
-    image.addEventListener("error", finish, { once: true });
+    image.addEventListener("error", handleError, { once: true });
 
-    // A browser decode promise must never be allowed to hold a card in the
-    // hidden state forever. The request keeps running; this only releases the
-    // visual container if the browser stalls.
-    fallbackTimer = window.setTimeout(finish, 2200);
+    // Release only the container if decoding stalls. The image itself is not
+    // marked as loaded until the browser really finishes decoding it.
+    fallbackTimer = window.setTimeout(() => finish(false), 2200);
   });
 }
 
@@ -145,7 +149,11 @@ export function createRevealController(root, options = {}) {
     element.dataset.motionState = "waiting";
 
     const image = associatedImage(element);
-    if (image) await decodeImage(image, signal);
+    const usesDeferredFrame = Boolean(image?.closest(".deferred-image"));
+
+    // Deferred frames must appear immediately as placeholders. Their own image
+    // lifecycle starts the photographic reveal only after decoding completes.
+    if (image && !usesDeferredFrame) await decodeImage(image, signal);
 
     pending.delete(element);
     if (!destroyed && element.isConnected && element.classList.contains("is-in-viewport")) {

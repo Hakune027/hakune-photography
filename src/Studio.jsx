@@ -11,7 +11,6 @@ import {
   Check,
   Desktop,
   DeviceMobile,
-  DotsSixVertical,
   Eye,
   FloppyDisk,
   FolderOpen,
@@ -27,9 +26,8 @@ import {
   SunDim,
 } from "@phosphor-icons/react";
 import "./studio.css";
-import { normalizeExhibitPhotoGroups } from "./content-model";
+import { chapterPhotoIds, createPublicPhotoNumberMap, normalizeContent } from "./content-model";
 import { getStudioExhibitType } from "./exhibit-layout";
-import { photoMetadata } from "./photoMetadata";
 import { defaultSiteIcon, setDocumentFavicon } from "./site-assets";
 
 const primaryViews = [
@@ -136,53 +134,14 @@ const inputDate = (timestamp) => {
 
 const clone = (value) => structuredClone(value);
 
-function chapterPhotoIds(collection) {
-  return [...new Set((collection?.exhibits || []).flatMap((exhibit) => exhibit.works || []))];
-}
-
-function syncCollectionPhotoIds(content) {
-  const validPhotoIds = new Set((content.photos || []).map((photo) => photo.id));
-  for (const collection of content.collections || []) {
-    const compatibleIds = [collection.coverPhotoId, ...chapterPhotoIds(collection)]
-      .filter((photoId) => photoId && validPhotoIds.has(photoId));
-    collection.photoIds = [...new Set(compatibleIds)];
-  }
-  return content;
-}
-
-function removeLegacyCollectionFields(content) {
-  for (const collection of content.collections || []) {
-    delete collection.slug;
-    for (const exhibit of collection.exhibits || []) {
-      delete exhibit.groupBy;
-      normalizeExhibitPhotoGroups(exhibit);
-    }
-  }
-  return content;
-}
-
 function studioPublicNumberMap(content) {
-  const validPhotoIds = new Set((content.photos || []).map((photo) => photo.id));
-  const publicPhotoIds = [...new Set((content.collections || [])
-    .filter((collection) => collection.status !== "draft" && (collection.exhibits || []).length > 0)
-    .flatMap((collection) => collection.photoIds || [])
-    .filter((photoId) => validPhotoIds.has(photoId)))];
-  return new Map(publicPhotoIds.map((photoId, index) => [photoId, String(index + 1).padStart(2, "0")]));
+  const publishedCollections = (content.collections || [])
+    .filter((collection) => collection.status !== "draft" && (collection.exhibits || []).length > 0);
+  return createPublicPhotoNumberMap(content, publishedCollections);
 }
 
 function studioPublicNumberLabel(publicNumber) {
   return publicNumber || "—";
-}
-
-function hydratePhotoMetadata(content) {
-  for (const photo of content.photos || []) {
-    const metadata = photoMetadata[photo.id];
-    if (!metadata) continue;
-    for (const [field, value] of Object.entries(metadata)) {
-      if (!photo[field] && value) photo[field] = value;
-    }
-  }
-  return content;
 }
 
 function ReadOnlyMetadataItem({ label, value, wide = false }) {
@@ -325,27 +284,6 @@ function PanelHeading({ eyebrow, title, description, action }) {
       <div><span>{eyebrow}</span><h1>{title}</h1><p>{description}</p></div>
       {action}
     </header>
-  );
-}
-
-function SettingsGroup({ eyebrow, title, description, children, open = true, className = "" }) {
-  return (
-    <details className={`studio-settings-group ${className}`} open={open || undefined}>
-      <summary>
-        <div><span>{eyebrow}</span><h2>{title}</h2>{description && <p>{description}</p>}</div>
-        <CaretDown size={17} />
-      </summary>
-      <div className="studio-settings-group__body">{children}</div>
-    </details>
-  );
-}
-
-function LanguageColumn({ language, hint, children }) {
-  return (
-    <section className="studio-language-column">
-      <header><b>{language}</b><span>{hint}</span></header>
-      <div>{children}</div>
-    </section>
   );
 }
 
@@ -772,9 +710,11 @@ async function readPhotoFileMetadata(file, bitmap) {
 async function canvasDataUrl(bitmap, maxSide, quality) {
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d", { alpha: false }).drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d", { alpha: false });
+  if (!context) throw new Error("浏览器无法创建图片画布");
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   return { data: canvas.toDataURL("image/webp", quality), width: canvas.width, height: canvas.height };
 }
 
@@ -993,10 +933,10 @@ function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
   const refreshSelectedMetadata = async (file) => {
     if (!selected || !file) return;
     setMetadataReading(true);
+    let bitmap = null;
     try {
-      const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+      bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
       const metadata = await readPhotoFileMetadata(file, bitmap);
-      bitmap.close();
       mutate((next) => {
         const photo = next.photos.find((item) => item.id === selected.id);
         if (!photo) return;
@@ -1007,64 +947,85 @@ function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
     } catch (error) {
       window.alert(ui(`读取照片信息失败：${error.message}`, `写真情報の読み取りに失敗しました：${error.message}`));
     } finally {
+      bitmap?.close();
       setMetadataReading(false);
     }
   };
 
   const uploadFiles = async (files) => {
     const imageFiles = files.filter((file) => file.type.startsWith("image/"));
-    if (!imageFiles.length) return;
+    if (!imageFiles.length || uploading) return;
     setUploading(true);
+
+    const additions = [];
+    const failures = [];
+    let nextNumber = Math.max(0, ...draft.photos.map((photo) => Number(photo.id)).filter(Number.isFinite)) + 1;
+
     try {
-      let nextNumber = Math.max(0, ...draft.photos.map((photo) => Number(photo.id)).filter(Number.isFinite)) + 1;
-      const additions = [];
       for (const file of imageFiles) {
-        const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-        const fileMetadata = await readPhotoFileMetadata(file, bitmap);
-        const display = await canvasDataUrl(bitmap, 2400, 0.88);
-        const thumb = await canvasDataUrl(bitmap, 520, 0.8);
+        let bitmap = null;
         const id = String(nextNumber++).padStart(2, "0");
-        const response = await fetch("/__studio/upload", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, display: display.data, thumbnail: thumb.data }),
-        });
-        if (!response.ok) throw new Error(await response.text());
-        const stored = await response.json();
-        const date = fileMetadata.date || inputDate(file.lastModified);
-        additions.push({
-          id: stored.id,
-          src: stored.src,
-          thumbSrc: stored.thumbSrc,
-          ja: file.name.replace(/\.[^.]+$/, ""),
-          zh: file.name.replace(/\.[^.]+$/, ""),
-          en: "",
-          descriptionJa: "",
-          descriptionZh: "",
-          descriptionEn: "",
-          date,
-          shape: fileMetadata.shape,
-          alt: "",
-          capturedAt: fileMetadata.capturedAt,
-          camera: fileMetadata.camera,
-          focal35: fileMetadata.focal35,
-          focal: fileMetadata.focal,
-          aperture: fileMetadata.aperture,
-          shutter: fileMetadata.shutter,
-          iso: fileMetadata.iso,
-          dimensions: fileMetadata.dimensions,
-          tags: [],
-          importedAt: new Date().toISOString(),
-        });
-        bitmap.close();
+        try {
+          bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+          const fileMetadata = await readPhotoFileMetadata(file, bitmap);
+          const display = await canvasDataUrl(bitmap, 2400, 0.88);
+          const thumb = await canvasDataUrl(bitmap, 520, 0.8);
+          const response = await fetch("/__studio/upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, display: display.data, thumbnail: thumb.data }),
+          });
+          if (!response.ok) throw new Error(await response.text());
+
+          const stored = await response.json();
+          const date = fileMetadata.date || inputDate(file.lastModified);
+          additions.push({
+            id: stored.id,
+            src: stored.src,
+            thumbSrc: stored.thumbSrc,
+            ja: file.name.replace(/\.[^.]+$/, ""),
+            zh: file.name.replace(/\.[^.]+$/, ""),
+            en: "",
+            descriptionJa: "",
+            descriptionZh: "",
+            descriptionEn: "",
+            date,
+            shape: fileMetadata.shape,
+            alt: "",
+            capturedAt: fileMetadata.capturedAt,
+            camera: fileMetadata.camera,
+            focal35: fileMetadata.focal35,
+            focal: fileMetadata.focal,
+            aperture: fileMetadata.aperture,
+            shutter: fileMetadata.shutter,
+            iso: fileMetadata.iso,
+            dimensions: fileMetadata.dimensions,
+            tags: [],
+            importedAt: new Date().toISOString(),
+          });
+        } catch (error) {
+          failures.push({ file: file.name, message: error instanceof Error ? error.message : String(error) });
+        } finally {
+          bitmap?.close();
+        }
       }
-      mutate((next) => {
-        next.photos.push(...additions);
-      });
-      setSelectedPhotoId(additions[0]?.id || "");
-      setSelectedPhotoIds(additions.map((photo) => photo.id));
-    } catch (error) {
-      window.alert(ui(`照片导入失败：${error.message}`, `写真の読み込みに失敗しました：${error.message}`));
+
+      if (additions.length) {
+        mutate((next) => {
+          next.photos.push(...additions);
+        });
+        setSelectedPhotoId(additions[0].id);
+        setSelectedPhotoIds(additions.map((photo) => photo.id));
+      }
+
+      if (failures.length) {
+        const details = failures.slice(0, 4).map(({ file, message }) => `${file}: ${message}`).join("\n");
+        const remaining = failures.length > 4 ? `\n… +${failures.length - 4}` : "";
+        window.alert(ui(
+          `${additions.length} 张照片导入成功，${failures.length} 张失败。\n${details}${remaining}`,
+          `${additions.length}枚を読み込み、${failures.length}枚に失敗しました。\n${details}${remaining}`,
+        ));
+      }
     } finally {
       setUploading(false);
       setDragActive(false);
@@ -1088,7 +1049,7 @@ function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
           <div className="photo-library-actions">
             <label className={`studio-button studio-button--secondary ${uploading ? "is-disabled" : ""}`}>
               <UploadSimple size={17} /> {uploading ? ui("正在处理…", "処理中…") : ui("导入照片", "写真を読み込む")}
-              <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={uploading} onChange={(event) => uploadFiles([...event.target.files])} />
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={uploading} onChange={(event) => { const selectedFiles = [...event.target.files]; event.target.value = ""; void uploadFiles(selectedFiles); }} />
             </label>
           </div>
         }
@@ -1687,13 +1648,15 @@ export function Studio() {
   const previewCanvasRef = useRef(null);
   const editorRef = useRef(null);
   const historyRef = useRef({ past: [], future: [] });
+  const draftRevisionRef = useRef(0);
+  const savingRef = useRef(false);
 
   const load = async () => {
     setError("");
     try {
       const response = await fetch("/__studio/content");
       if (!response.ok) throw new Error(ui("请确认 Studio 是通过 npm run studio 启动的。", "Studio が npm run studio で起動されているか確認してください。"));
-      const content = hydratePhotoMetadata(removeLegacyCollectionFields(syncCollectionPhotoIds(await response.json())));
+      const content = normalizeContent(await response.json());
       const collectionId = content.site.defaultCollectionId || content.collections[0]?.id || "";
       setDraft(content);
       setSelectedPhotoId(content.photos[0]?.id || "");
@@ -1702,6 +1665,7 @@ export function Studio() {
       setPreviewRevision(Date.now());
       setSaveState("saved");
       historyRef.current = { past: [], future: [] };
+      draftRevisionRef.current = 0;
     } catch (loadError) {
       setError(loadError.message);
     }
@@ -1777,7 +1741,7 @@ export function Studio() {
     observer.observe(canvas);
     updateScale();
     return () => observer.disconnect();
-  }, [draft, previewOpen, previewExpanded, previewDevice]);
+  }, [previewOpen, previewExpanded, previewDevice]);
 
   const previewFocusPhotoId = view === "photos" ? selectedPhotoId : view === "chapter" ? activeExhibit?.works[0] || null : null;
   const previewFocusCategoryId = ["collection", "chapter"].includes(view) ? activeCollection?.id : null;
@@ -1792,10 +1756,11 @@ export function Studio() {
     setDraft((current) => {
       const next = clone(current);
       recipe(next);
-      removeLegacyCollectionFields(syncCollectionPhotoIds(next));
+      normalizeContent(next);
       historyRef.current.past.push(current);
       if (historyRef.current.past.length > 60) historyRef.current.past.shift();
       historyRef.current.future = [];
+      draftRevisionRef.current += 1;
       return next;
     });
     setSaveState("dirty");
@@ -1804,32 +1769,60 @@ export function Studio() {
   const undo = () => {
     const previous = historyRef.current.past.pop();
     if (!previous) return;
-    setDraft((current) => { historyRef.current.future.push(current); return previous; });
+    setDraft((current) => {
+      historyRef.current.future.push(current);
+      draftRevisionRef.current += 1;
+      return previous;
+    });
     setSaveState("dirty");
   };
 
   const redo = () => {
     const next = historyRef.current.future.pop();
     if (!next) return;
-    setDraft((current) => { historyRef.current.past.push(current); return next; });
+    setDraft((current) => {
+      historyRef.current.past.push(current);
+      draftRevisionRef.current += 1;
+      return next;
+    });
     setSaveState("dirty");
   };
 
-
   const save = async () => {
+    if (!draft || savingRef.current) return;
+
+    const saveRevision = draftRevisionRef.current;
+    const contentToSave = normalizeContent(clone(draft));
+    savingRef.current = true;
     setSaveState("saving");
+
     try {
-      const contentToSave = removeLegacyCollectionFields(syncCollectionPhotoIds(clone(draft)));
-      const response = await fetch("/__studio/content", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(contentToSave) });
+      const response = await fetch("/__studio/content", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(contentToSave),
+      });
       if (!response.ok) throw new Error(await response.text());
-      setSaveState("saved");
+
+      const hasNewerChanges = draftRevisionRef.current !== saveRevision;
+      setSaveState(hasNewerChanges ? "dirty" : "saved");
       setPreviewRevision(Date.now());
-      historyRef.current = { past: [], future: [] };
-      setDraft(contentToSave);
-      if ("BroadcastChannel" in window) { const channel = new BroadcastChannel("hakune-studio-content"); channel.postMessage({ type: "saved", content: contentToSave }); channel.close(); }
+
+      if (!hasNewerChanges) {
+        historyRef.current = { past: [], future: [] };
+        setDraft(contentToSave);
+      }
+
+      if ("BroadcastChannel" in window) {
+        const channel = new BroadcastChannel("hakune-studio-content");
+        channel.postMessage({ type: "saved", content: contentToSave });
+        channel.close();
+      }
     } catch (saveError) {
       setSaveState("error");
       window.alert(ui(`保存失败：${saveError.message}`, `保存に失敗しました：${saveError.message}`));
+    } finally {
+      savingRef.current = false;
     }
   };
 
