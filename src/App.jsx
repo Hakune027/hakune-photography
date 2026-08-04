@@ -773,7 +773,7 @@ function CollectionPage({ collection, collectionIndex, collectionCount, photoMap
   }, [collection.id, collection.exhibits]);
 
   const chapterAnchorId = (exhibitId) => `exhibit-anchor-${collection.id}-${exhibitId}`;
-  const chapterOffset = () => window.innerWidth <= 640 ? 158 : 96;
+  const chapterOffset = () => window.innerWidth <= 640 ? 112 : 96;
 
   const alignChapterAnchor = (exhibitId, behavior = "auto") => {
     const target = document.getElementById(chapterAnchorId(exhibitId));
