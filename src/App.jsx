@@ -152,6 +152,15 @@ function routeFromHash() {
   return { page: "home", anchor: "top" };
 }
 
+function normalizeCollectionRouteId(value) {
+  if (value === undefined || value === null) return "";
+  try {
+    return decodeURIComponent(String(value)).trim().replace(/\/+$/, "");
+  } catch {
+    return String(value).trim().replace(/\/+$/, "");
+  }
+}
+
 function collectionHref(collection) {
   return `#/collection/${encodeURIComponent(collection.id)}`;
 }
@@ -384,7 +393,11 @@ function ArchiveNavigation({ archiveName, language, route, collections, photoMap
           {collections.map((collection, index) => {
             const cover = photoMap.get(collection.coverPhotoId);
             const title = localizedField(collection, "title", language).replace(/\s*\n\s*/g, " ");
-            const isCurrentCollection = route.page === "collection" && route.id === collection.id;
+            const currentCollectionId = route.page === "collection"
+              ? normalizeCollectionRouteId(route.id)
+              : "";
+            const isCurrentCollection = Boolean(currentCollectionId)
+              && currentCollectionId === normalizeCollectionRouteId(collection.id);
             return (
               <a
                 className={`archive-nav__collection-entry${isCurrentCollection ? " is-current" : ""}`}
@@ -402,7 +415,6 @@ function ArchiveNavigation({ archiveName, language, route, collections, photoMap
                   <small>{collection.titleEn || collection.focus || "PHOTOGRAPHIC COLLECTION"}</small>
                 </span>
                 <span className="archive-nav__collection-state">
-                  {isCurrentCollection && <em>{language === "zh" ? "当前画集" : "閲覧中"}</em>}
                   <span className="archive-nav__collection-number">{String(index + 1).padStart(2, "0")}</span>
                 </span>
               </a>

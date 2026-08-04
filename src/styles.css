@@ -4614,44 +4614,158 @@ html[data-page-content-motion="paused"] .page-transition-layer *::after {
   }
 }
 
-/* v73: current collection state in the navigation preview ---------------- */
+/* v74: unmistakable current-collection marker in the navigation preview --- */
 .archive-nav__collection-entry.is-current {
-  border-color: color-mix(in srgb, var(--accent) 24%, var(--soft-rule));
-  background: color-mix(in srgb, var(--paper) 78%, var(--accent) 2%);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--soft-rule));
+  background: color-mix(in srgb, var(--paper) 80%, var(--accent) 2%);
 }
 
-.archive-nav__collection-entry.is-current::after {
+.archive-nav__collection-entry.is-current::before {
   content: "";
   position: absolute;
-  right: 8px;
-  bottom: 7px;
-  left: 92px;
-  height: 1px;
-  background: color-mix(in srgb, var(--accent) 52%, transparent);
-  transform: scaleX(.28);
-  transform-origin: left center;
+  top: 8px;
+  bottom: 8px;
+  left: -1px;
+  width: 1px;
+  background: var(--accent);
 }
 
 .archive-nav__collection-state {
   align-self: stretch;
+  min-width: 24px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   justify-content: space-between;
   gap: 5px;
-  padding-top: 1px;
+  padding-top: 2px;
 }
 
-.archive-nav__collection-state em {
-  color: color-mix(in srgb, var(--accent) 78%, var(--muted));
-  font-family: var(--sans);
-  font-size: 6px;
-  font-style: normal;
-  letter-spacing: .12em;
-  white-space: nowrap;
-}
 
 .archive-nav__collection-state .archive-nav__collection-number {
   align-self: auto;
   padding-top: 0;
+}
+
+.archive-nav__collection-entry.is-current .archive-nav__collection-number {
+  color: var(--accent);
+}
+
+/* v75: cleaner metadata rules and line-only current collection marker ------ */
+/* The photo-details block keeps its upper divider, but no longer draws a
+   second baseline below the parameter/description area. */
+.work-card:not(.work-card--compact) .photo-display-details {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+@media (min-width: 961px) {
+  /* Medium/long descriptions use a true 2 × 2 parameter grid. Draw the
+     central cross once on the grid itself instead of composing it from four
+     independent cell borders, which could land on different device pixels. */
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4)),
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4)) {
+    position: relative;
+    grid-template-rows: repeat(2, minmax(40px, 1fr));
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4))::before,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4))::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    top: 2px;
+    bottom: 2px;
+    left: 50%;
+    width: 1px;
+    background: var(--draft-line);
+    pointer-events: none;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4))::after,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4))::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    top: 50%;
+    right: 0;
+    left: 0;
+    height: 1px;
+    background: var(--draft-line);
+    pointer-events: none;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4)) > div,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4)) > div {
+    z-index: 1;
+    margin-top: 0;
+    border-top: 0;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4)) > div:nth-child(-n + 2),
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4)) > div:nth-child(-n + 2) {
+    padding-bottom: 12px;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4)) > div:nth-child(n + 3),
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4)) > div:nth-child(n + 3) {
+    padding-top: 12px;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4)) > div::before,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4)) > div::before {
+    display: none !important;
+  }
+}
+
+/* Current collection: no red frame. A restrained construction line and the
+   collection number are enough to indicate the active entry. */
+.archive-nav__collection-entry.is-current {
+  border-color: transparent;
+  background: transparent;
+}
+
+.archive-nav__collection-entry.is-current:hover,
+.archive-nav__collection-entry.is-current:focus-visible {
+  border-color: var(--soft-rule);
+  background: color-mix(in srgb, var(--paper) 70%, white 30%);
+}
+
+.archive-nav__collection-entry.is-current::before {
+  top: 50%;
+  bottom: auto;
+  left: -1px;
+  width: 1px;
+  height: 28px;
+  transform: translateY(-50%);
+  background: var(--accent);
+}
+
+/* v76: split 2 × 2 metadata dividers into short row-local strokes --------- */
+@media (min-width: 961px) {
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4))::before,
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4))::after,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4))::before,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4))::after {
+    content: none;
+    display: none;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4)) > div,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4)) > div {
+    position: relative;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4)) > div:nth-child(even)::before,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4)) > div:nth-child(even)::before {
+    content: "";
+    display: block !important;
+    position: absolute;
+    top: 7px;
+    bottom: 7px;
+    left: 0;
+    width: 1px;
+    background: var(--draft-line);
+    pointer-events: none;
+  }
 }
