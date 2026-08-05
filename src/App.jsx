@@ -13,6 +13,12 @@ const spaceMarkIcons = {
   star: StarFour,
 };
 
+const heroCoverPresetIds = new Set(["editorial", "reverse", "centered", "immersive", "poster"]);
+
+function resolveHeroCoverPreset(value) {
+  return heroCoverPresetIds.has(value) ? value : "editorial";
+}
+
 function findActiveCollection(content, collections = content.collections) {
   return collections.find((collection) => collection.id === content.site.defaultCollectionId) || collections[0];
 }
@@ -708,7 +714,7 @@ function HomeHero({ content, collection, heroWork, workCount, onOpen, language, 
   const displayEnglish = publicPhotoEnglishTitle(heroWork);
 
   return (
-    <section className="hero" id="top" aria-labelledby="hero-title">
+    <section className={`hero hero--${resolveHeroCoverPreset(content.site.heroCoverPreset)}`} id="top" aria-labelledby="hero-title">
       <div className="hero__copy reveal">
         <p className="hero__eyebrow" lang={language === "zh" ? "zh-CN" : "ja"}>
           {language === "zh" ? content.site.heroEyebrowZh || content.site.heroEyebrow : content.site.heroEyebrow}
@@ -1476,7 +1482,7 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
   const displayEnglish = publicPhotoEnglishTitle(work);
   const location = photoLocation(work, language);
   const locationHref = location
-    ? `https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=16/${location.latitude}/${location.longitude}`
+    ? `https://api.map.baidu.com/marker?location=${location.latitude},${location.longitude}&title=${encodeURIComponent(location.label || location.coordinateLabel)}&content=${encodeURIComponent(location.coordinateLabel)}&output=html&coord_type=wgs84&src=webapp.hknterminal.top`
     : "";
 
   const touchDistance = (touches) => {
@@ -1757,13 +1763,25 @@ export function App() {
     () => publicPhotoIds(content, visibleCollections).map((id) => photoMap.get(id)).filter(Boolean),
     [content, visibleCollections, photoMap],
   );
-  const workIndexMap = useMemo(() => new Map(works.map((work, index) => [work.id, index])), [works]);
   const publicNumberMap = useMemo(
     () => createPublicPhotoNumberMap(content, visibleCollections),
     [content, visibleCollections],
   );
   const recentWorks = useMemo(() => [...works].sort((left, right) => photoTimestamp(right) - photoTimestamp(left)).slice(0, 6), [works]);
-  const heroWork = photoMap.get(defaultCollection?.coverPhotoId) || recentWorks[0] || works[0];
+  const heroWork = photoMap.get(content.site.heroPhotoId) || photoMap.get(defaultCollection?.coverPhotoId) || recentWorks[0] || works[0];
+  const heroNumber = publicNumberMap.get(heroWork?.id)
+    || String(Math.max(0, content.photos.findIndex((photo) => photo.id === heroWork?.id)) + 1).padStart(2, "0");
+  const lightboxWorks = useMemo(
+    () => heroWork && !works.some((work) => work.id === heroWork.id) ? [heroWork, ...works] : works,
+    [heroWork, works],
+  );
+  const workIndexMap = useMemo(() => new Map(lightboxWorks.map((work, index) => [work.id, index])), [lightboxWorks]);
+  const lightboxNumberMap = useMemo(() => {
+    if (!heroWork || publicNumberMap.has(heroWork.id)) return publicNumberMap;
+    const next = new Map(publicNumberMap);
+    next.set(heroWork.id, heroNumber);
+    return next;
+  }, [heroNumber, heroWork, publicNumberMap]);
   const activeCollection = visibleCollections.find((collection) => collection.id === route.id) || defaultCollection;
 
   const handleInternalRouteClick = useCallback((event) => {
@@ -2128,13 +2146,13 @@ export function App() {
   }, []);
 
   const moveLightbox = useCallback((direction) => {
-    if (!works.length) return;
+    if (!lightboxWorks.length) return;
     setActiveIndex((current) => {
-      const next = (current + direction + works.length) % works.length;
+      const next = (current + direction + lightboxWorks.length) % lightboxWorks.length;
       activeIndexRef.current = next;
       return next;
     });
-  }, [works.length]);
+  }, [lightboxWorks.length]);
 
   if (!defaultCollection || !heroWork) return <main className="empty-archive">当前没有可展示的摄影分类。</main>;
 
@@ -2168,7 +2186,7 @@ export function App() {
       <div ref={motionRootRef} className={`page-transition-layer page-transition-layer--${route.page} motion-root`} key={`${route.page}-${route.id || ""}`}>
         {route.page === "home" && (
           <main className="home-page">
-            <HomeHero content={content} collection={defaultCollection} heroWork={heroWork} workCount={works.length} onOpen={openWork} language={language} publicNumber={publicNumberMap.get(heroWork.id) || "01"} />
+            <HomeHero content={content} collection={defaultCollection} heroWork={heroWork} workCount={works.length} onOpen={openWork} language={language} publicNumber={heroNumber} />
             <CollectionOverview collections={visibleCollections} photoMap={photoMap} language={language} publicNumberMap={publicNumberMap} />
             <RecentWorks works={recentWorks} onOpen={openWork} language={language} publicNumberMap={publicNumberMap} />
             <HomeAbout content={content} language={language} />
@@ -2207,7 +2225,7 @@ export function App() {
         </footer>
       </div>
 
-      {activeIndex !== null && <Lightbox index={activeIndex} works={works} archiveName={content.site.archiveName} onClose={closeLightbox} onMove={moveLightbox} language={language} publicNumberMap={publicNumberMap} />}
+      {activeIndex !== null && <Lightbox index={activeIndex} works={lightboxWorks} archiveName={content.site.archiveName} onClose={closeLightbox} onMove={moveLightbox} language={language} publicNumberMap={lightboxNumberMap} />}
     </div>
   );
 }

@@ -71,6 +71,39 @@ const exhibitTypeDescriptions = {
   },
 };
 
+const heroCoverPresets = {
+  zh: [
+    { id: "editorial", label: "编辑分栏", hint: "保留当前构图，标题在左、主图在右。" },
+    { id: "reverse", label: "反向分栏", hint: "主图移到左侧，文字与信息位于右侧。" },
+    { id: "centered", label: "居中画册", hint: "标题居中置顶，主图在下方完整展开。" },
+    { id: "immersive", label: "全幅影像", hint: "以大幅照片为主，文字叠放在半透明纸面上。" },
+    { id: "poster", label: "纵向海报", hint: "主图居中，标题与档案信息分列两侧。" },
+  ],
+  ja: [
+    { id: "editorial", label: "編集分割", hint: "現在の構成を保ち、文字を左、写真を右に置きます。" },
+    { id: "reverse", label: "反転分割", hint: "写真を左、文字と情報を右に配置します。" },
+    { id: "centered", label: "中央写真集", hint: "見出しを中央上部に置き、写真を下に広く見せます。" },
+    { id: "immersive", label: "全幅写真", hint: "大きな写真を主役にし、半透明の紙面へ文字を重ねます。" },
+    { id: "poster", label: "縦型ポスター", hint: "写真を中央に置き、見出しと情報を左右に分けます。" },
+  ],
+};
+
+const heroCoverPresetIds = new Set(heroCoverPresets.zh.map((preset) => preset.id));
+
+function normalizeHeroCoverPreset(value) {
+  return heroCoverPresetIds.has(value) ? value : "editorial";
+}
+
+function HeroCoverPresetPreview({ preset, src }) {
+  return (
+    <span className={`studio-hero-preset-preview studio-hero-preset-preview--${preset}`} aria-hidden="true">
+      <i className="studio-hero-preset-preview__copy"><b /><b /><em /></i>
+      <i className="studio-hero-preset-preview__image">{src && <img src={src} alt="" />}</i>
+      <i className="studio-hero-preset-preview__meta"><b /><b /><b /></i>
+    </span>
+  );
+}
+
 const relatedLayoutPresets = {
   zh: [
     { id: "auto", label: "自动", hint: "按照片数量自动选择双联、三联或小网格。" },
@@ -330,10 +363,17 @@ function parsePhotoDate(value = "") {
 }
 
 function SitePanel({ draft, mutate }) {
-  const { ui } = useStudioUi();
+  const { language: uiLanguage, ui } = useStudioUi();
   const [language, setLanguage] = useState("zh");
+  const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const updateSite = (key, value) => mutate((next) => { next.site[key] = value; });
   const updateTheme = (key, value) => mutate((next) => { next.theme[key] = value; });
+  const publicNumberMap = useMemo(() => studioPublicNumberMap(draft), [draft.collections, draft.photos]);
+  const defaultCollection = draft.collections.find((item) => item.id === draft.site.defaultCollectionId) || draft.collections[0];
+  const fallbackHeroPhoto = draft.photos.find((photo) => photo.id === defaultCollection?.coverPhotoId) || draft.photos[0];
+  const heroPhoto = draft.photos.find((photo) => photo.id === draft.site.heroPhotoId) || fallbackHeroPhoto;
+  const heroPreset = normalizeHeroCoverPreset(draft.site.heroCoverPreset);
+  const presetOptions = heroCoverPresets[uiLanguage] || heroCoverPresets.zh;
 
   const heroFields = {
     ja: { eyebrow: "heroEyebrow", title: "heroTitleJa", action: "heroAction" },
@@ -419,6 +459,46 @@ function SitePanel({ draft, mutate }) {
           </StudioCard>
         </div>
 
+        <StudioCard eyebrow="HOME COVER" title={ui("首页主封面", "ホームのメインカバー")} description={ui("主封面照片可独立于首页主分类，并可从五种版式中切换。", "ホームの主写真を作品集カバーとは別に選び、5種類のレイアウトを切り替えられます。")} className="studio-home-cover-card">
+          <div className="studio-home-cover-settings">
+            <div className="studio-home-cover-photo">
+              <button type="button" className="studio-home-cover-photo__button" onClick={() => setCoverPickerOpen(true)}>
+                <span className="studio-home-cover-photo__image">
+                  {heroPhoto && <img src={heroPhoto.thumbSrc || heroPhoto.src} alt="" />}
+                  <i>{draft.site.heroPhotoId ? ui("独立封面", "個別カバー") : ui("跟随主分类", "主作品集に連動")}</i>
+                </span>
+                <span className="studio-home-cover-photo__copy">
+                  <small>{ui("主封面照片", "メインカバー写真")}</small>
+                  <b>{heroPhoto?.zh || heroPhoto?.ja || heroPhoto?.en || ui("未命名", "名称未設定")}</b>
+                  <em>{ui("公开", "公開")} {studioPublicNumberLabel(publicNumberMap.get(heroPhoto?.id))} · {ui("索引", "索引")} {heroPhoto?.id || "—"}</em>
+                </span>
+                <CaretDown size={15} />
+              </button>
+              {draft.site.heroPhotoId && (
+                <button className="studio-home-cover-photo__reset" type="button" onClick={() => updateSite("heroPhotoId", "")}>
+                  {ui("恢复跟随首页主分类封面", "主作品集カバーとの連動に戻す")}
+                </button>
+              )}
+            </div>
+
+            <div className="studio-hero-presets">
+              <div className="studio-hero-presets__heading"><span>{ui("封面样式预设", "カバースタイル")}</span><small>{ui("切换后可在右侧实时预览中查看完整效果。", "切り替え後、右側のライブプレビューで全体を確認できます。")}</small></div>
+              <div className="studio-hero-preset-grid" role="radiogroup" aria-label={ui("首页封面样式", "ホームカバースタイル")}>
+                {presetOptions.map((preset) => {
+                  const selected = heroPreset === preset.id;
+                  return (
+                    <button type="button" role="radio" aria-checked={selected} className={selected ? "is-selected" : ""} onClick={() => updateSite("heroCoverPreset", preset.id)} key={preset.id}>
+                      <HeroCoverPresetPreview preset={preset.id} src={heroPhoto?.thumbSrc || heroPhoto?.src} />
+                      <span><b>{preset.label}</b><small>{preset.hint}</small></span>
+                      {selected && <em><Check size={12} weight="bold" /></em>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </StudioCard>
+
         <StudioCard eyebrow="COPY" title={ui("多语言内容", "多言語コンテンツ")} description={ui("切换语言后只编辑当前语言，不再同时面对三列表单。", "言語を切り替え、選択中の言語だけを編集します。")} className="studio-site-copy-card">
           <LanguageTabs value={language} onChange={setLanguage} />
           <div className="studio-copy-workspace">
@@ -443,6 +523,79 @@ function SitePanel({ draft, mutate }) {
           </div>
         </StudioCard>
       </div>
+      {coverPickerOpen && <CoverPhotoPicker photos={draft.photos} value={heroPhoto?.id || ""} publicNumberMap={publicNumberMap} onSelect={(photoId) => updateSite("heroPhotoId", photoId)} onClose={() => setCoverPickerOpen(false)} />}
+    </div>
+  );
+}
+
+function CoverPhotoPicker({ photos, value, publicNumberMap, onSelect, onClose }) {
+  const { ui } = useStudioUi();
+  const [query, setQuery] = useState("");
+  const searchRef = useRef(null);
+  const selectedRef = useRef(null);
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const visiblePhotos = useMemo(() => {
+    if (!normalizedQuery) return photos;
+    return photos.filter((photo) => {
+      const publicNumber = studioPublicNumberLabel(publicNumberMap.get(photo.id));
+      return [photo.id, publicNumber, photo.zh, photo.ja, photo.en, photo.src]
+        .some((item) => String(item || "").toLocaleLowerCase().includes(normalizedQuery));
+    });
+  }, [normalizedQuery, photos, publicNumberMap]);
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    const frame = requestAnimationFrame(() => {
+      searchRef.current?.focus({ preventScroll: true });
+      selectedRef.current?.scrollIntoView({ block: "nearest" });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose]);
+
+  return (
+    <div className="studio-cover-picker" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="studio-cover-picker__dialog" role="dialog" aria-modal="true" aria-labelledby="studio-cover-picker-title">
+        <header>
+          <div><span>COVER PHOTO</span><h2 id="studio-cover-picker-title">{ui("选择封面照片", "カバー写真を選択")}</h2></div>
+          <button type="button" onClick={onClose} aria-label={ui("关闭", "閉じる")}><X size={18} /></button>
+        </header>
+        <label className="studio-cover-picker__search">
+          <MagnifyingGlass size={16} />
+          <input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={ui("搜索名称、公开编号或索引", "名前・公開番号・索引で検索")} />
+          <span>{visiblePhotos.length} / {photos.length}</span>
+        </label>
+        <div className="studio-cover-picker__grid">
+          {visiblePhotos.map((photo) => {
+            const isSelected = photo.id === value;
+            const publicNumber = studioPublicNumberLabel(publicNumberMap.get(photo.id));
+            const title = photo.zh || photo.ja || photo.en || ui("未命名", "名称未設定");
+            return (
+              <button
+                className={isSelected ? "is-selected" : ""}
+                type="button"
+                ref={isSelected ? selectedRef : undefined}
+                aria-pressed={isSelected}
+                onClick={() => { onSelect(photo.id); onClose(); }}
+                key={photo.id}
+              >
+                <span className="studio-cover-picker__thumb">
+                  <img src={photo.thumbSrc || photo.src} alt="" loading="lazy" />
+                  <i>{ui("公开", "公開")} {publicNumber}</i>
+                  {isSelected && <em><Check size={14} weight="bold" /></em>}
+                </span>
+                <span className="studio-cover-picker__copy"><b>{title}</b><small>{ui("索引", "索引")} {photo.id}</small></span>
+              </button>
+            );
+          })}
+          {!visiblePhotos.length && <div className="studio-cover-picker__empty"><MagnifyingGlass size={24} weight="thin" /><span>{ui("没有找到匹配的照片", "該当する写真がありません")}</span></div>}
+        </div>
+      </section>
     </div>
   );
 }
@@ -450,6 +603,7 @@ function SitePanel({ draft, mutate }) {
 function CollectionPanel({ draft, selectedId, mutate, setView, setSelectedExhibitId }) {
   const { ui } = useStudioUi();
   const [language, setLanguage] = useState("zh");
+  const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const collection = draft.collections.find((item) => item.id === selectedId) || draft.collections[0];
   const update = (key, value) => mutate((next) => {
     const target = next.collections.find((item) => item.id === collection.id);
@@ -491,7 +645,16 @@ function CollectionPanel({ draft, selectedId, mutate, setView, setSelectedExhibi
       <PanelHeading eyebrow="COLLECTION" title={collection.titleJa.replace(/\n/g, " ")} description={ui("分类只负责页面信息和章节结构；所有章节都从同一个全局照片资料库取图。", "作品集ではページ情報と章構成を管理します。すべての章は共通の写真ライブラリから写真を使用します。")} action={<StatusPill status={collection.status} />} />
 
       <div className="studio-collection-hero">
-        <div className="studio-collection-cover"><img src={cover?.src || cover?.thumbSrc} alt="" /><label><span>{ui("封面照片", "カバー写真")}</span><select value={collection.coverPhotoId} onChange={(event) => update("coverPhotoId", event.target.value)}>{draft.photos.map((photo) => <option value={photo.id} key={photo.id}>{ui("公开", "公開")} {studioPublicNumberLabel(publicNumberMap.get(photo.id))} · {ui("索引", "索引")} {photo.id} · {photo.zh || photo.ja || photo.en}</option>)}</select></label></div>
+        <div className="studio-collection-cover">
+          <img src={cover?.src || cover?.thumbSrc} alt="" />
+          <div className="studio-collection-cover__control">
+            <span>{ui("封面照片", "カバー写真")}</span>
+            <button className="studio-collection-cover__button" type="button" onClick={() => setCoverPickerOpen(true)}>
+              <span><b>{ui("公开", "公開")} {studioPublicNumberLabel(publicNumberMap.get(cover?.id))} · {ui("索引", "索引")} {cover?.id || "—"}</b><small>{cover?.zh || cover?.ja || cover?.en || ui("未命名", "名称未設定")}</small></span>
+              <CaretDown size={14} />
+            </button>
+          </div>
+        </div>
         <div className="studio-collection-summary"><span>COLLECTION</span><h2>{collection.titleJa.replace(/\n/g, " ")}</h2><p>{collection.titleEn}</p><dl><div><dt>USED PHOTOS</dt><dd>{usedPhotoIds.length}</dd></div><div><dt>CHAPTERS</dt><dd>{collection.exhibits.length}</dd></div><div><dt>PLACEMENTS</dt><dd>{placements}</dd></div></dl></div>
       </div>
 
@@ -527,6 +690,7 @@ function CollectionPanel({ draft, selectedId, mutate, setView, setSelectedExhibi
       </div>
 
       <div className="studio-danger-row"><button type="button" onClick={removeCollection} disabled={draft.collections.length === 1}><Trash size={15} /> {ui("删除这个分类", "この作品集を削除")}</button></div>
+      {coverPickerOpen && <CoverPhotoPicker photos={draft.photos} value={collection.coverPhotoId} publicNumberMap={publicNumberMap} onSelect={(photoId) => update("coverPhotoId", photoId)} onClose={() => setCoverPickerOpen(false)} />}
     </div>
   );
 }
