@@ -10666,3 +10666,11 @@ html {
     gap: 20px;
   }
 }
+
+@media (max-width: 640px) {
+  .home-page .collection-overview .section-intro::after,
+  .home-page .recent-works .section-intro::after {
+    right: auto;
+    width: 45%;
+  }
+}
