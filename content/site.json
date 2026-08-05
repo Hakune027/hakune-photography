@@ -1496,7 +1496,7 @@
     {
       "id": "collection-1785752172882",
       "status": "published",
-      "coverPhotoId": "09",
+      "coverPhotoId": "35",
       "eyebrow": "",
       "titleJa": "広州の旅",
       "titleZh": "广州之旅",
@@ -1509,9 +1509,8 @@
       "introZh": "",
       "density": "standard",
       "photoIds": [
-        "09",
-        "36",
         "35",
+        "36",
         "34",
         "33",
         "32",
@@ -1520,6 +1519,7 @@
         "01",
         "03",
         "10",
+        "09",
         "29",
         "05",
         "06",

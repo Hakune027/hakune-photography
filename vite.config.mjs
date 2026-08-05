@@ -6,6 +6,11 @@ import { validateContentModel } from "./src/content-model.js";
 
 const MAX_BODY_BYTES = 64 * 1024 * 1024;
 
+function isLoopbackRequest(request) {
+  const address = String(request.socket?.remoteAddress || "").toLowerCase();
+  return address === "127.0.0.1" || address === "::1" || address === "::ffff:127.0.0.1";
+}
+
 function jsonResponse(response, status, value) {
   response.statusCode = status;
   response.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -105,6 +110,7 @@ function studioApi() {
       server.middlewares.use(async (request, response, next) => {
         const pathname = new URL(request.url || "/", "http://studio.local").pathname;
         if (!pathname.startsWith("/__studio/")) return next();
+        if (!isLoopbackRequest(request)) return jsonResponse(response, 403, { error: "Studio 仅允许从本机访问" });
 
         try {
           if (pathname === "/__studio/content" && request.method === "GET") {

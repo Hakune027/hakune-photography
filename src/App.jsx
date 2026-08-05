@@ -1723,9 +1723,9 @@ export function App() {
   const [language, setLanguage] = useState(() => {
     try {
       const storedLanguage = window.localStorage.getItem("hakune-language-v4");
-      return storedLanguage === "zh" || storedLanguage === "ja" ? storedLanguage : "ja";
+      return storedLanguage === "zh" || storedLanguage === "ja" ? storedLanguage : "zh";
     } catch {
-      return "ja";
+      return "zh";
     }
   });
   const [themeMode, setThemeMode] = useState(() => {
@@ -2076,7 +2076,7 @@ export function App() {
         ? stableViewportHeight
         : window.innerHeight;
       const height = root.scrollHeight - viewportHeight;
-      root.style.setProperty("--scroll-progress", height > 0 ? Math.min(1, Math.max(0, window.scrollY / height)) : 0);
+      root.style.setProperty("--scroll-progress", String(height > 0 ? Math.min(1, Math.max(0, window.scrollY / height)) : 0));
     };
     updateProgress();
     window.addEventListener("scroll", updateProgress, { passive: true });

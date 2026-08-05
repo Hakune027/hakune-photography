@@ -146,6 +146,7 @@ export function validateContentModel(content) {
     const collectionId = String(collection.id || "").trim();
     if (!collectionId || collectionIds.has(collectionId)) errors.push(`分类编号重复或为空：${collectionId || "未知"}`);
     else collectionIds.add(collectionId);
+    if ("slug" in collection) errors.push(`分类 ${collectionId || "未知"} 仍包含已移除字段 slug`);
 
     if (!Array.isArray(collection.photoIds)) {
       errors.push(`分类 ${collectionId || "未知"} 的照片列表格式错误`);
@@ -179,6 +180,7 @@ export function validateContentModel(content) {
       const exhibitId = String(exhibit.id || "").trim();
       if (!exhibitId || exhibitIds.has(exhibitId)) errors.push(`分类 ${collectionId} 的章节编号重复或为空：${exhibitId || "未知"}`);
       else exhibitIds.add(exhibitId);
+      if ("groupBy" in exhibit) errors.push(`章节 ${exhibitId || "未知"} 仍包含已移除字段 groupBy`);
 
       if (!Array.isArray(exhibit.works)) {
         errors.push(`章节 ${exhibitId || "未知"} 缺少照片列表`);
@@ -226,6 +228,11 @@ export function validateContentModel(content) {
         }
       }
     }
+
+    const expectedPhotoIds = [...new Set([collection.coverPhotoId, ...chapterPhotoIds(collection)].filter(Boolean))];
+    const photoIdsAreSynchronized = expectedPhotoIds.length === collection.photoIds.length
+      && expectedPhotoIds.every((photoId, index) => collection.photoIds[index] === photoId);
+    if (!photoIdsAreSynchronized) errors.push(`分类 ${collectionId || "未知"} 的照片列表未与封面和章节顺序同步`);
   }
 
   const defaultCollectionId = String(content.site?.defaultCollectionId || "").trim();

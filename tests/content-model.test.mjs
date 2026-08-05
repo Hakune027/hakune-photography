@@ -84,6 +84,23 @@ test("content validation rejects broken defaults, duplicate ids, and missing ref
   assert.match(errors, /重复引用照片/);
 });
 
+test("content validation rejects legacy fields and unsynchronized derived photo lists", () => {
+  const broken = normalizeContent(structuredClone(content));
+  const collection = broken.collections[0];
+  const exhibit = collection.exhibits[0];
+  const extraPhotoId = broken.photos.find((photo) => !collection.photoIds.includes(photo.id))?.id;
+
+  collection.slug = "legacy-slug";
+  exhibit.groupBy = "legacy-group";
+  if (extraPhotoId) collection.photoIds.push(extraPhotoId);
+  else collection.photoIds.reverse();
+
+  const errors = validateContentModel(broken).join("\n");
+  assert.match(errors, /已移除字段 slug/);
+  assert.match(errors, /已移除字段 groupBy/);
+  assert.match(errors, /照片列表未与封面和章节顺序同步/);
+});
+
 test("automatic exhibit layouts scale with the number of photographs", () => {
   assert.equal(resolveExhibitLayout({ type: "auto", works: ["01"] }), "focus");
   assert.equal(resolveExhibitLayout({ type: "auto", works: ["01", "02"] }), "pair");

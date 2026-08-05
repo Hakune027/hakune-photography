@@ -15,6 +15,7 @@ import {
   FloppyDisk,
   FolderOpen,
   ImageSquare,
+  Layout,
   MagnifyingGlass,
   Plus,
   SlidersHorizontal,
@@ -329,7 +330,7 @@ function parsePhotoDate(value = "") {
 }
 
 function SitePanel({ draft, mutate }) {
-  const { language: uiLanguage, ui } = useStudioUi();
+  const { ui } = useStudioUi();
   const [language, setLanguage] = useState("zh");
   const updateSite = (key, value) => mutate((next) => { next.site[key] = value; });
   const updateTheme = (key, value) => mutate((next) => { next.theme[key] = value; });
@@ -795,26 +796,13 @@ function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
   const selected = draft.photos.find((photo) => photo.id === selectedPhotoId) || draft.photos[0] || null;
   const publicNumberMap = useMemo(() => studioPublicNumberMap(draft), [draft.collections, draft.photos]);
   const selectedPublicNumber = selected ? publicNumberMap.get(selected.id) : "";
-  const chapterOptions = useMemo(() => draft.collections.flatMap((collection) =>
-    collection.exhibits.map((exhibit) => ({
-      key: chapterKey(collection.id, exhibit.id),
-      collectionId: collection.id,
-      collectionTitle: collection.titleJa.replace(/\n/g, " "),
-      exhibitId: exhibit.id,
-      exhibitTitle: exhibit.zh || exhibit.ja || exhibit.en,
-      count: exhibit.works.length,
-    }))), [draft.collections]);
+  const chapterKeys = useMemo(() => draft.collections.flatMap((collection) =>
+    collection.exhibits.map((exhibit) => chapterKey(collection.id, exhibit.id))), [draft.collections]);
 
   useEffect(() => {
-    setLibraryQuery("");
-    setSelectedPhotoIds([]);
-    setInspectorTab("content");
-  }, []);
-
-  useEffect(() => {
-    if (chapterOptions.some((option) => option.key === targetChapterKey)) return;
-    setTargetChapterKey(chapterOptions[0]?.key || "");
-  }, [chapterOptions, targetChapterKey]);
+    if (chapterKeys.includes(targetChapterKey)) return;
+    setTargetChapterKey(chapterKeys[0] || "");
+  }, [chapterKeys, targetChapterKey]);
 
   const visiblePhotos = useMemo(() => {
     const query = libraryQuery.trim().toLocaleLowerCase();
@@ -1172,7 +1160,7 @@ function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
                       </div>
                       <div className="asset-quick-chapter">
                         <div><span>CHAPTER ACTION</span><strong>{ui("加入任意作品集的章节", "任意の作品集の章へ追加")}</strong></div>
-                        <label className="asset-target-select"><span>{ui("目标章节", "追加先の章")}</span><select value={targetChapterKey} onChange={(event) => setTargetChapterKey(event.target.value)} disabled={!chapterOptions.length}><option value="">{chapterOptions.length ? ui("选择章节", "章を選択") : ui("还没有可用章节", "利用可能な章がありません")}</option>{draft.collections.map((collection) => collection.exhibits.length ? <optgroup label={collection.titleJa.replace(/\n/g, " ")} key={collection.id}>{collection.exhibits.map((exhibit) => <option value={chapterKey(collection.id, exhibit.id)} key={exhibit.id}>{exhibit.ja} · {exhibit.works.length} {ui("张", "枚")}</option>)}</optgroup> : null)}</select></label>
+                        <label className="asset-target-select"><span>{ui("目标章节", "追加先の章")}</span><select value={targetChapterKey} onChange={(event) => setTargetChapterKey(event.target.value)} disabled={!chapterKeys.length}><option value="">{chapterKeys.length ? ui("选择章节", "章を選択") : ui("还没有可用章节", "利用可能な章がありません")}</option>{draft.collections.map((collection) => collection.exhibits.length ? <optgroup label={collection.titleJa.replace(/\n/g, " ")} key={collection.id}>{collection.exhibits.map((exhibit) => <option value={chapterKey(collection.id, exhibit.id)} key={exhibit.id}>{exhibit.ja} · {exhibit.works.length} {ui("张", "枚")}</option>)}</optgroup> : null)}</select></label>
                         <div className="asset-placement-actions">
                           <button type="button" onClick={() => placePhotoIds([selected.id])} disabled={!targetChapterKey}>{ui("加入章节", "章に追加")}</button>
                         </div>
@@ -1230,7 +1218,7 @@ function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
         {selectedPhotoIds.length > 0 && (
           <div className="asset-batch-dock" role="region" aria-label={ui("批量处理照片", "写真を一括処理")}>
             <div className="asset-batch-dock__count"><strong>{selectedPhotoIds.length}</strong><span>{ui("张已选", "枚選択")}</span></div>
-            <label><span>{ui("目标章节", "追加先の章")}</span><select value={targetChapterKey} onChange={(event) => setTargetChapterKey(event.target.value)} disabled={!chapterOptions.length}><option value="">{ui("选择章节", "章を選択")}</option>{draft.collections.map((collection) => collection.exhibits.length ? <optgroup label={collection.titleJa.replace(/\n/g, " ")} key={collection.id}>{collection.exhibits.map((exhibit) => <option value={chapterKey(collection.id, exhibit.id)} key={exhibit.id}>{exhibit.ja} · {exhibit.works.length} {ui("张", "枚")}</option>)}</optgroup> : null)}</select></label>
+            <label><span>{ui("目标章节", "追加先の章")}</span><select value={targetChapterKey} onChange={(event) => setTargetChapterKey(event.target.value)} disabled={!chapterKeys.length}><option value="">{ui("选择章节", "章を選択")}</option>{draft.collections.map((collection) => collection.exhibits.length ? <optgroup label={collection.titleJa.replace(/\n/g, " ")} key={collection.id}>{collection.exhibits.map((exhibit) => <option value={chapterKey(collection.id, exhibit.id)} key={exhibit.id}>{exhibit.ja} · {exhibit.works.length} {ui("张", "枚")}</option>)}</optgroup> : null)}</select></label>
             <button type="button" onClick={() => { placePhotoIds(selectedPhotoIds); setSelectedPhotoIds([]); }} disabled={!targetChapterKey}>{ui("加入章节", "章に追加")}</button>
             <button className="is-danger" type="button" onClick={() => deletePhotoIds(selectedPhotoIds)}><Trash size={14} /> {ui("批量删除", "一括削除")}</button>
             <button className="asset-batch-dock__clear" type="button" onClick={() => setSelectedPhotoIds([])} aria-label={ui("取消选择", "選択解除")}><X size={16} /></button>
@@ -1298,7 +1286,7 @@ function ChapterPanel({ draft, selectedCollectionId, selectedExhibitId, setSelec
       }
     }
     return usageMap;
-  }, [draft.collections, collection.id, exhibit.id]);
+  }, [draft.collections, collection.id, exhibit.id, uiLanguage]);
 
   const moveExhibit = (direction) => mutate((next) => {
     const list = next.collections.find((item) => item.id === collection.id).exhibits;

@@ -1010,7 +1010,6 @@
 .asset-summarybar span,
 .asset-summarybar p { color: var(--studio-muted); }
 .asset-summarybar b { font-family: "Noto Serif JP", serif; font-size: 13px; font-weight: 400; }
-.asset-summarybar .is-attention b { color: var(--studio-accent); }
 .asset-summarybar p { margin: 0 0 0 auto; }
 .asset-summarybar button { border: 0; border-bottom: 1px solid var(--studio-rule); padding: 4px 0; color: var(--studio-ink); background: transparent; cursor: pointer; }
 .asset-summarybar button:disabled { opacity: .35; cursor: default; }
@@ -3204,8 +3203,6 @@
 .studio-shell[data-theme="dark"] .asset-inspector,
 .studio-shell[data-theme="dark"] .asset-location-editor,
 .studio-shell[data-theme="dark"] .studio-color,
-.studio-shell[data-theme="dark"] .studio-chapter-card,
-.studio-shell[data-theme="dark"] .studio-available-photo,
 .studio-shell[data-theme="dark"] .asset-card,
 .studio-shell[data-theme="dark"] .studio-empty,
 .studio-shell[data-theme="dark"] .studio-empty-inline {
@@ -3219,7 +3216,6 @@
 .studio-shell[data-theme="dark"] .studio-copy-workspace > section + section,
 .studio-shell[data-theme="dark"] .studio-panel-heading,
 .studio-shell[data-theme="dark"] .studio-collection-summary dl,
-.studio-shell[data-theme="dark"] .asset-inspector__section,
 .studio-shell[data-theme="dark"] .asset-location-editor {
   border-color: var(--studio-rule);
 }
@@ -3229,7 +3225,6 @@
 .studio-shell[data-theme="dark"] .photo-library-search,
 .studio-shell[data-theme="dark"] .asset-density,
 .studio-shell[data-theme="dark"] .studio-filter-switch,
-.studio-shell[data-theme="dark"] .studio-related-layout-option,
 .studio-shell[data-theme="dark"] .studio-image-asset-editor__preview {
   color: var(--studio-ink);
   background: rgba(255,255,255,.02);
@@ -3237,9 +3232,7 @@
 }
 
 .studio-shell[data-theme="dark"] .studio-language-tabs button[aria-selected="true"],
-.studio-shell[data-theme="dark"] .asset-density button[aria-pressed="true"],
-.studio-shell[data-theme="dark"] .studio-filter-switch button[aria-pressed="true"],
-.studio-shell[data-theme="dark"] .studio-related-layout-option[aria-pressed="true"] {
+.studio-shell[data-theme="dark"] .asset-density button[aria-pressed="true"] {
   color: var(--studio-ink);
   background: var(--studio-surface-raised);
 }

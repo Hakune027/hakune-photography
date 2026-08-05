@@ -16,7 +16,7 @@ function readInitialPreference(key, allowed, fallback) {
   }
 }
 
-const initialLanguage = readInitialPreference("hakune-language-v4", ["zh", "ja"], "ja");
+const initialLanguage = readInitialPreference("hakune-language-v4", ["zh", "ja"], "zh");
 const initialThemeMode = readInitialPreference("hakune-theme-mode-v2", ["light", "dark"], "light");
 document.documentElement.lang = initialLanguage === "zh" ? "zh-CN" : "ja";
 document.documentElement.dataset.themeMode = initialThemeMode;
