@@ -409,7 +409,7 @@ footer {
   grid-template-columns: 1.1fr 2fr 1.2fr;
   align-items: end;
   gap: clamp(28px, 5vw, 80px);
-  padding-bottom: clamp(34px, 5vh, 64px);
+  padding-bottom: clamp(48px, 7vh, 88px);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -10688,5 +10688,290 @@ html {
 @media (max-width: 900px) {
   .about-page__contact b {
     font-size: 9px;
+  }
+}
+
+
+/* v194: slightly tighten the opening whitespace of collection covers on desktop. */
+@media (min-width: 901px) {
+  .collection-hero {
+    min-height: calc(100svh - 108px);
+    padding-top: clamp(48px, 7.4vh, 96px);
+  }
+}
+
+
+/* v195: slightly reduce the gap between the collections intro and the first collection card. */
+@media (min-width: 961px) {
+  .collections-page .collection-overview__list {
+    margin-top: clamp(84px, 11vh, 128px);
+  }
+}
+
+
+/* v196: rebalance the mobile collections landing page. Compress the fixed
+   header slightly and reduce the excess space before the intro and first card,
+   especially on wider phones / narrow tablets. */
+@media (max-width: 760px) {
+  :root {
+    --mobile-header-height: 88px;
+    --mobile-gutter: clamp(16px, 4.5vw, 22px);
+  }
+
+  .archive-nav {
+    min-height: var(--mobile-header-height);
+    grid-template-rows: 48px 40px;
+    padding: 0 var(--mobile-gutter);
+  }
+
+  .archive-nav__brand {
+    max-width: calc(100vw - 154px);
+    font-size: 10px;
+    letter-spacing: .16em;
+  }
+
+  .archive-nav nav {
+    height: 40px;
+  }
+
+  .archive-nav nav a {
+    font-size: 7.5px;
+    letter-spacing: .05em;
+  }
+
+  .site-preference-controls {
+    top: 9px;
+    right: var(--mobile-gutter);
+    gap: 5px;
+  }
+
+  .site-preference-controls .language-switcher,
+  .site-preference-controls .theme-switcher {
+    height: 28px;
+    padding-inline: 8px;
+  }
+
+  .collections-page {
+    padding-top: var(--mobile-header-height);
+  }
+
+  .collections-page .collection-overview {
+    padding-top: clamp(18px, 4vw, 28px);
+    padding-bottom: clamp(72px, 10vw, 96px);
+  }
+
+  .collections-page .collection-overview .section-intro {
+    gap: 16px 12px;
+    padding-bottom: 28px;
+    margin-bottom: 0;
+  }
+
+  .collections-page .collection-overview .section-intro > p:last-child {
+    margin-top: 14px;
+    font-size: 10px;
+    line-height: 1.95;
+  }
+
+  .collections-page .collection-overview__list {
+    margin-top: clamp(34px, 6vw, 52px);
+    gap: 56px;
+  }
+
+  .collections-page .collection-overview__item {
+    gap: 22px;
+  }
+}
+
+
+/* v197: align the mobile Archive and Collections entry pages to the calmer
+   mobile About-page rhythm and gutters. */
+@media (max-width: 760px) {
+  .archive-page__intro {
+    width: auto;
+    margin: 0;
+    padding: calc(var(--mobile-header-height) + 38px) var(--mobile-gutter) 34px;
+  }
+
+  .archive-page__intro > div {
+    margin-top: 30px;
+  }
+
+  .archive-page__intro > p:last-child {
+    max-width: 21em;
+    margin-top: 24px;
+    font-size: 10px;
+    line-height: 1.95;
+  }
+
+  .collections-page .collection-overview {
+    padding: calc(var(--mobile-header-height) + 38px) var(--mobile-gutter) 96px;
+  }
+
+  .collections-page .collection-overview .section-intro {
+    gap: 0;
+    padding-bottom: 34px;
+    margin-bottom: 0;
+  }
+
+  .collections-page .collection-overview .section-intro > div {
+    margin-top: 30px;
+  }
+
+  .collections-page .collection-overview .section-intro > p:last-child {
+    max-width: 21em;
+    margin-top: 24px;
+    font-size: 10px;
+    line-height: 1.95;
+  }
+
+  .collections-page .collection-overview__list {
+    margin-top: 34px;
+  }
+}
+
+/* v198: rebuild mobile page alignment from one shared rhythm. Previous rules
+   accumulated header-safe-area padding on both the page and its first section,
+   which doubled the empty space. */
+@media (max-width: 760px) {
+  :root {
+    --mobile-header-height: 88px;
+    --mobile-gutter: clamp(16px, 4.5vw, 20px);
+    --mobile-page-top: 30px;
+    --mobile-section-gap: 26px;
+  }
+
+  /* Fixed header: one compact identity row and one navigation row. */
+  .archive-nav {
+    min-height: var(--mobile-header-height);
+    grid-template-rows: 48px 40px;
+    padding-inline: var(--mobile-gutter);
+  }
+
+  .archive-nav nav {
+    height: 40px;
+  }
+
+  .site-preference-controls {
+    top: 9px;
+    right: var(--mobile-gutter);
+  }
+
+  /* Route safe area is reserved exactly once. */
+  .collections-page,
+  .archive-page {
+    padding-top: var(--mobile-header-height);
+  }
+
+  /* Collections landing: same left edge and vertical rhythm as About. */
+  .collections-page .collection-overview {
+    padding: var(--mobile-page-top) var(--mobile-gutter) 72px;
+  }
+
+  .collections-page .collection-overview .section-intro {
+    display: block;
+    padding: 0 0 28px;
+    margin: 0;
+  }
+
+  .collections-page .collection-overview .section-intro > div {
+    margin-top: var(--mobile-section-gap);
+  }
+
+  .collections-page .collection-overview .section-intro h2 {
+    max-width: none;
+    font-size: clamp(30px, 9.4vw, 42px);
+    line-height: 1.32;
+  }
+
+  .collections-page .collection-overview .section-intro > div > span {
+    margin-top: 10px;
+  }
+
+  .collections-page .collection-overview .section-intro > p:last-child {
+    max-width: 22em;
+    margin-top: 22px;
+    font-size: 10px;
+    line-height: 1.95;
+  }
+
+  .collections-page .collection-overview__list {
+    margin-top: 28px;
+    gap: 52px;
+  }
+
+  .collections-page .collection-overview__item {
+    gap: 20px;
+  }
+
+  .collections-page .collection-overview__image {
+    width: 100%;
+    margin: 0;
+  }
+
+  /* Complete archive: remove the second header-height offset and align its
+     intro to the same mobile gutter and baseline. */
+  .archive-page__intro {
+    width: auto;
+    display: block;
+    margin: 0;
+    padding: var(--mobile-page-top) var(--mobile-gutter) 28px;
+  }
+
+  .archive-page__intro > div {
+    margin-top: var(--mobile-section-gap);
+  }
+
+  .archive-page__intro h1 {
+    font-size: clamp(30px, 9.4vw, 42px);
+    line-height: 1.28;
+  }
+
+  .archive-page__intro > p:last-child {
+    max-width: 22em;
+    margin-top: 22px;
+    font-size: 10px;
+    line-height: 1.95;
+  }
+
+  .archive-filter {
+    top: var(--mobile-header-height);
+  }
+
+  .archive-grid {
+    padding: 40px var(--mobile-gutter) 0;
+  }
+
+  /* About remains the reference, but uses the same compact top and section
+     spacing so all three entry pages now feel like one system. */
+  .about-page {
+    min-height: auto;
+    display: block;
+    padding: calc(var(--mobile-header-height) + var(--mobile-page-top)) var(--mobile-gutter) 72px;
+  }
+
+  .about-page__heading {
+    display: grid;
+    gap: 24px;
+    padding-bottom: 28px;
+  }
+
+  .about-page__lead {
+    margin: 0;
+  }
+
+  .about-page__body {
+    margin-top: 28px;
+  }
+
+  .about-page__body > .about-page__identity,
+  .about-page__identity.has-avatar {
+    margin-top: 24px;
+    gap: 24px;
+    padding-bottom: 28px;
+  }
+
+  .about-page__body > .about-page__copy {
+    margin: 28px 0 32px;
+    gap: 20px;
   }
 }
