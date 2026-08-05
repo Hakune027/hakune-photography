@@ -44,18 +44,20 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "03.07.2026",
       "shape": "portrait",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "03.07.2026 / 14:56",
       "camera": "OPPO Find X8 Ultra",
-      "focal35": "23 mm",
-      "focal": "8.67 mm",
-      "aperture": "f/1.8",
-      "shutter": "1/50 s",
-      "iso": "ISO 1000",
+      "focal35": "135 mm",
+      "focal": "24.85 mm",
+      "aperture": "f/3.1",
+      "shutter": "1/143 s",
+      "iso": "ISO 125",
       "dimensions": "5976 × 7968",
-      "tags": []
+      "tags": [],
+      "latitude": 23.161442,
+      "longitude": 113.264528
     },
     {
       "id": "02",
@@ -67,10 +69,10 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "17.06.2026",
       "shape": "square",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "17.06.2026 / 15:05",
       "camera": "OPPO Find X8 Ultra",
       "focal35": "23 mm",
       "focal": "8.67 mm",
@@ -78,7 +80,9 @@
       "shutter": "1/30 s",
       "iso": "ISO 50",
       "dimensions": "8532 × 8208",
-      "tags": []
+      "tags": [],
+      "latitude": 30.233369,
+      "longitude": 120.151614
     },
     {
       "id": "03",
@@ -90,18 +94,20 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "03.07.2026",
       "shape": "portrait",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "03.07.2026 / 13:55",
       "camera": "OPPO Find X8 Ultra",
-      "focal35": "91 mm",
+      "focal35": "70 mm",
       "focal": "16.53 mm",
       "aperture": "f/2.1",
       "shutter": "1/200 s",
-      "iso": "ISO 160",
+      "iso": "ISO 80",
       "dimensions": "6144 × 8192",
-      "tags": []
+      "tags": [],
+      "latitude": 23.140283,
+      "longitude": 113.254778
     },
     {
       "id": "04",
@@ -113,18 +119,20 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "17.06.2026",
       "shape": "portrait",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "17.06.2026 / 13:54",
       "camera": "OPPO Find X8 Ultra",
       "focal35": "23 mm",
       "focal": "8.67 mm",
       "aperture": "f/1.8",
-      "shutter": "1/100 s",
-      "iso": "ISO 125",
+      "shutter": "1/50 s",
+      "iso": "ISO 1000",
       "dimensions": "4416 × 5888",
-      "tags": []
+      "tags": [],
+      "latitude": 30.233314,
+      "longitude": 120.151572
     },
     {
       "id": "05",
@@ -136,18 +144,20 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "02.07.2026",
       "shape": "square",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "02.07.2026 / 19:21",
       "camera": "OPPO Find X8 Ultra",
-      "focal35": "24 mm",
+      "focal35": "23 mm",
       "focal": "8.67 mm",
       "aperture": "f/1.8",
-      "shutter": "1/84 s",
-      "iso": "ISO 200",
+      "shutter": "1/100 s",
+      "iso": "ISO 125",
       "dimensions": "8532 × 8840",
-      "tags": []
+      "tags": [],
+      "latitude": 23.172253,
+      "longitude": 113.446433
     },
     {
       "id": "06",
@@ -159,18 +169,20 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "02.07.2026",
       "shape": "square",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "02.07.2026 / 19:23",
       "camera": "OPPO Find X8 Ultra",
-      "focal35": "135 mm",
-      "focal": "24.85 mm",
-      "aperture": "f/3.1",
-      "shutter": "1/143 s",
-      "iso": "ISO 125",
+      "focal35": "24 mm",
+      "focal": "8.67 mm",
+      "aperture": "f/1.8",
+      "shutter": "1/84 s",
+      "iso": "ISO 200",
       "dimensions": "7878 × 8154",
-      "tags": []
+      "tags": [],
+      "latitude": 23.171781,
+      "longitude": 113.446303
     },
     {
       "id": "07",
@@ -182,18 +194,20 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "10.07.2026",
       "shape": "portrait",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "10.07.2026 / 18:32",
       "camera": "OPPO Find X8 Ultra",
-      "focal35": "70 mm",
-      "focal": "16.53 mm",
-      "aperture": "f/2.1",
-      "shutter": "1/200 s",
-      "iso": "ISO 80",
+      "focal35": "47 mm",
+      "focal": "8.67 mm",
+      "aperture": "f/1.8",
+      "shutter": "1/271 s",
+      "iso": "ISO 50",
       "dimensions": "3072 × 4096",
-      "tags": []
+      "tags": [],
+      "latitude": 33.718122,
+      "longitude": 114.690967
     },
     {
       "id": "08",
@@ -205,18 +219,20 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "01.07.2026",
       "shape": "portrait",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "01.07.2026 / 19:01",
       "camera": "OPPO Find X8 Ultra",
-      "focal35": "224 mm",
-      "focal": "24.85 mm",
-      "aperture": "f/3.1",
-      "shutter": "1/143 s",
-      "iso": "ISO 64",
+      "focal35": "91 mm",
+      "focal": "16.53 mm",
+      "aperture": "f/2.1",
+      "shutter": "1/200 s",
+      "iso": "ISO 160",
       "dimensions": "4329 × 5775",
-      "tags": []
+      "tags": [],
+      "latitude": 0,
+      "longitude": 0
     },
     {
       "id": "09",
@@ -228,10 +244,10 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "03.07.2026",
       "shape": "landscape",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "03.07.2026 / 18:43",
       "camera": "OPPO Find X8 Ultra",
       "focal35": "80 mm",
       "focal": "16.53 mm",
@@ -239,7 +255,9 @@
       "shutter": "1/403 s",
       "iso": "ISO 50",
       "dimensions": "7212 × 5408",
-      "tags": []
+      "tags": [],
+      "latitude": 23.055317,
+      "longitude": 113.315839
     },
     {
       "id": "10",
@@ -251,18 +269,20 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "03.07.2026",
       "shape": "portrait",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "03.07.2026 / 18:45",
       "camera": "OPPO Find X8 Ultra",
-      "focal35": "47 mm",
-      "focal": "8.67 mm",
-      "aperture": "f/1.8",
-      "shutter": "1/100 s",
-      "iso": "ISO 100",
+      "focal35": "224 mm",
+      "focal": "24.85 mm",
+      "aperture": "f/3.1",
+      "shutter": "1/143 s",
+      "iso": "ISO 64",
       "dimensions": "3618 × 4820",
-      "tags": []
+      "tags": [],
+      "latitude": 23.050006,
+      "longitude": 113.312739
     },
     {
       "id": "11",
@@ -274,18 +294,20 @@
       "descriptionJa": "中原福塔頂上 空中回廊",
       "descriptionZh": "中原福塔塔顶空中走廊",
       "descriptionEn": "Sky Corridor at the Top of Zhongyuan Tower",
-      "date": "02.08.2026",
+      "date": "12.07.2026",
       "shape": "landscape",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "12.07.2026 / 18:45",
       "camera": "OPPO Find X8 Ultra",
-      "focal35": "47 mm",
+      "focal35": "23 mm",
       "focal": "8.67 mm",
       "aperture": "f/1.8",
-      "shutter": "1/271 s",
+      "shutter": "1/452 s",
       "iso": "ISO 50",
       "dimensions": "8192 × 6144",
-      "tags": []
+      "tags": [],
+      "latitude": 34.724636,
+      "longitude": 113.722169
     },
     {
       "id": "12",
@@ -297,18 +319,20 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "05.07.2026",
       "shape": "portrait",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "05.07.2026 / 16:32",
       "camera": "OPPO Find X8 Ultra",
-      "focal35": "135 mm",
-      "focal": "16.53 mm",
-      "aperture": "f/2.1",
-      "shutter": "1/200 s",
-      "iso": "ISO 64",
+      "focal35": "47 mm",
+      "focal": "8.67 mm",
+      "aperture": "f/1.8",
+      "shutter": "1/100 s",
+      "iso": "ISO 100",
       "dimensions": "3072 × 4096",
-      "tags": []
+      "tags": [],
+      "latitude": 23.184653,
+      "longitude": 113.357878
     },
     {
       "id": "13",
@@ -320,18 +344,20 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "30.07.2026",
       "shape": "landscape",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "30.07.2026 / 18:40",
       "camera": "OPPO Find X8 Ultra",
-      "focal35": "23 mm",
-      "focal": "8.67 mm",
-      "aperture": "f/1.8",
-      "shutter": "1/452 s",
-      "iso": "ISO 50",
+      "focal35": "135 mm",
+      "focal": "24.85 mm",
+      "aperture": "f/3.1",
+      "shutter": "1/143 s",
+      "iso": "ISO 160",
       "dimensions": "8192 × 6144",
-      "tags": []
+      "tags": [],
+      "latitude": 30.207017,
+      "longitude": 120.264156
     },
     {
       "id": "14",
@@ -343,10 +369,10 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "12.07.2026",
       "shape": "landscape",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "12.07.2026 / 19:42",
       "camera": "OPPO Find X8 Ultra",
       "focal35": "71 mm",
       "focal": "16.53 mm",
@@ -354,7 +380,9 @@
       "shutter": "1/100 s",
       "iso": "ISO 640",
       "dimensions": "8020 × 6016",
-      "tags": []
+      "tags": [],
+      "latitude": 34.724756,
+      "longitude": 113.7228
     },
     {
       "id": "15",
@@ -366,18 +394,20 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "30.07.2026",
       "shape": "portrait",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "30.07.2026 / 18:43",
       "camera": "OPPO Find X8 Ultra",
-      "focal35": "143 mm",
+      "focal35": "135 mm",
       "focal": "24.85 mm",
       "aperture": "f/3.1",
-      "shutter": "1/25 s",
-      "iso": "ISO 5000",
+      "shutter": "1/143 s",
+      "iso": "ISO 125",
       "dimensions": "6144 × 8192",
-      "tags": []
+      "tags": [],
+      "latitude": 30.207058,
+      "longitude": 120.264161
     },
     {
       "id": "16",
@@ -389,18 +419,20 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "30.07.2026",
       "shape": "portrait",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "30.07.2026 / 18:48",
       "camera": "OPPO Find X8 Ultra",
-      "focal35": "135 mm",
+      "focal35": "224 mm",
       "focal": "24.85 mm",
       "aperture": "f/3.1",
-      "shutter": "1/143 s",
-      "iso": "ISO 160",
+      "shutter": "1/102 s",
+      "iso": "ISO 200",
       "dimensions": "3688 × 4916",
-      "tags": []
+      "tags": [],
+      "latitude": 30.206978,
+      "longitude": 120.264292
     },
     {
       "id": "17",
@@ -412,18 +444,20 @@
       "descriptionJa": "",
       "descriptionZh": "",
       "descriptionEn": "",
-      "date": "02.08.2026",
+      "date": "12.07.2026",
       "shape": "landscape",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "12.07.2026 / 19:01",
       "camera": "OPPO Find X8 Ultra",
       "focal35": "135 mm",
-      "focal": "24.85 mm",
-      "aperture": "f/3.1",
-      "shutter": "1/143 s",
-      "iso": "ISO 125",
+      "focal": "16.53 mm",
+      "aperture": "f/2.1",
+      "shutter": "1/200 s",
+      "iso": "ISO 64",
       "dimensions": "4348 × 3260",
-      "tags": []
+      "tags": [],
+      "latitude": 34.724683,
+      "longitude": 113.722683
     },
     {
       "id": "18",
@@ -435,18 +469,20 @@
       "descriptionJa": "夕暮れの紫がかった空のもと、2棟の高層ビルの間に張られた電線の向こうに細い三日月が浮かんでいます。",
       "descriptionZh": "傍晚渐变色天空下，一轮细长的弯月悬挂在两座高层建筑之间的电线后方。",
       "descriptionEn": "A slender crescent moon hangs in the twilight purple sky between two tall buildings behind overhead power lines.",
-      "date": "02.08.2026",
+      "date": "16.07.2026",
       "shape": "portrait",
       "alt": "",
-      "capturedAt": "02.08.2026",
+      "capturedAt": "16.07.2026 / 19:35",
       "camera": "OPPO Find X8 Ultra",
-      "focal35": "224 mm",
+      "focal35": "143 mm",
       "focal": "24.85 mm",
       "aperture": "f/3.1",
-      "shutter": "1/102 s",
-      "iso": "ISO 200",
+      "shutter": "1/25 s",
+      "iso": "ISO 5000",
       "dimensions": "3072 × 4096",
-      "tags": []
+      "tags": [],
+      "latitude": 30.204389,
+      "longitude": 120.270675
     },
     {
       "id": "19",
@@ -469,7 +505,9 @@
       "shutter": "1/50 s",
       "iso": "ISO 800",
       "dimensions": "8192 × 6144",
-      "tags": []
+      "tags": [],
+      "latitude": 23.103669,
+      "longitude": 113.3205
     },
     {
       "id": "20",
@@ -492,7 +530,9 @@
       "shutter": "1/501 s",
       "iso": "ISO 50",
       "dimensions": "6144 × 8192",
-      "tags": []
+      "tags": [],
+      "latitude": 23.103858,
+      "longitude": 113.320256
     },
     {
       "id": "21",
@@ -515,7 +555,9 @@
       "shutter": "1/6 s",
       "iso": "ISO 50",
       "dimensions": "4096 × 3072",
-      "tags": []
+      "tags": [],
+      "latitude": 23.103669,
+      "longitude": 113.3205
     },
     {
       "id": "22",
@@ -562,7 +604,9 @@
       "iso": "ISO 320",
       "dimensions": "5952 × 7934",
       "tags": [],
-      "importedAt": "2026-08-03T12:22:36.230Z"
+      "importedAt": "2026-08-03T12:22:36.230Z",
+      "latitude": 23.187422,
+      "longitude": 113.358161
     },
     {
       "id": "24",
@@ -586,7 +630,9 @@
       "iso": "ISO 400",
       "dimensions": "6144 × 8192",
       "tags": [],
-      "importedAt": "2026-08-03T12:22:37.230Z"
+      "importedAt": "2026-08-03T12:22:37.230Z",
+      "latitude": 23.184494,
+      "longitude": 113.358736
     },
     {
       "id": "25",
@@ -610,7 +656,9 @@
       "iso": "ISO 50",
       "dimensions": "4096 × 3072",
       "tags": [],
-      "importedAt": "2026-08-03T12:22:37.628Z"
+      "importedAt": "2026-08-03T12:22:37.628Z",
+      "latitude": 23.184553,
+      "longitude": 113.35795
     },
     {
       "id": "26",
@@ -634,7 +682,9 @@
       "iso": "ISO 100",
       "dimensions": "8238 × 8536",
       "tags": [],
-      "importedAt": "2026-08-03T12:26:40.258Z"
+      "importedAt": "2026-08-03T12:26:40.258Z",
+      "latitude": 23.172136,
+      "longitude": 113.446375
     },
     {
       "id": "27",
@@ -658,7 +708,9 @@
       "iso": "ISO 125",
       "dimensions": "8236 × 8528",
       "tags": [],
-      "importedAt": "2026-08-03T12:26:41.327Z"
+      "importedAt": "2026-08-03T12:26:41.327Z",
+      "latitude": 23.172136,
+      "longitude": 113.446375
     },
     {
       "id": "28",
@@ -682,7 +734,9 @@
       "iso": "ISO 50",
       "dimensions": "6144 × 8192",
       "tags": [],
-      "importedAt": "2026-08-03T12:26:42.097Z"
+      "importedAt": "2026-08-03T12:26:42.097Z",
+      "latitude": 23.082567,
+      "longitude": 113.318994
     },
     {
       "id": "29",
@@ -706,7 +760,9 @@
       "iso": "ISO 80",
       "dimensions": "8192 × 6144",
       "tags": [],
-      "importedAt": "2026-08-03T12:26:42.935Z"
+      "importedAt": "2026-08-03T12:26:42.935Z",
+      "latitude": 23.055317,
+      "longitude": 113.315839
     },
     {
       "id": "30",
@@ -730,7 +786,9 @@
       "iso": "ISO 80",
       "dimensions": "3836 × 5116",
       "tags": [],
-      "importedAt": "2026-08-03T12:26:43.441Z"
+      "importedAt": "2026-08-03T12:26:43.441Z",
+      "latitude": 0,
+      "longitude": 0
     },
     {
       "id": "31",
@@ -754,7 +812,9 @@
       "iso": "ISO 50",
       "dimensions": "4416 × 7416",
       "tags": [],
-      "importedAt": "2026-08-03T12:31:06.990Z"
+      "importedAt": "2026-08-03T12:31:06.990Z",
+      "latitude": 23.112758,
+      "longitude": 113.315269
     },
     {
       "id": "32",
@@ -778,7 +838,9 @@
       "iso": "ISO 50",
       "dimensions": "3908 × 6564",
       "tags": [],
-      "importedAt": "2026-08-03T12:31:07.447Z"
+      "importedAt": "2026-08-03T12:31:07.447Z",
+      "latitude": 23.112172,
+      "longitude": 113.313686
     },
     {
       "id": "33",
@@ -802,7 +864,9 @@
       "iso": "ISO 125",
       "dimensions": "4440 × 7456",
       "tags": [],
-      "importedAt": "2026-08-03T12:31:07.953Z"
+      "importedAt": "2026-08-03T12:31:07.953Z",
+      "latitude": 23.124358,
+      "longitude": 113.264942
     },
     {
       "id": "34",
@@ -826,7 +890,9 @@
       "iso": "ISO 50",
       "dimensions": "4368 × 4524",
       "tags": [],
-      "importedAt": "2026-08-03T12:31:08.480Z"
+      "importedAt": "2026-08-03T12:31:08.480Z",
+      "latitude": 23.112422,
+      "longitude": 113.313756
     },
     {
       "id": "35",
@@ -850,7 +916,9 @@
       "iso": "ISO 250",
       "dimensions": "7776 × 8052",
       "tags": [],
-      "importedAt": "2026-08-03T12:31:09.364Z"
+      "importedAt": "2026-08-03T12:31:09.364Z",
+      "latitude": 23.11145,
+      "longitude": 113.313536
     },
     {
       "id": "36",
@@ -874,7 +942,9 @@
       "iso": "ISO 640",
       "dimensions": "6484 × 10888",
       "tags": [],
-      "importedAt": "2026-08-03T12:31:10.036Z"
+      "importedAt": "2026-08-03T12:31:10.036Z",
+      "latitude": 23.124358,
+      "longitude": 113.264942
     },
     {
       "id": "37",
@@ -898,7 +968,9 @@
       "iso": "ISO 250",
       "dimensions": "3244 × 5132",
       "tags": [],
-      "importedAt": "2026-08-03T12:40:30.641Z"
+      "importedAt": "2026-08-03T12:40:30.641Z",
+      "latitude": 30.233194,
+      "longitude": 120.151642
     },
     {
       "id": "38",
@@ -922,7 +994,9 @@
       "iso": "ISO 80",
       "dimensions": "8532 × 8208",
       "tags": [],
-      "importedAt": "2026-08-03T12:40:31.582Z"
+      "importedAt": "2026-08-03T12:40:31.582Z",
+      "latitude": 30.233314,
+      "longitude": 120.152267
     },
     {
       "id": "39",
@@ -946,7 +1020,9 @@
       "iso": "ISO 250",
       "dimensions": "8192 × 6144",
       "tags": [],
-      "importedAt": "2026-08-03T12:40:32.355Z"
+      "importedAt": "2026-08-03T12:40:32.355Z",
+      "latitude": 30.233314,
+      "longitude": 120.151572
     },
     {
       "id": "40",
@@ -970,7 +1046,9 @@
       "iso": "ISO 250",
       "dimensions": "3244 × 5132",
       "tags": [],
-      "importedAt": "2026-08-03T12:40:32.699Z"
+      "importedAt": "2026-08-03T12:40:32.699Z",
+      "latitude": 30.233194,
+      "longitude": 120.151642
     },
     {
       "id": "41",
@@ -994,7 +1072,9 @@
       "iso": "ISO 2000",
       "dimensions": "3244 × 5132",
       "tags": [],
-      "importedAt": "2026-08-03T12:40:33.088Z"
+      "importedAt": "2026-08-03T12:40:33.088Z",
+      "latitude": 30.233194,
+      "longitude": 120.151642
     },
     {
       "id": "42",
@@ -1018,7 +1098,9 @@
       "iso": "ISO 2500",
       "dimensions": "4268 × 4108",
       "tags": [],
-      "importedAt": "2026-08-03T12:40:33.580Z"
+      "importedAt": "2026-08-03T12:40:33.580Z",
+      "latitude": 30.233178,
+      "longitude": 120.151644
     },
     {
       "id": "43",
@@ -1066,7 +1148,9 @@
       "iso": "ISO 50",
       "dimensions": "6144 × 8192",
       "tags": [],
-      "importedAt": "2026-08-03T12:54:13.698Z"
+      "importedAt": "2026-08-03T12:54:13.698Z",
+      "latitude": 36.11375,
+      "longitude": 114.387856
     },
     {
       "id": "45",
@@ -1090,7 +1174,9 @@
       "iso": "ISO 50",
       "dimensions": "8060 × 6044",
       "tags": [],
-      "importedAt": "2026-08-03T12:54:14.610Z"
+      "importedAt": "2026-08-03T12:54:14.610Z",
+      "latitude": 36.118411,
+      "longitude": 114.324742
     },
     {
       "id": "46",
@@ -1114,7 +1200,9 @@
       "iso": "ISO 50",
       "dimensions": "6092 × 8120",
       "tags": [],
-      "importedAt": "2026-08-03T12:54:15.315Z"
+      "importedAt": "2026-08-03T12:54:15.315Z",
+      "latitude": 36.112714,
+      "longitude": 114.387786
     },
     {
       "id": "47",
@@ -1138,7 +1226,9 @@
       "iso": "ISO 50",
       "dimensions": "6144 × 8192",
       "tags": [],
-      "importedAt": "2026-08-03T12:58:27.405Z"
+      "importedAt": "2026-08-03T12:58:27.405Z",
+      "latitude": 34.722444,
+      "longitude": 113.723011
     },
     {
       "id": "48",
@@ -1162,7 +1252,9 @@
       "iso": "ISO 50",
       "dimensions": "8192 × 6144",
       "tags": [],
-      "importedAt": "2026-08-03T12:58:28.342Z"
+      "importedAt": "2026-08-03T12:58:28.342Z",
+      "latitude": 34.724636,
+      "longitude": 113.722169
     },
     {
       "id": "49",
@@ -1186,7 +1278,9 @@
       "iso": "ISO 50",
       "dimensions": "5558 × 7408",
       "tags": [],
-      "importedAt": "2026-08-03T13:00:14.230Z"
+      "importedAt": "2026-08-03T13:00:14.230Z",
+      "latitude": 34.462975,
+      "longitude": 113.821639
     },
     {
       "id": "50",
@@ -1210,7 +1304,9 @@
       "iso": "ISO 64",
       "dimensions": "4096 × 3072",
       "tags": [],
-      "importedAt": "2026-08-03T13:00:14.639Z"
+      "importedAt": "2026-08-03T13:00:14.639Z",
+      "latitude": 34.453264,
+      "longitude": 113.814278
     },
     {
       "id": "51",
@@ -1234,7 +1330,9 @@
       "iso": "ISO 50",
       "dimensions": "8192 × 6144",
       "tags": [],
-      "importedAt": "2026-08-03T13:04:56.149Z"
+      "importedAt": "2026-08-03T13:04:56.149Z",
+      "latitude": 30.207636,
+      "longitude": 120.185089
     },
     {
       "id": "52",
@@ -1258,7 +1356,9 @@
       "iso": "ISO 640",
       "dimensions": "6144 × 8192",
       "tags": [],
-      "importedAt": "2026-08-03T13:04:56.976Z"
+      "importedAt": "2026-08-03T13:04:56.976Z",
+      "latitude": 30.202983,
+      "longitude": 120.188583
     },
     {
       "id": "53",
@@ -1282,7 +1382,9 @@
       "iso": "ISO 50",
       "dimensions": "2616 × 1958",
       "tags": [],
-      "importedAt": "2026-08-03T13:04:57.383Z"
+      "importedAt": "2026-08-03T13:04:57.383Z",
+      "latitude": 30.208281,
+      "longitude": 120.184522
     },
     {
       "id": "54",
@@ -1306,7 +1408,9 @@
       "iso": "ISO 2500",
       "dimensions": "3072 × 4096",
       "tags": [],
-      "importedAt": "2026-08-03T13:04:57.722Z"
+      "importedAt": "2026-08-03T13:04:57.722Z",
+      "latitude": 30.207903,
+      "longitude": 120.275931
     }
   ],
   "collections": [

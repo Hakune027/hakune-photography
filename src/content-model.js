@@ -119,6 +119,19 @@ export function validateContentModel(content) {
     const photoId = String(photo.id || "").trim();
     if (!photoId || photoIds.has(photoId)) errors.push(`照片编号重复或为空：${photoId || "未知"}`);
     else photoIds.add(photoId);
+
+
+    const latitudeValue = String(photo.latitude ?? "").trim();
+    const longitudeValue = String(photo.longitude ?? "").trim();
+    if (latitudeValue || longitudeValue) {
+      const latitude = Number(latitudeValue);
+      const longitude = Number(longitudeValue);
+      if (!latitudeValue || !longitudeValue) errors.push(`照片 ${photoId || "未知"} 的经纬度必须同时填写`);
+      else {
+        if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) errors.push(`照片 ${photoId || "未知"} 的纬度无效`);
+        if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) errors.push(`照片 ${photoId || "未知"} 的经度无效`);
+      }
+    }
   }
 
   if (!content.collections.length) errors.push("至少需要一个分类");

@@ -15,7 +15,6 @@ import {
   FloppyDisk,
   FolderOpen,
   ImageSquare,
-  Layout,
   MagnifyingGlass,
   Plus,
   SlidersHorizontal,
@@ -31,7 +30,6 @@ import { getStudioExhibitType } from "./exhibit-layout";
 import { defaultSiteIcon, setDocumentFavicon } from "./site-assets";
 
 const primaryViews = [
-  { id: "dashboard", labelZh: "概览", labelJa: "概要", icon: Layout },
   { id: "site", labelZh: "网站设置", labelJa: "サイト設定", icon: SlidersHorizontal },
   { id: "photos", labelZh: "照片资料库", labelJa: "写真ライブラリ", icon: ImageSquare },
 ];
@@ -168,9 +166,16 @@ function parseChapterKey(value) {
 function Field({ label, value = "", onChange, multiline = false, type = "text", hint }) {
   const Input = multiline ? "textarea" : "input";
   return (
-    <label className="studio-field">
+    <label className={`studio-field${multiline ? " is-multiline" : ""}`}>
       <span>{label}</span>
-      <Input type={type} value={value} onChange={(event) => onChange(event.target.value)} rows={multiline ? 4 : undefined} />
+      <Input
+        type={type}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        rows={multiline ? 4 : undefined}
+        step={type === "number" ? "any" : undefined}
+        inputMode={type === "number" ? "decimal" : undefined}
+      />
       {hint && <small>{hint}</small>}
     </label>
   );
@@ -356,6 +361,13 @@ function SitePanel({ draft, mutate }) {
                 onChange={(value) => updateSite("browserTitle", value)}
                 hint={ui("留空时使用“档案名称 — 写真作品集”；Studio 标签会自动追加“— 编辑器”。", "空欄の場合は「アーカイブ名 — 写真作品集」を使用し、Studio のタブには「— 编辑器」が自動で追加されます。")}
               />
+              <Field
+                label={ui("外部分享简介", "外部共有の説明")}
+                value={draft.site.shareDescription || ""}
+                onChange={(value) => updateSite("shareDescription", value)}
+                hint={ui("用于 QQ、微信、搜索结果等链接卡片。修改后需要重新构建并部署；留空时自动生成通用简介。", "QQ・WeChat・検索結果などのリンクカードに使用します。変更後は再ビルドと再デプロイが必要です。空欄の場合は共通説明を自動生成します。")}
+                multiline
+              />
               <Field label={ui("联系邮箱", "連絡先メール")} value={draft.site.contactEmail || "2228055359@qq.com"} onChange={(value) => updateSite("contactEmail", value)} />
               <SelectField label={ui("首页主分类", "ホームの主作品集")} value={draft.site.defaultCollectionId} onChange={(value) => updateSite("defaultCollectionId", value)}>
                 {draft.collections.map((item) => <option value={item.id} key={item.id}>{item.titleZh?.replace(/\n/g, " ") || item.titleJa.replace(/\n/g, " ")}</option>)}
@@ -427,42 +439,6 @@ function SitePanel({ draft, mutate }) {
                 {aboutFields.footer && <Field label={ui("页脚文字", "フッター文言")} value={draft.site[aboutFields.footer] || ""} onChange={(value) => updateSite(aboutFields.footer, value)} />}
               </div>
             </section>
-          </div>
-        </StudioCard>
-      </div>
-    </div>
-  );
-}
-
-function DashboardPanel({ draft, selectedCollectionId, setSelectedCollectionId, setView, setSelectedPhotoId }) {
-  const { ui } = useStudioUi();
-  const publishedCount = draft.collections.filter((item) => item.status === "published").length;
-  const activeCollection = draft.collections.find((item) => item.id === selectedCollectionId) || draft.collections[0];
-  const usedPhotoIds = chapterPhotoIds(activeCollection);
-  const placements = activeCollection.exhibits.reduce((total, exhibit) => total + exhibit.works.length, 0);
-  const recent = [...draft.photos].sort((left, right) => parsePhotoDate(right.date) - parsePhotoDate(left.date)).slice(0, 6);
-
-  return (
-    <div className="studio-panel-content">
-      <PanelHeading eyebrow="OVERVIEW" title={ui("摄影档案概览", "写真アーカイブ概要")} description={ui("从这里判断下一步要做什么：补充分类、编排章节，或处理尚未整理的照片。", "作品集の追加、章の構成、未整理写真の処理など、次に行う作業を確認できます。")} />
-      <div className="studio-stat-grid">
-        <button type="button" onClick={() => setView("collection")}><span>COLLECTIONS</span><strong>{draft.collections.length}</strong><small>{publishedCount} {ui("个已公开", "件公開")}</small></button>
-        <button type="button" onClick={() => setView("photos")}><span>PHOTOS</span><strong>{draft.photos.length}</strong><small>{ui("全部照片资料", "すべての写真資料")}</small></button>
-        <button type="button" onClick={() => setView("chapter")}><span>CHAPTERS</span><strong>{activeCollection.exhibits.length}</strong><small>{activeCollection.titleJa.replace(/\n/g, " ")}</small></button>
-        <button type="button" onClick={() => setView("chapter")}><span>PLACEMENTS</span><strong>{placements}</strong><small>{usedPhotoIds.length} {ui("张照片用于当前作品集", "枚を現在の作品集で使用")}</small></button>
-      </div>
-
-      <div className="studio-dashboard-grid">
-        <StudioCard eyebrow="CURRENT COLLECTION" title={ui("当前分类", "現在の作品集")} action={<button className="studio-button studio-button--secondary" type="button" onClick={() => setView("collection")}>{ui("编辑分类", "作品集を編集")}</button>}>
-          <div className="studio-current-collection">
-            <img src={(draft.photos.find((photo) => photo.id === activeCollection.coverPhotoId) || draft.photos[0])?.thumbSrc || (draft.photos.find((photo) => photo.id === activeCollection.coverPhotoId) || draft.photos[0])?.src} alt="" />
-            <div><StatusPill status={activeCollection.status} /><h3>{activeCollection.titleJa.replace(/\n/g, " ")}</h3><p>{activeCollection.titleEn}</p><dl><div><dt>{ui("使用照片", "使用写真")}</dt><dd>{usedPhotoIds.length}</dd></div><div><dt>{ui("章节", "章")}</dt><dd>{activeCollection.exhibits.length}</dd></div></dl></div>
-          </div>
-        </StudioCard>
-
-        <StudioCard eyebrow="RECENT" title={ui("最近照片", "最近の写真")} action={<button className="studio-button studio-button--secondary" type="button" onClick={() => setView("photos")}>{ui("打开资料库", "ライブラリを開く")}</button>}>
-          <div className="studio-recent-strip">
-            {recent.map((photo) => <button type="button" onClick={() => { setSelectedPhotoId(photo.id); setView("photos"); }} key={photo.id}><img src={photo.thumbSrc || photo.src} alt="" /><span>{photo.id}</span></button>)}
           </div>
         </StudioCard>
       </div>
@@ -580,6 +556,15 @@ function formatExifShutter(rational) {
   return `${formatExifNumber(rational.value, 2)} s`;
 }
 
+function exifCoordinate(parts, reference) {
+  if (!Array.isArray(parts) || parts.length < 3) return "";
+  const values = parts.slice(0, 3).map((part) => Number(part?.value));
+  if (values.some((value) => !Number.isFinite(value))) return "";
+  let coordinate = values[0] + values[1] / 60 + values[2] / 3600;
+  if (/^[SW]$/i.test(String(reference || "").trim())) coordinate *= -1;
+  return Number(coordinate.toFixed(6));
+}
+
 async function readPhotoFileMetadata(file, bitmap) {
   const fallback = {
     date: inputDate(file.lastModified),
@@ -592,6 +577,8 @@ async function readPhotoFileMetadata(file, bitmap) {
     iso: "",
     dimensions: `${bitmap.width} × ${bitmap.height}`,
     shape: bitmap.width / bitmap.height > 1.15 ? "landscape" : bitmap.width / bitmap.height < 0.86 ? "portrait" : "square",
+    latitude: "",
+    longitude: "",
   };
 
   if (!/jpe?g/i.test(file.type) && !/\.jpe?g$/i.test(file.name)) return fallback;
@@ -653,9 +640,13 @@ async function readPhotoFileMetadata(file, bitmap) {
       if (type === 9) return view.getInt32(valueOffset, littleEndian);
       if (type === 5 || type === 10) {
         const signed = type === 10;
-        const numerator = signed ? view.getInt32(valueOffset, littleEndian) : getUint32(valueOffset);
-        const denominator = signed ? view.getInt32(valueOffset + 4, littleEndian) : getUint32(valueOffset + 4);
-        return { numerator, denominator, value: denominator ? numerator / denominator : NaN };
+        const readRational = (offset) => {
+          const numerator = signed ? view.getInt32(offset, littleEndian) : getUint32(offset);
+          const denominator = signed ? view.getInt32(offset + 4, littleEndian) : getUint32(offset + 4);
+          return { numerator, denominator, value: denominator ? numerator / denominator : NaN };
+        };
+        if (count === 1) return readRational(valueOffset);
+        return Array.from({ length: count }, (_, index) => readRational(valueOffset + index * 8));
       }
       return view.getUint8(valueOffset);
     };
@@ -675,7 +666,9 @@ async function readPhotoFileMetadata(file, bitmap) {
 
     const ifd0 = readIfd(getUint32(tiffOffset + 4));
     const exifPointer = ifd0.get(0x8769);
+    const gpsPointer = ifd0.get(0x8825);
     const exif = Number.isFinite(exifPointer) ? readIfd(exifPointer) : new Map();
+    const gps = Number.isFinite(gpsPointer) ? readIfd(gpsPointer) : new Map();
     const dateTime = formatExifDateTime(exif.get(0x9003) || exif.get(0x9004) || ifd0.get(0x0132));
     const make = trimExifText(ifd0.get(0x010f));
     const model = trimExifText(ifd0.get(0x0110));
@@ -689,6 +682,8 @@ async function readPhotoFileMetadata(file, bitmap) {
     const focal35Value = exif.get(0xa405);
     const widthValue = exif.get(0xa002) || ifd0.get(0x0100);
     const heightValue = exif.get(0xa003) || ifd0.get(0x0101);
+    const latitude = exifCoordinate(gps.get(0x0002), gps.get(0x0001));
+    const longitude = exifCoordinate(gps.get(0x0004), gps.get(0x0003));
 
     return {
       ...fallback,
@@ -701,6 +696,8 @@ async function readPhotoFileMetadata(file, bitmap) {
       shutter: formatExifShutter(exposureValue),
       iso: Number.isFinite(isoValue) && isoValue > 0 ? `ISO ${isoValue}` : "",
       dimensions: Number.isFinite(widthValue) && Number.isFinite(heightValue) ? `${widthValue} × ${heightValue}` : fallback.dimensions,
+      latitude,
+      longitude,
     };
   } catch {
     return fallback;
@@ -828,7 +825,7 @@ function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
     };
     const filtered = draft.photos.filter((photo) => {
       if (!query) return true;
-      return [photo.id, photo.ja, photo.zh, photo.en, photo.descriptionJa, photo.descriptionZh, photo.descriptionEn, photo.date, ...(photo.tags || [])]
+      return [photo.id, photo.ja, photo.zh, photo.en, photo.descriptionJa, photo.descriptionZh, photo.descriptionEn, photo.locationZh, photo.locationJa, photo.locationEn, photo.date, ...(photo.tags || [])]
         .some((value) => String(value || "").toLocaleLowerCase().includes(query));
     });
 
@@ -940,8 +937,8 @@ function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
       mutate((next) => {
         const photo = next.photos.find((item) => item.id === selected.id);
         if (!photo) return;
-        for (const key of ["date", "capturedAt", "camera", "focal35", "focal", "aperture", "shutter", "iso", "dimensions", "shape"]) {
-          if (metadata[key]) photo[key] = metadata[key];
+        for (const key of ["date", "capturedAt", "camera", "focal35", "focal", "aperture", "shutter", "iso", "dimensions", "shape", "latitude", "longitude"]) {
+          if (metadata[key] !== "" && metadata[key] !== null && metadata[key] !== undefined) photo[key] = metadata[key];
         }
       });
     } catch (error) {
@@ -1000,6 +997,11 @@ function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
             shutter: fileMetadata.shutter,
             iso: fileMetadata.iso,
             dimensions: fileMetadata.dimensions,
+            latitude: fileMetadata.latitude,
+            longitude: fileMetadata.longitude,
+            locationZh: "",
+            locationJa: "",
+            locationEn: "",
             tags: [],
             importedAt: new Date().toISOString(),
           });
@@ -1033,9 +1035,9 @@ function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
   };
 
   const languageField = {
-    ja: ["ja", "descriptionJa", ui("日文标题", "日本語タイトル"), ui("日文描述", "日本語説明")],
-    zh: ["zh", "descriptionZh", ui("中文标题", "中国語タイトル"), ui("中文描述", "中国語説明")],
-    en: ["en", "descriptionEn", ui("英文标题", "英語タイトル"), ui("英文描述", "英語説明")],
+    ja: ["ja", "descriptionJa", "locationJa", ui("日文标题", "日本語タイトル"), ui("日文描述", "日本語説明"), ui("日文地点名称", "日本語の撮影場所")],
+    zh: ["zh", "descriptionZh", "locationZh", ui("中文标题", "中国語タイトル"), ui("中文描述", "中国語説明"), ui("中文地点名称", "中国語の撮影場所")],
+    en: ["en", "descriptionEn", "locationEn", ui("英文标题", "英語タイトル"), ui("英文描述", "英語説明"), ui("英文地点名称", "英語の撮影場所")],
   }[editLanguage];
 
 
@@ -1151,8 +1153,20 @@ function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
                     <section className="asset-inspector-panel">
                       <LanguageTabs value={editLanguage} onChange={setEditLanguage} />
                       <div className="asset-field-stack">
-                        <Field label={languageField[2]} value={selected[languageField[0]] || ""} onChange={(value) => updatePhoto(languageField[0], value)} />
-                        <Field label={languageField[3]} value={selected[languageField[1]] || ""} onChange={(value) => updatePhoto(languageField[1], value)} multiline hint={ui("可以留空；公开页面不会显示空描述。", "空欄にできます。公開ページでは空の説明は表示されません。")} />
+                        <Field label={languageField[3]} value={selected[languageField[0]] || ""} onChange={(value) => updatePhoto(languageField[0], value)} />
+                        <Field label={languageField[4]} value={selected[languageField[1]] || ""} onChange={(value) => updatePhoto(languageField[1], value)} multiline hint={ui("可以留空；公开页面不会显示空描述。", "空欄にできます。公開ページでは空の説明は表示されません。")} />
+                        <section className="asset-location-editor">
+                          <div className="asset-location-editor__heading">
+                            <span>PHOTO LOCATION</span>
+                            <strong>{ui("灯箱地图位置", "ライトボックスの地図位置")}</strong>
+                            <p>{ui("JPEG 中带有 GPS 时会自动读取，也可以手动填写。经纬度完整时，公开灯箱会显示地图。", "JPEGにGPSが含まれる場合は自動取得します。手入力も可能です。緯度・経度が揃うと公開ライトボックスに地図を表示します。")}</p>
+                          </div>
+                          <Field label={languageField[5]} value={selected[languageField[2]] || ""} onChange={(value) => updatePhoto(languageField[2], value)} hint={ui("例如：东京 · 浅草", "例：東京・浅草")} />
+                          <div className="asset-location-editor__coordinates">
+                            <Field label={ui("纬度", "緯度")} type="number" value={selected.latitude ?? ""} onChange={(value) => updatePhoto("latitude", value)} hint="-90 ～ 90" />
+                            <Field label={ui("经度", "経度")} type="number" value={selected.longitude ?? ""} onChange={(value) => updatePhoto("longitude", value)} hint="-180 ～ 180" />
+                          </div>
+                        </section>
                         <Field label={ui("替代文字", "代替テキスト")} value={selected.alt || ""} onChange={(value) => updatePhoto("alt", value)} multiline hint={ui("用于无障碍阅读和图片无法加载时的说明。", "アクセシビリティと画像が表示できない場合の説明に使用します。")} />
                         <Field label={ui("标签", "タグ")} value={(selected.tags || []).join("，")} onChange={(value) => updatePhoto("tags", value.split(/[，,]/).map((tag) => tag.trim()).filter(Boolean))} hint={ui("使用逗号分隔，仅用于资料库搜索。", "カンマ区切り。ライブラリ検索にのみ使用します。")} />
                       </div>
@@ -1195,6 +1209,8 @@ function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
                         <ReadOnlyMetadataItem label={ui("快门", "シャッター")} value={selected.shutter} />
                         <ReadOnlyMetadataItem label="ISO" value={selected.iso} />
                         <ReadOnlyMetadataItem label={ui("原始尺寸", "元サイズ")} value={selected.dimensions} />
+                        <ReadOnlyMetadataItem label={ui("GPS 纬度", "GPS 緯度")} value={selected.latitude} />
+                        <ReadOnlyMetadataItem label={ui("GPS 经度", "GPS 経度")} value={selected.longitude} />
                       </div>
 
                       <section className="asset-delete-zone is-deletable">
@@ -1634,7 +1650,7 @@ export function Studio() {
   const uiContextValue = useMemo(() => ({ language: uiLanguage, ui }), [uiLanguage]);
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState("");
-  const [view, setView] = useState("dashboard");
+  const [view, setView] = useState("site");
   const [selectedPhotoId, setSelectedPhotoId] = useState("");
   const [selectedCollectionId, setSelectedCollectionId] = useState("");
   const [selectedExhibitId, setSelectedExhibitId] = useState("");
@@ -1863,8 +1879,8 @@ export function Studio() {
   }
 
   const viewLabels = uiLanguage === "ja"
-    ? { dashboard: "概要", site: "サイト設定", collection: "作品集設定", chapter: "章の編集", photos: "写真ライブラリ" }
-    : { dashboard: "概览", site: "网站设置", collection: "分类设置", chapter: "章节编排", photos: "照片资料库" };
+    ? { site: "サイト設定", collection: "作品集設定", chapter: "章の編集", photos: "写真ライブラリ" }
+    : { site: "网站设置", collection: "分类设置", chapter: "章节编排", photos: "照片资料库" };
   const studioViewKey = view === "collection"
     ? `${view}-${activeCollection.id}`
     : view === "chapter"
@@ -1930,7 +1946,6 @@ export function Studio() {
         <div className={`studio-workspace ${previewOpen ? "is-preview-open" : ""} ${previewExpanded ? "is-preview-expanded" : ""}`}>
           <section className="studio-editor" ref={editorRef}>
             <div className="studio-view-stage" key={studioViewKey}>
-              {view === "dashboard" && <DashboardPanel draft={draft} selectedCollectionId={activeCollection.id} setSelectedCollectionId={setSelectedCollectionId} setView={setView} setSelectedPhotoId={setSelectedPhotoId} />}
               {view === "site" && <SitePanel draft={draft} mutate={mutate} />}
               {view === "collection" && <CollectionPanel draft={draft} selectedId={activeCollection.id} mutate={mutate} setView={setView} setSelectedExhibitId={setSelectedExhibitId} />}
               {view === "chapter" && <ChapterPanel draft={draft} selectedCollectionId={activeCollection.id} selectedExhibitId={activeExhibit?.id || ""} setSelectedExhibitId={setSelectedExhibitId} setSelectedPhotoId={setSelectedPhotoId} setView={setView} mutate={mutate} />}

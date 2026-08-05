@@ -99,6 +99,39 @@ function localizedPhotoDescription(photo, language) {
     : photo.descriptionJa || photo.descriptionZh || photo.descriptionEn || "";
 }
 
+function localizedAboutLabel(site, language) {
+  if (language !== "zh") return "ABOUT / 紹介";
+
+  const raw = String(site?.aboutLabelZh || site?.aboutLabel || "").trim();
+  if (!raw) return "ABOUT / 关于";
+  if (raw.includes("/") && /关于/.test(raw) && /ABOUT/i.test(raw)) return raw;
+  if (/^ABOUT$/i.test(raw)) return "ABOUT / 关于";
+  if (raw === "关于") return "ABOUT / 关于";
+  if (/ABOUT/i.test(raw) && !/关于/.test(raw)) return `${raw} / 关于`;
+  if (/关于/.test(raw) && !/ABOUT/i.test(raw)) return `ABOUT / ${raw}`;
+  return raw;
+}
+
+function numericCoordinate(value, minimum, maximum) {
+  if (value === "" || value === null || value === undefined) return null;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < minimum || number > maximum) return null;
+  return number;
+}
+
+function photoLocation(photo, language) {
+  if (!photo) return null;
+  const latitude = numericCoordinate(photo.latitude ?? photo.gpsLatitude, -90, 90);
+  const longitude = numericCoordinate(photo.longitude ?? photo.gpsLongitude, -180, 180);
+  if (latitude === null || longitude === null) return null;
+
+  const label = language === "zh"
+    ? photo.locationZh || photo.locationJa || photo.location || ""
+    : photo.locationJa || photo.locationZh || photo.location || "";
+  const coordinateLabel = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+  return { latitude, longitude, label: String(label || "").trim(), coordinateLabel };
+}
+
 function photoDescriptionLayout(description) {
   const normalized = String(description || "").trim();
   if (!normalized) return "none";
@@ -124,6 +157,23 @@ function photoParameterItems(photo) {
 
 function normalizeThemeMode(value, fallback = "light") {
   return value === "dark" || value === "light" ? value : fallback;
+}
+
+function siteShareDescription(site = {}) {
+  const customDescription = String(site.shareDescription || "").trim();
+  if (customDescription) return customDescription;
+  const archiveName = String(site.archiveName || "HAKUNE ARCHIVE").trim();
+  return `${archiveName}：记录光、城市与日常之间的摄影作品集。`;
+}
+
+function setDocumentMeta(selector, attributes, content) {
+  let element = document.head.querySelector(selector);
+  if (!element) {
+    element = document.createElement("meta");
+    Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
+    document.head.appendChild(element);
+  }
+  element.setAttribute("content", content);
 }
 
 function resolveThemeTokens(theme = {}, mode = "light") {
@@ -259,9 +309,12 @@ function positionRoute(route, behavior = "auto") {
   applyPosition();
   routePositionFrame = window.requestAnimationFrame(() => {
     applyPosition();
-    root.style.scrollBehavior = routePositionPreviousBehavior || "";
-    routePositionPreviousBehavior = null;
-    routePositionFrame = null;
+    routePositionFrame = window.requestAnimationFrame(() => {
+      applyPosition();
+      root.style.scrollBehavior = routePositionPreviousBehavior || "";
+      routePositionPreviousBehavior = null;
+      routePositionFrame = null;
+    });
   });
 }
 
@@ -330,6 +383,7 @@ function ArchiveNavigation({ archiveName, language, route, collections, photoMap
   const [collectionsMenuOpen, setCollectionsMenuOpen] = useState(false);
   const collectionsMenuOpenTimerRef = useRef(null);
   const collectionsMenuCloseTimerRef = useRef(null);
+  const collectionsMenuEnabled = route.page !== "collections";
 
   const cancelCollectionsMenuOpen = () => {
     if (collectionsMenuOpenTimerRef.current !== null) {
@@ -392,7 +446,8 @@ function ArchiveNavigation({ archiveName, language, route, collections, photoMap
   };
 
   return (
-    <header className="archive-nav">
+    <>
+      <header className="archive-nav">
       <a
         className="archive-nav__brand"
         href="#top"
@@ -411,12 +466,12 @@ function ArchiveNavigation({ archiveName, language, route, collections, photoMap
         <a
           className={route.page === "collections" ? "is-current" : ""}
           href="#/collections"
-          aria-haspopup="true"
-          aria-expanded={collectionsMenuOpen}
-          onMouseEnter={scheduleCollectionsMenuOpen}
-          onMouseLeave={scheduleCollectionsMenuClose}
-          onFocus={openCollectionsMenu}
-          onBlur={scheduleCollectionsMenuClose}
+          aria-haspopup={collectionsMenuEnabled ? "true" : undefined}
+          aria-expanded={collectionsMenuEnabled ? collectionsMenuOpen : undefined}
+          onMouseEnter={collectionsMenuEnabled ? scheduleCollectionsMenuOpen : undefined}
+          onMouseLeave={collectionsMenuEnabled ? scheduleCollectionsMenuClose : undefined}
+          onFocus={collectionsMenuEnabled ? openCollectionsMenu : undefined}
+          onBlur={collectionsMenuEnabled ? scheduleCollectionsMenuClose : undefined}
           onClick={(event) => scrollCurrentRouteToTop(event, { page: "collections" })}
         >
           <span>{language === "zh" ? "作品集" : "作品集"}</span><small>COLLECTIONS</small>
@@ -437,7 +492,9 @@ function ArchiveNavigation({ archiveName, language, route, collections, photoMap
         </a>
       </nav>
 
-      <div
+      </header>
+
+      {collectionsMenuEnabled && <div
         className={`archive-nav__collections-panel${collectionsMenuOpen ? " is-open" : ""}`}
         aria-hidden={!collectionsMenuOpen}
         onMouseEnter={openCollectionsMenu}
@@ -493,8 +550,8 @@ function ArchiveNavigation({ archiveName, language, route, collections, photoMap
           <span>{language === "zh" ? "查看全部作品集" : "すべての作品集を見る"}</span>
           <ArrowRight size={15} weight="thin" />
         </a>
-      </div>
-    </header>
+      </div>}
+    </>
   );
 }
 
@@ -520,39 +577,83 @@ function CoverDraftingCorners() {
   );
 }
 
-function DeferredImage({ src, alt = "", className = "", showPlaceholder = true, ...imgProps }) {
+function DeferredImage({ src, alt = "", className = "", shellClassName = "", showPlaceholder = true, minimumPlaceholderMs = 420, ...imgProps }) {
   const imageRef = useRef(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [placeholderVisible, setPlaceholderVisible] = useState(false);
-  const [placeholderExiting, setPlaceholderExiting] = useState(false);
 
   useLayoutEffect(() => {
     const image = imageRef.current;
     let cancelled = false;
-    let hideTimer = 0;
+    let entranceFrame = 0;
+    let entranceSettleFrame = 0;
+    let entranceTimer = 0;
+    let displayFrame = 0;
+    let completedFrames = 0;
+    let imageReady = false;
+    let placeholderReady = !showPlaceholder;
 
     setIsLoaded(false);
-    setPlaceholderVisible(Boolean(showPlaceholder));
-    setPlaceholderExiting(false);
+    setPlaceholderVisible(false);
+
+    const clipPathIsComplete = (value) => {
+      if (!value || value === "none") return true;
+      const match = value.match(/^inset\(([^)]*)\)$/);
+      if (!match) return false;
+      const values = match[1].split(/\s+round\s+/)[0].match(/-?\d*\.?\d+/g) || [];
+      return values.length > 0 && values.every((entry) => Math.abs(Number(entry)) < 0.01);
+    };
+
+    const waitForDisplayedImage = () => {
+      if (cancelled || !showPlaceholder) return;
+
+      const computed = window.getComputedStyle(image);
+      const isComplete = Number(computed.opacity) >= 0.99 && clipPathIsComplete(computed.clipPath);
+      completedFrames = isComplete ? completedFrames + 1 : 0;
+
+      if (completedFrames >= 2) {
+        setPlaceholderVisible(false);
+        return;
+      }
+
+      displayFrame = window.requestAnimationFrame(waitForDisplayedImage);
+    };
+
+    const startImageReveal = () => {
+      if (cancelled || !imageReady || !placeholderReady) return;
+      setIsLoaded(true);
+      if (showPlaceholder) {
+        displayFrame = window.requestAnimationFrame(waitForDisplayedImage);
+      }
+    };
+
+    if (showPlaceholder) {
+      entranceFrame = window.requestAnimationFrame(() => {
+        entranceSettleFrame = window.requestAnimationFrame(() => {
+          if (cancelled) return;
+          setPlaceholderVisible(true);
+          entranceTimer = window.setTimeout(() => {
+            if (cancelled) return;
+            placeholderReady = true;
+            startImageReveal();
+          }, minimumPlaceholderMs);
+        });
+      });
+    }
 
     if (!image) {
       return () => {
         cancelled = true;
-        window.clearTimeout(hideTimer);
+        window.cancelAnimationFrame(entranceFrame);
+        window.cancelAnimationFrame(entranceSettleFrame);
+        window.cancelAnimationFrame(displayFrame);
+        window.clearTimeout(entranceTimer);
       };
     }
 
     const finish = () => {
-      if (cancelled) return;
-      setIsLoaded(true);
-      if (showPlaceholder) {
-        setPlaceholderExiting(true);
-        hideTimer = window.setTimeout(() => {
-          if (cancelled) return;
-          setPlaceholderVisible(false);
-          setPlaceholderExiting(false);
-        }, 560);
-      }
+      imageReady = true;
+      startImageReveal();
     };
 
     const finalize = () => {
@@ -571,21 +672,24 @@ function DeferredImage({ src, alt = "", className = "", showPlaceholder = true, 
 
     return () => {
       cancelled = true;
-      window.clearTimeout(hideTimer);
+      window.cancelAnimationFrame(entranceFrame);
+      window.cancelAnimationFrame(entranceSettleFrame);
+      window.cancelAnimationFrame(displayFrame);
+      window.clearTimeout(entranceTimer);
       image.removeEventListener("load", finalize);
     };
-  }, [showPlaceholder, src]);
+  }, [minimumPlaceholderMs, showPlaceholder, src]);
 
-  const shellClassName = [
+  const resolvedShellClassName = [
     "deferred-image-shell",
+    shellClassName,
     showPlaceholder && placeholderVisible ? "is-placeholder-visible" : "",
-    placeholderExiting ? "is-placeholder-exiting" : "",
     isLoaded ? "is-loaded" : "",
     !showPlaceholder ? "without-placeholder" : "",
   ].filter(Boolean).join(" ");
 
   return (
-    <span className={shellClassName}>
+    <span className={resolvedShellClassName}>
       <img
         ref={imageRef}
         src={src}
@@ -758,7 +862,7 @@ function RecentWorks({ works, onOpen, language, publicNumberMap }) {
 function HomeAbout({ content, language }) {
   return (
     <section className="about-preview" aria-labelledby="about-preview-title">
-      <p className="section-label">{language === "zh" ? content.site.aboutLabelZh || content.site.aboutLabel : "ABOUT / 紹介"}</p>
+      <p className="section-label">{localizedAboutLabel(content.site, language)}</p>
       <div className="about-preview__copy reveal">
         <p className="about-preview__lead" lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.aboutLeadZh || content.site.aboutLead : content.site.aboutLead}</p>
         <div>
@@ -1161,8 +1265,6 @@ function ArchivePage({ collections, works, onOpen, language, publicNumberMap }) 
   const [filterId, setFilterId] = useState("all");
   const [sortMode, setSortMode] = useState("newest");
   const [gridDensity, setGridDensity] = useState("compact");
-  const gridRef = useRef(null);
-  const initialFilterRender = useRef(true);
   const visibleIds = useMemo(() => {
     if (filterId === "all") return null;
     return new Set(collections.find((collection) => collection.id === filterId)?.photoIds || []);
@@ -1181,23 +1283,15 @@ function ArchivePage({ collections, works, onOpen, language, publicNumberMap }) 
     if (filterId !== "all" && !collections.some((collection) => collection.id === filterId)) setFilterId("all");
   }, [collections, filterId]);
 
-  useEffect(() => {
-    if (initialFilterRender.current) {
-      initialFilterRender.current = false;
-      return undefined;
-    }
-
-    const frame = window.requestAnimationFrame(() => {
-      gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [filterId]);
 
   return (
     <main className="archive-page">
-      <header className="archive-page__header reveal">
+      <header className="section-intro archive-page__intro reveal">
         <p className="section-label">ARCHIVE / {language === "zh" ? "全部照片" : "全写真"}</p>
-        <h1 lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? "影像索引" : "写真索引"}</h1>
+        <div>
+          <h1 lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? "影像索引" : "写真索引"}</h1>
+          <span>COMPLETE PHOTOGRAPHIC INDEX</span>
+        </div>
         <p>{language === "zh" ? "用于快速查找的完整照片网格。点击任意照片即可查看标题与完整拍摄参数。" : "すべての写真を素早く探すための一覧。写真を開くとタイトルと撮影情報を確認できる。"}</p>
       </header>
 
@@ -1228,7 +1322,7 @@ function ArchivePage({ collections, works, onOpen, language, publicNumberMap }) 
         </div>
       </div>
 
-      <div className={`archive-grid is-${gridDensity}`} ref={gridRef} key={`${filterId}-${sortMode}-${gridDensity}`}>
+      <div className={`archive-grid is-${gridDensity}`} key={`${filterId}-${sortMode}-${gridDensity}`}>
         {filteredWorks.map((work, index) => {
           const publicNumber = publicNumberMap.get(work.id) || String(index + 1).padStart(2, "0");
           const unnamed = isPubliclyUnnamedPhoto(work);
@@ -1248,6 +1342,7 @@ function ArchivePage({ collections, works, onOpen, language, publicNumberMap }) 
                 loading={index < 15 ? "eager" : "lazy"}
                 fetchPriority={index < 5 ? "high" : "auto"}
                 decoding="async"
+                showPlaceholder={false}
               />
             </button>
             <div className={`archive-card__meta${unnamed ? " is-unnamed" : ""}`}>
@@ -1279,7 +1374,7 @@ function AboutPage({ content, language }) {
   return (
     <main className="about-page" id="about" aria-labelledby="about-title">
       <div className="about-page__heading reveal">
-        <p className="section-label">{language === "zh" ? content.site.aboutLabelZh || content.site.aboutLabel : "ABOUT / 紹介"}</p>
+        <p className="section-label">{localizedAboutLabel(content.site, language)}</p>
         <p className="about-page__lead" lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.aboutLeadZh || content.site.aboutLead : content.site.aboutLead}</p>
       </div>
       <div className="about-page__body reveal">
@@ -1315,9 +1410,13 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
   const touchStart = useRef(null);
   const pinchState = useRef(null);
   const dragState = useRef(null);
+  const pointerMovedRef = useRef(false);
+  const viewportRef = useRef(null);
+  const closeTimerRef = useRef(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [lightboxState, setLightboxState] = useState("enter");
 
   const resetZoom = useCallback(() => {
     setZoom(1);
@@ -1329,13 +1428,31 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
 
   useEffect(() => {
     resetZoom();
+    setLightboxState("enter");
+    const frame = window.requestAnimationFrame(() => {
+      setLightboxState("entered");
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [work?.id, resetZoom]);
+
+  useEffect(() => () => {
+    window.clearTimeout(closeTimerRef.current);
+  }, []);
+
+  const requestClose = useCallback(() => {
+    if (lightboxState === "closing") return;
+    setLightboxState("closing");
+    window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = window.setTimeout(() => {
+      onClose();
+    }, 280);
+  }, [lightboxState, onClose]);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
         if (zoom > 1) resetZoom();
-        else onClose();
+        else requestClose();
       }
       if (event.key === "ArrowLeft" && zoom === 1) onMove(-1);
       if (event.key === "ArrowRight" && zoom === 1) onMove(1);
@@ -1349,13 +1466,17 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
       document.body.classList.remove("lightbox-open");
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [onClose, onMove, resetZoom, zoom]);
+  }, [onMove, requestClose, resetZoom, zoom]);
 
   if (!work) return null;
 
   const publicNumber = publicNumberMap.get(work.id) || String(index + 1).padStart(2, "0");
   const displayTitle = publicPhotoTitle(work, language, publicNumber);
   const displayEnglish = publicPhotoEnglishTitle(work);
+  const location = photoLocation(work, language);
+  const locationHref = location
+    ? `https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=16/${location.latitude}/${location.longitude}`
+    : "";
 
   const touchDistance = (touches) => {
     if (!touches || touches.length < 2) return 0;
@@ -1364,11 +1485,30 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
     return Math.hypot(deltaX, deltaY);
   };
 
+  const touchMidpoint = (touches) => {
+    if (!touches || touches.length < 2) return null;
+    return {
+      x: (touches[0].clientX + touches[1].clientX) / 2,
+      y: (touches[0].clientY + touches[1].clientY) / 2,
+    };
+  };
+
   const handleTouchStart = (event) => {
     if (event.touches.length >= 2) {
       const distance = touchDistance(event.touches);
-      if (distance > 0) {
-        pinchState.current = { distance, zoom };
+      const midpoint = touchMidpoint(event.touches);
+      const viewportRect = viewportRef.current?.getBoundingClientRect();
+      if (distance > 0 && midpoint && viewportRect) {
+        pinchState.current = {
+          distance,
+          zoom,
+          panX: pan.x,
+          panY: pan.y,
+          midpointX: midpoint.x,
+          midpointY: midpoint.y,
+          centerX: viewportRect.left + viewportRect.width / 2,
+          centerY: viewportRect.top + viewportRect.height / 2,
+        };
         touchStart.current = null;
       }
       return;
@@ -1380,13 +1520,31 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
   };
 
   const handleTouchMove = (event) => {
-    if (event.touches.length < 2 || !pinchState.current) return;
+    const pinch = pinchState.current;
+    if (event.touches.length < 2 || !pinch) return;
     event.preventDefault();
+
     const distance = touchDistance(event.touches);
-    if (!distance) return;
-    const nextZoom = Math.min(4, Math.max(1, pinchState.current.zoom * (distance / pinchState.current.distance)));
+    const midpoint = touchMidpoint(event.touches);
+    if (!distance || !midpoint) return;
+
+    const nextZoom = Math.min(4, Math.max(1, pinch.zoom * (distance / pinch.distance)));
+    if (nextZoom <= 1) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      return;
+    }
+
+    // Preserve the image point beneath the initial finger midpoint. Moving the
+    // midpoint also pans naturally, so the zoom follows the fingers instead of
+    // expanding around the viewport center.
+    const localX = (pinch.midpointX - pinch.centerX - pinch.panX) / pinch.zoom;
+    const localY = (pinch.midpointY - pinch.centerY - pinch.panY) / pinch.zoom;
+    const nextPanX = midpoint.x - pinch.centerX - localX * nextZoom;
+    const nextPanY = midpoint.y - pinch.centerY - localY * nextZoom;
+
     setZoom(nextZoom);
-    if (nextZoom === 1) setPan({ x: 0, y: 0 });
+    setPan({ x: nextPanX, y: nextPanY });
   };
 
   const handleTouchEnd = (event) => {
@@ -1418,6 +1576,7 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
   };
 
   const handlePointerDown = (event) => {
+    pointerMovedRef.current = false;
     if (zoom <= 1 || event.button !== 0) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     dragState.current = {
@@ -1435,6 +1594,7 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
     if (!drag || drag.pointerId !== event.pointerId) return;
     const deltaX = event.clientX - drag.startX;
     const deltaY = event.clientY - drag.startY;
+    if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) pointerMovedRef.current = true;
     setPan({ x: drag.panX + deltaX, y: drag.panY + deltaY });
   };
 
@@ -1445,9 +1605,36 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
     setIsDragging(false);
   };
 
+  const handleImageClick = (event) => {
+    if (pointerMovedRef.current) {
+      pointerMovedRef.current = false;
+      return;
+    }
+
+    if (zoom > 1) {
+      resetZoom();
+      return;
+    }
+
+    const rect = viewportRef.current?.getBoundingClientRect();
+    if (!rect) {
+      setZoom(2);
+      return;
+    }
+
+    const nextZoom = 2;
+    const localX = event.clientX - (rect.left + rect.width / 2);
+    const localY = event.clientY - (rect.top + rect.height / 2);
+    setZoom(nextZoom);
+    setPan({
+      x: -localX * (nextZoom - 1),
+      y: -localY * (nextZoom - 1),
+    });
+  };
+
   return (
     <div
-      className={`lightbox${zoom > 1 ? " is-zoomed" : ""}`}
+      className={`lightbox lightbox--${lightboxState}${zoom > 1 ? " is-zoomed" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={`${displayTitle} — ${displayEnglish}`}
@@ -1458,24 +1645,32 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
     >
       <div className="lightbox__top">
         <span>{archiveName}</span>
-        <span>{String(index + 1).padStart(2, "0")} / {String(works.length).padStart(2, "0")} · FRAME {publicNumber}</span>
-        <button type="button" className="icon-button" onClick={onClose} aria-label="关闭全屏查看"><X size={22} weight="thin" /></button>
+        <span>{String(index + 1).padStart(2, "0")} / {String(works.length).padStart(2, "0")}</span>
+        <button type="button" className="icon-button" onClick={requestClose} aria-label="关闭全屏查看"><X size={22} weight="thin" /></button>
       </div>
       <div className="lightbox__stage">
         <button type="button" className="icon-button lightbox__previous" onClick={() => onMove(-1)} aria-label="上一张作品" disabled={zoom > 1}><ArrowLeft size={24} weight="thin" /></button>
         <div
+          ref={viewportRef}
           className={`lightbox__image-viewport${isDragging ? " is-dragging" : ""}`}
           onWheel={handleWheel}
+          onClick={handleImageClick}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={stopDragging}
           onPointerCancel={stopDragging}
         >
-          <img
+          <DeferredImage
             src={work.src}
             alt={work.alt || `${displayTitle}，${work.date}`}
             draggable="false"
-            style={{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})` }}
+            shellClassName="deferred-image-shell--lightbox"
+            showPlaceholder={false}
+            style={{
+              "--lightbox-pan-x": `${pan.x}px`,
+              "--lightbox-pan-y": `${pan.y}px`,
+              "--lightbox-zoom": zoom,
+            }}
           />
           {zoom > 1 && (
             <span className="lightbox__zoom-status" aria-hidden="true">{Math.round(zoom * 100)}%</span>
@@ -1483,7 +1678,7 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
         </div>
         <button type="button" className="icon-button lightbox__next" onClick={() => onMove(1)} aria-label="下一张作品" disabled={zoom > 1}><ArrowRight size={24} weight="thin" /></button>
       </div>
-      <div className="lightbox__caption">
+      <div className={`lightbox__caption${location ? " has-location" : ""}`}>
         <div className="lightbox__identity">
           <p className="lightbox__identity-title" lang={language === "zh" ? "zh-CN" : "ja"}>{displayTitle}</p>
           {displayEnglish && <p className="lightbox__identity-en">{displayEnglish}</p>}
@@ -1497,6 +1692,22 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
           <div><dt>APERTURE</dt><dd>{work.aperture || "—"}</dd></div>
           <div><dt>EXPOSURE / FILE</dt><dd>{[work.shutter, work.iso, work.dimensions].filter(Boolean).join(" / ") || "—"}</dd></div>
         </dl>
+        {location && (
+          <section className="lightbox__location" aria-label={language === "zh" ? "照片拍摄坐标" : "写真の撮影座標"}>
+            <div className="lightbox__location-meta">
+              <span className="lightbox__location-label">LOCATION</span>
+              <a
+                className="lightbox__location-link"
+                href={locationHref}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={(language === "zh" ? "在地图中查看坐标：" : "地図で座標を見る：") + location.coordinateLabel}
+              >
+                {location.coordinateLabel}
+              </a>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );
@@ -1705,9 +1916,9 @@ export function App() {
       await waitForPaint();
       if (currentSequence !== sequence) return;
 
-      // 遮罩向屏幕上下边缘退开，从中线开始露出新页面。
+      // 新页面就绪后，整层纸色遮罩直接淡出；不再从中线反向收回。
       document.documentElement.dataset.pageTransitionPhase = "reveal";
-      await wait(620);
+      await wait(420);
 
       if (currentSequence === sequence) clearTransitionState();
     };
@@ -1754,8 +1965,17 @@ export function App() {
   useEffect(() => {
     const customTitle = String(content.site.browserTitle || "").trim();
     const archiveName = String(content.site.archiveName || "HAKUNE ARCHIVE").trim();
-    document.title = customTitle || `${archiveName} — 写真作品集`;
-  }, [content.site.archiveName, content.site.browserTitle]);
+    const title = customTitle || `${archiveName} — 写真作品集`;
+    const description = siteShareDescription(content.site);
+
+    document.title = title;
+    setDocumentMeta('meta[name="description"]', { name: "description" }, description);
+    setDocumentMeta('meta[property="og:title"]', { property: "og:title" }, title);
+    setDocumentMeta('meta[property="og:description"]', { property: "og:description" }, description);
+    setDocumentMeta('meta[property="og:type"]', { property: "og:type" }, "website");
+    setDocumentMeta('meta[name="twitter:title"]', { name: "twitter:title" }, title);
+    setDocumentMeta('meta[name="twitter:description"]', { name: "twitter:description" }, description);
+  }, [content.site.archiveName, content.site.browserTitle, content.site.shareDescription]);
 
   useEffect(() => {
     setDocumentFavicon(content.site.faviconSrc);
