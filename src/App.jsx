@@ -124,6 +124,7 @@ function photoLocation(photo, language) {
   const latitude = numericCoordinate(photo.latitude ?? photo.gpsLatitude, -90, 90);
   const longitude = numericCoordinate(photo.longitude ?? photo.gpsLongitude, -180, 180);
   if (latitude === null || longitude === null) return null;
+  if (latitude === 0 && longitude === 0) return null;
 
   const label = language === "zh"
     ? photo.locationZh || photo.locationJa || photo.location || ""
@@ -1678,7 +1679,7 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
         </div>
         <button type="button" className="icon-button lightbox__next" onClick={() => onMove(1)} aria-label="下一张作品" disabled={zoom > 1}><ArrowRight size={24} weight="thin" /></button>
       </div>
-      <div className={`lightbox__caption${location ? " has-location" : ""}`}>
+      <div className="lightbox__caption has-location">
         <div className="lightbox__identity">
           <p className="lightbox__identity-title" lang={language === "zh" ? "zh-CN" : "ja"}>{displayTitle}</p>
           {displayEnglish && <p className="lightbox__identity-en">{displayEnglish}</p>}
@@ -1692,10 +1693,10 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
           <div><dt>APERTURE</dt><dd>{work.aperture || "—"}</dd></div>
           <div><dt>EXPOSURE / FILE</dt><dd>{[work.shutter, work.iso, work.dimensions].filter(Boolean).join(" / ") || "—"}</dd></div>
         </dl>
-        {location && (
-          <section className="lightbox__location" aria-label={language === "zh" ? "照片拍摄坐标" : "写真の撮影座標"}>
-            <div className="lightbox__location-meta">
-              <span className="lightbox__location-label">LOCATION</span>
+        <section className="lightbox__location" aria-label={language === "zh" ? "照片拍摄坐标" : "写真の撮影座標"}>
+          <div className="lightbox__location-meta">
+            <span className="lightbox__location-label">LOCATION</span>
+            {location ? (
               <a
                 className="lightbox__location-link"
                 href={locationHref}
@@ -1705,9 +1706,11 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
               >
                 {location.coordinateLabel}
               </a>
-            </div>
-          </section>
-        )}
+            ) : (
+              <span className="lightbox__location-empty">{language === "zh" ? "无信息" : "情報なし"}</span>
+            )}
+          </div>
+        </section>
       </div>
     </div>
   );

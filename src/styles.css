@@ -7203,7 +7203,7 @@ body.lightbox-open {
   /* Make the collection-entry cover feel like a lead-in instead of a full
      poster page, so the first fold reaches the title/copy sooner. */
   .collection-overview {
-    padding-top: 22px;
+    padding-top: 50px;
   }
 
   .collection-overview .section-intro {
@@ -7811,6 +7811,7 @@ footer.site-footer {
      final image and the archive link. Keep breathing room, but make it feel
      connected to the image sequence. */
   .recent-works {
+    padding-top: 50px;
     padding-bottom: 58px;
   }
 
@@ -7836,7 +7837,7 @@ footer.site-footer {
   /* Keep the home-about preview compact enough that its closing link remains
      visually attached to the copy rather than floating in a tall empty panel. */
   .about-preview {
-    padding-top: 72px;
+    padding-top: 50px;
     padding-bottom: 74px;
   }
 
@@ -8213,6 +8214,14 @@ footer.site-footer {
   font-size: 7px;
   letter-spacing: .16em;
   opacity: .42;
+}
+
+.lightbox__location-empty {
+  margin: 0;
+  color: rgba(244, 241, 233, .5);
+  font-size: 8px;
+  line-height: 1.5;
+  letter-spacing: .09em;
 }
 
 .lightbox__location-link {
