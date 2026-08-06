@@ -38,7 +38,6 @@ body {
 }
 
 body.lightbox-open {
-  overflow: hidden;
   overscroll-behavior: none;
 }
 
@@ -1499,6 +1498,7 @@ footer p { margin: 0; }
   grid-template-rows: 68px minmax(0, 1fr) auto;
   color: #f4f1e9;
   background: #121210;
+  overscroll-behavior: none;
   opacity: 0;
   transition: opacity 280ms ease;
 }
@@ -1562,6 +1562,7 @@ footer p { margin: 0; }
   align-items: center;
   gap: 5vw;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 18px 2.3vw;
   border-top: 1px solid rgba(255, 255, 255, 0.18);
   background: #121210;
@@ -6372,13 +6373,11 @@ html[data-page-content-motion="paused"] .page-transition-layer *::after {
 
 /* v85: complete lightbox coverage, touch zoom, and inset mobile covers ---- */
 html.lightbox-open {
-  overflow: hidden;
   scrollbar-gutter: stable;
   background: #121210;
 }
 
 body.lightbox-open {
-  overflow: hidden;
   background: #121210;
   overscroll-behavior: none;
 }
@@ -8629,11 +8628,6 @@ footer.site-footer {
 }
 
 
-/* v169: restore click-to-zoom without reintroducing the opening wobble. */
-.lightbox.is-zoomed .lightbox__image-viewport {
-  cursor: zoom-out;
-}
-
 /* Balance the archive intro vertically. The prior version used substantially
    more space above than below, which made the whole header feel top-heavy. */
 .archive-page__intro {
@@ -8668,7 +8662,7 @@ footer.site-footer {
 }
 
 .lightbox__image-viewport {
-  cursor: zoom-in;
+  cursor: default;
 }
 
 .lightbox.is-zoomed .lightbox__image-viewport {
@@ -10945,6 +10939,75 @@ html {
   .hero--poster .hero__facts { order: 4; }
 }
 
+/* Social interactions outside the lightbox. */
+.work-card__date-social {
+  grid-column: 3;
+  grid-row: 1;
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 5px;
+  min-width: 58px;
+}
+
+.work-card__date-social time {
+  white-space: nowrap;
+}
+
+.photo-social-quick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0;
+  min-height: 18px;
+}
+
+.work-card__date-social .photo-social-quick {
+  margin-right: -4px;
+  transform: translateY(7px);
+}
+
+.photo-social-quick button {
+  min-width: 22px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.42;
+  transition: color 180ms ease, opacity 180ms ease;
+}
+
+.photo-social-quick button:hover,
+.photo-social-quick button:focus-visible,
+.photo-social-quick button.is-active {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.photo-social-quick button:disabled {
+  cursor: wait;
+  opacity: 0.25;
+}
+
+.photo-social-quick span {
+  min-width: 1em;
+  font-family: var(--sans);
+  font-size: 6px;
+  letter-spacing: 0.08em;
+  text-align: left;
+}
+
+.photo-social-quick svg {
+  width: 13px;
+  height: 13px;
+}
+
 /* Social interactions: isolated from the existing lightbox layout until opened. */
 .lightbox__top-actions {
   display: flex;
@@ -11001,9 +11064,10 @@ html {
   z-index: 10030;
   border: 0;
   background: color-mix(in srgb, var(--ink) 18%, transparent);
-  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   cursor: default;
-  animation: lightbox-social-backdrop-in 180ms ease both;
+  animation: lightbox-social-backdrop-in 140ms ease-out both;
 }
 
 .lightbox-social {
@@ -11034,24 +11098,32 @@ html {
 }
 
 .lightbox-social__header {
-  min-height: 72px;
+  min-height: 78px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 20px;
-  padding: 16px 18px 14px 22px;
+  padding: 18px 18px 16px 22px;
   border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
 }
 
-.lightbox-social__header > div {
+.lightbox-social__title-group {
   display: grid;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lightbox-social__header span,
+.lightbox-social__form-header span,
+.lightbox-social__field > span,
+.lightbox-social__counter,
+.lightbox-social__hint {
+  font-family: var(--sans);
+  font-size: 7px;
+  letter-spacing: 0.18em;
 }
 
 .lightbox-social__header span {
-  font-family: var(--sans);
-  font-size: 7px;
-  letter-spacing: 0.2em;
   opacity: 0.45;
 }
 
@@ -11066,25 +11138,60 @@ html {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 8px 22px 24px;
+  padding: 16px 22px 24px;
+}
+
+.lightbox-social__stream {
+  display: grid;
+  gap: 16px;
+}
+
+.lightbox-social__state-card {
+  display: grid;
+  place-items: center;
+  min-height: 132px;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--paper) 98%, transparent), color-mix(in srgb, var(--paper) 92%, transparent));
+}
+
+.lightbox-social__state-card.is-empty {
+  min-height: 156px;
 }
 
 .lightbox-social__state {
-  margin: 40px 0;
+  margin: 0;
+  max-width: 250px;
+  text-align: center;
   font-family: var(--serif);
   font-size: 12px;
-  line-height: 1.8;
+  line-height: 1.9;
   letter-spacing: 0.08em;
-  opacity: 0.48;
+  opacity: 0.52;
 }
 
 .lightbox-social__comments {
   display: grid;
+  gap: 12px;
 }
 
 .lightbox-social__comment {
-  padding: 20px 0 22px;
-  border-bottom: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 16px 0 18px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.lightbox-social__comment:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+
+.lightbox-social__comment-body {
+  min-width: 0;
+  padding: 14px 16px 15px;
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  background: color-mix(in srgb, var(--paper) 97%, transparent);
 }
 
 .lightbox-social__comment header {
@@ -11102,11 +11209,53 @@ html {
   letter-spacing: 0.08em;
 }
 
+.lightbox-social__comment-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
 .lightbox-social__comment time {
+  flex-shrink: 0;
   font-family: var(--sans);
   font-size: 7px;
   letter-spacing: 0.12em;
   opacity: 0.42;
+}
+
+.lightbox-social__delete {
+  min-width: 46px;
+  min-height: 28px;
+  padding: 5px 9px 4px;
+  border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
+  background: transparent;
+  color: inherit;
+  font-family: var(--sans);
+  font-size: 7px;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  opacity: 0.52;
+  transition: color 180ms ease, border-color 180ms ease, opacity 180ms ease, background 180ms ease;
+}
+
+.lightbox-social__comment:hover .lightbox-social__delete {
+  opacity: 0.68;
+}
+
+.lightbox-social__delete:hover,
+.lightbox-social__delete:focus-visible {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  opacity: 1;
+}
+
+.lightbox-social__delete:disabled {
+  cursor: wait;
+  opacity: 0.38;
 }
 
 .lightbox-social__comment p {
@@ -11120,23 +11269,49 @@ html {
 }
 
 .lightbox-social__form {
-  position: relative;
   display: grid;
-  gap: 12px;
-  padding: 18px 22px 22px;
+  gap: 14px;
+  padding: 16px 22px 22px;
   border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
-  background: color-mix(in srgb, var(--paper) 96%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--paper) 97%, transparent), color-mix(in srgb, var(--paper) 93%, transparent));
 }
 
-.lightbox-social__form label {
+.lightbox-social__form-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lightbox-social__form-header > div {
   display: grid;
   gap: 7px;
 }
 
-.lightbox-social__form label > span {
-  font-family: var(--sans);
-  font-size: 7px;
-  letter-spacing: 0.16em;
+.lightbox-social__form-header span,
+.lightbox-social__hint,
+.lightbox-social__counter {
+  opacity: 0.46;
+}
+
+.lightbox-social__form-header b {
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.lightbox-social__field-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.lightbox-social__field {
+  display: grid;
+  gap: 7px;
+}
+
+.lightbox-social__field > span {
   opacity: 0.48;
 }
 
@@ -11146,39 +11321,46 @@ html {
   border: 1px solid color-mix(in srgb, var(--ink) 17%, transparent);
   border-radius: 0;
   outline: none;
-  background: transparent;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
   color: inherit;
   font-family: var(--serif);
   font-size: 12px;
   line-height: 1.7;
   letter-spacing: 0.05em;
-  transition: border-color 180ms ease;
+  transition: border-color 180ms ease, background 180ms ease;
 }
 
 .lightbox-social__form input {
-  height: 40px;
+  height: 42px;
   padding: 0 12px;
 }
 
 .lightbox-social__form textarea {
-  min-height: 88px;
+  min-height: 102px;
   padding: 10px 12px;
   resize: vertical;
+}
+
+.lightbox-social__form input::placeholder,
+.lightbox-social__form textarea::placeholder {
+  color: color-mix(in srgb, var(--ink) 45%, transparent);
 }
 
 .lightbox-social__form input:focus,
 .lightbox-social__form textarea:focus {
   border-color: color-mix(in srgb, var(--accent) 62%, transparent);
+  background: color-mix(in srgb, var(--paper) 98%, transparent);
 }
 
-.lightbox-social__counter {
-  position: absolute;
-  right: 28px;
-  bottom: 78px;
-  font-family: var(--sans);
-  font-size: 7px;
-  letter-spacing: 0.08em;
-  opacity: 0.36;
+.lightbox-social__form-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lightbox-social__hint {
+  line-height: 1.5;
 }
 
 .hakune-turnstile {
@@ -11188,17 +11370,26 @@ html {
 
 .lightbox-social__message {
   margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
   font-family: var(--serif);
   font-size: 10px;
-  line-height: 1.6;
+  line-height: 1.7;
   letter-spacing: 0.05em;
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
 }
 
-.lightbox-social__message.is-error { color: var(--accent); }
-.lightbox-social__message.is-success { opacity: 0.68; }
+.lightbox-social__message.is-error {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.lightbox-social__message.is-success {
+  opacity: 0.74;
+}
 
 .lightbox-social__submit {
-  min-height: 42px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -11217,11 +11408,216 @@ html {
 .lightbox-social__submit:focus-visible {
   border-color: var(--accent);
   color: var(--accent);
+  background: color-mix(in srgb, var(--paper) 98%, transparent);
 }
 
 .lightbox-social__submit:disabled {
   cursor: wait;
   opacity: 0.48;
+}
+
+
+
+/* Comment surfaces follow the active site theme instead of forcing a dark lightbox drawer. */
+.site-shell[data-theme-mode="dark"] .lightbox-social__backdrop {
+  background: rgba(0, 0, 0, 0.42);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.site-shell[data-theme-mode="dark"] .lightbox-social {
+  color: rgba(244, 241, 234, 0.9);
+  background: color-mix(in srgb, #111 94%, transparent);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: -24px 0 60px rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(20px);
+}
+
+.site-shell[data-theme-mode="dark"] .lightbox-social--modal {
+  background: #111;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.38);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.site-shell[data-theme-mode="dark"] .lightbox-social__header,
+.site-shell[data-theme-mode="dark"] .lightbox-social__form,
+.site-shell[data-theme-mode="dark"] .lightbox-social__photo-context,
+.site-shell[data-theme-mode="dark"] .lightbox-social--modal > .lightbox-social__content {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.site-shell[data-theme-mode="dark"] .lightbox-social__form,
+.site-shell[data-theme-mode="dark"] .lightbox-social--modal > .lightbox-social__form,
+.site-shell[data-theme-mode="dark"] .lightbox-social__photo-context {
+  background: linear-gradient(180deg, rgba(24, 24, 23, 0.96), rgba(16, 16, 15, 0.98));
+}
+
+.site-shell[data-theme-mode="dark"] .lightbox-social__state-card,
+.site-shell[data-theme-mode="dark"] .lightbox-social__comment-body,
+.site-shell[data-theme-mode="dark"] .lightbox-social__message {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.site-shell[data-theme-mode="dark"] .lightbox-social__comment {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.site-shell[data-theme-mode="dark"] .lightbox-social__form input,
+.site-shell[data-theme-mode="dark"] .lightbox-social__form textarea {
+  color: rgba(250, 248, 242, 0.92);
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.site-shell[data-theme-mode="dark"] .lightbox-social__form input::placeholder,
+.site-shell[data-theme-mode="dark"] .lightbox-social__form textarea::placeholder {
+  color: rgba(244, 241, 234, 0.34);
+}
+
+.site-shell[data-theme-mode="dark"] .lightbox-social__form input:focus,
+.site-shell[data-theme-mode="dark"] .lightbox-social__form textarea:focus {
+  border-color: color-mix(in srgb, var(--accent) 72%, rgba(255, 255, 255, 0.2));
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.site-shell[data-theme-mode="dark"] .lightbox-social__submit,
+.site-shell[data-theme-mode="dark"] .lightbox-social__delete {
+  color: rgba(244, 241, 234, 0.78);
+  border-color: rgba(255, 255, 255, 0.18);
+  background: transparent;
+}
+
+.site-shell[data-theme-mode="dark"] .lightbox-social__submit:hover,
+.site-shell[data-theme-mode="dark"] .lightbox-social__submit:focus-visible,
+.site-shell[data-theme-mode="dark"] .lightbox-social__delete:hover,
+.site-shell[data-theme-mode="dark"] .lightbox-social__delete:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.site-shell[data-theme-mode="dark"] .lightbox-social .icon-button {
+  color: rgba(244, 241, 234, 0.82);
+}
+
+/* Page-level comments use a contextual dialog instead of the lightbox side drawer. */
+.lightbox-social--modal {
+  top: 50%;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  width: min(960px, calc(100vw - 56px));
+  height: min(72dvh, 660px);
+  grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas:
+    "header header"
+    "context context"
+    "content form";
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  box-shadow: 0 20px 56px color-mix(in srgb, #000 20%, transparent);
+  background: var(--paper);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transform: translate3d(-50%, calc(-50% + 10px), 0);
+  opacity: 0;
+  will-change: transform, opacity;
+  transition:
+    transform 170ms cubic-bezier(0.2, 0.75, 0.25, 1),
+    opacity 140ms ease-out,
+    visibility 0s linear 170ms;
+}
+
+.lightbox-social--modal.is-open {
+  transform: translate3d(-50%, -50%, 0);
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+.lightbox-social--modal > .lightbox-social__header {
+  grid-area: header;
+}
+
+.lightbox-social--modal > .lightbox-social__photo-context {
+  grid-area: context;
+}
+
+.lightbox-social--modal > .lightbox-social__content {
+  grid-area: content;
+  padding: 18px 18px 18px 22px;
+  border-right: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.lightbox-social--modal > .lightbox-social__form {
+  grid-area: form;
+  padding: 18px 18px 18px 18px;
+  border-top: 0;
+  background: color-mix(in srgb, var(--paper) 95%, transparent);
+}
+
+.lightbox-social--modal .lightbox-social__stream {
+  height: 100%;
+  align-content: start;
+}
+
+.lightbox-social--modal .lightbox-social__state-card,
+.lightbox-social--modal .lightbox-social__state-card.is-empty {
+  min-height: 0;
+  height: 100%;
+}
+
+.lightbox-social--modal .lightbox-social__comments {
+  align-content: start;
+}
+
+.lightbox-social__photo-context {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  padding: 14px 22px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+}
+
+.lightbox-social__photo-thumb {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.lightbox-social__photo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lightbox-social__photo-copy {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.lightbox-social__photo-copy span,
+.lightbox-social__photo-copy small {
+  font-family: var(--sans);
+  font-size: 7px;
+  letter-spacing: 0.16em;
+  opacity: 0.46;
+}
+
+.lightbox-social__photo-copy b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
 }
 
 @keyframes lightbox-social-backdrop-in {
@@ -11230,6 +11626,45 @@ html {
 }
 
 @media (max-width: 640px) {
+  .photo-social-quick {
+    min-height: 18px;
+  }
+  .photo-social-quick button {
+    min-width: 22px;
+    height: 18px;
+    padding-inline: 2px;
+  }
+  .work-card:not(.work-card--compact) .work-card__meta {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 8px 10px;
+    align-items: start;
+  }
+  .work-card:not(.work-card--compact) .work-card__meta > span {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .work-card:not(.work-card--compact) .work-card__meta > div:not(.photo-display-details):not(.work-card__date-social) {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+  .work-card:not(.work-card--compact) .work-card__meta > .work-card__date-social {
+    grid-column: 3;
+    grid-row: 1;
+    min-width: 72px;
+    gap: 4px;
+    justify-items: stretch;
+    align-content: start;
+  }
+  .work-card__date-social time {
+    text-align: right;
+  }
+  .work-card__date-social .photo-social-quick {
+    width: 100%;
+    justify-content: flex-end;
+    margin-right: 0;
+    transform: none;
+  }
   .lightbox__top-actions { gap: 4px; }
   .lightbox__social-button { min-width: 34px; padding: 0 3px; }
   .lightbox__social-button span { font-size: 7px; }
@@ -11243,13 +11678,113 @@ html {
     transform: translateY(102%);
   }
   .lightbox-social.is-open { transform: translateY(0); }
-  .lightbox-social__header { min-height: 62px; padding: 12px 14px 10px 18px; }
-  .lightbox-social__content { padding-inline: 18px; }
-  .lightbox-social__form { padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); }
-  .lightbox-social__counter { right: 24px; bottom: calc(70px + env(safe-area-inset-bottom)); }
+  .lightbox-social__header {
+    min-height: 58px;
+    padding: 12px 12px 10px 16px;
+  }
+  .lightbox-social__title-group { gap: 5px; }
+  .lightbox-social__header b { font-size: 16px; }
+  .lightbox-social__content { padding: 12px 16px 14px; }
+  .lightbox-social__stream { gap: 10px; }
+  .lightbox-social__state-card,
+  .lightbox-social__state-card.is-empty {
+    min-height: 100px;
+    padding: 14px;
+  }
+  .lightbox-social__comment {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 0 12px;
+  }
+  .lightbox-social__comment-body { padding: 11px 12px; }
+  .lightbox-social__comment header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .lightbox-social__comment-meta {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .lightbox-social__comment p { line-height: 1.75; }
+  .lightbox-social__form {
+    gap: 10px;
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+  }
+  .lightbox-social__form-header > div { gap: 4px; }
+  .lightbox-social__form-header b { font-size: 12px; }
+  .lightbox-social__field-grid,
+  .lightbox-social__field { gap: 8px; }
+  .lightbox-social__form input {
+    height: 38px;
+    padding-inline: 10px;
+  }
+  .lightbox-social__form textarea {
+    min-height: 72px;
+    padding: 9px 10px;
+  }
+  .lightbox-social__form-meta {
+    align-items: center;
+    flex-direction: row;
+    gap: 10px;
+  }
+  .lightbox-social__hint {
+    max-width: none;
+    font-size: 6px;
+    letter-spacing: 0.12em;
+  }
+  .lightbox-social__message {
+    padding: 8px 10px;
+    font-size: 9px;
+  }
+  .lightbox-social__submit {
+    width: 100%;
+    min-height: 40px;
+  }
+  .lightbox-social--modal {
+    top: 50%;
+    bottom: auto;
+    left: 50%;
+    width: calc(100vw - 24px);
+    height: min(84dvh, 720px);
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "header"
+      "context"
+      "content"
+      "form";
+    border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+    transform: translate(-50%, calc(-50% + 14px)) scale(0.985);
+  }
+  .lightbox-social--modal.is-open {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .lightbox-social--modal > .lightbox-social__content {
+    padding: 12px 16px 14px;
+    border-right: 0;
+  }
+  .lightbox-social--modal > .lightbox-social__form {
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+    border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  }
+  .lightbox-social__photo-context {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px 16px;
+  }
+  .lightbox-social__photo-copy { gap: 5px; }
+  .lightbox-social__photo-copy b { font-size: 14px; }
+  .lightbox-social__delete {
+    min-width: 52px;
+    min-height: 32px;
+    font-size: 8px;
+    opacity: 0.64;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .lightbox-social,
   .lightbox-social__backdrop { transition: none; animation: none; }
 }
+

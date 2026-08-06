@@ -147,3 +147,107 @@ test("CORS and admin authorization reject untrusted requests", async () => {
   }), env);
   assert.equal(response.status, 401);
 });
+
+test("admin stats returns totals and a photo ranking", async () => {
+  const env = createEnvironment();
+
+  await worker.fetch(request("/photos/01/like", { method: "POST" }), env);
+  await worker.fetch(new Request("https://api.hknterminal.top/photos/01/like", {
+    method: "POST",
+    headers: {
+      Origin: "https://hknterminal.top",
+      "X-Hakune-Visitor": "87654321-4321-4321-4321-210987654321",
+    },
+  }), env);
+  await worker.fetch(new Request("https://api.hknterminal.top/photos/02/like", {
+    method: "POST",
+    headers: {
+      Origin: "https://hknterminal.top",
+      "X-Hakune-Visitor": "87654321-4321-4321-4321-210987654321",
+    },
+  }), env);
+
+  const result = await payload(await worker.fetch(request("/admin/stats?limit=10", {
+    headers: { Authorization: "Bearer test-admin-token-that-is-long-enough" },
+  }), env));
+
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body.totals, {
+    likes: 3,
+    likedPhotos: 2,
+    likesLast7Days: 3,
+  });
+  assert.equal(result.body.topPhotos[0].photoId, "01");
+  assert.equal(result.body.topPhotos[0].likeCount, 2);
+  assert.equal(result.body.topPhotos[1].photoId, "02");
+  assert.equal(result.body.topPhotos[1].likeCount, 1);
+});
+
+test("visitors can delete only comments created by the same browser identity", async () => {
+  const env = createEnvironment();
+  env.COMMENT_AUTO_APPROVE = "true";
+
+  const ownerHeaders = {
+    "Content-Type": "application/json",
+    "X-Hakune-Visitor": "owner-visitor-123456789012345678901234",
+  };
+  const otherHeaders = {
+    "X-Hakune-Visitor": "other-visitor-123456789012345678901234",
+  };
+
+  let result = await payload(await worker.fetch(request("/photos/01/comments", {
+    method: "POST",
+    headers: ownerHeaders,
+    body: JSON.stringify({ nickname: "本人", content: "あとで削除できるコメント" }),
+  }), env));
+  assert.equal(result.status, 201);
+  const commentId = result.body.id;
+
+  result = await payload(await worker.fetch(request("/photos/01/comments", {
+    headers: ownerHeaders,
+  }), env));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.comments[0].owned, true);
+
+  result = await payload(await worker.fetch(request("/photos/01/comments", {
+    headers: otherHeaders,
+  }), env));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.comments[0].owned, false);
+
+  result = await payload(await worker.fetch(request(`/photos/01/comments/${commentId}`, {
+    method: "DELETE",
+    headers: otherHeaders,
+  }), env));
+  assert.equal(result.status, 404);
+
+  result = await payload(await worker.fetch(request(`/photos/01/comments/${commentId}`, {
+    method: "DELETE",
+    headers: ownerHeaders,
+  }), env));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.ok, true);
+  assert.equal(result.body.commentCount, 0);
+
+  result = await payload(await worker.fetch(request("/photos/01/comments", {
+    headers: ownerHeaders,
+  }), env));
+  assert.equal(result.body.commentCount, 0);
+  assert.deepEqual(result.body.comments, []);
+});
+
+test("nickname is optional and blank submissions are published as anonymous", async () => {
+  const env = createEnvironment();
+  env.COMMENT_AUTO_APPROVE = "true";
+
+  let result = await payload(await worker.fetch(request("/photos/01/comments", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nickname: "", content: "匿名评论也可以正常发布。" }),
+  }), env));
+  assert.equal(result.status, 201);
+
+  result = await payload(await worker.fetch(request("/photos/01/comments"), env));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.comments[0].nickname, "匿名");
+});

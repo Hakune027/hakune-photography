@@ -90,6 +90,19 @@ export function submitPhotoComment(photoId, body, options = {}) {
   });
 }
 
+export function deleteOwnPhotoComment(photoId, commentId, options = {}) {
+  return socialRequest(`/photos/${encodeURIComponent(photoId)}/comments/${encodeURIComponent(commentId)}`, {
+    ...options,
+    method: "DELETE",
+  });
+}
+
+
+export function getAdminSocialStats({ limit = 12 } = {}, options = {}) {
+  const params = new URLSearchParams({ limit: String(limit) });
+  return socialRequest(`/admin/stats?${params}`, options);
+}
+
 export function getAdminComments({ status = "pending", query = "", photoId = "", limit = 80 } = {}, options = {}) {
   const params = new URLSearchParams({ status, limit: String(limit) });
   if (query.trim()) params.set("query", query.trim());

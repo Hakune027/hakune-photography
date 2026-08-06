@@ -208,11 +208,12 @@ async function setLike(request, env, photoId, liked) {
   return json({ photoId, liked, likeCount: Number(countRow?.count || 0) });
 }
 
-async function publicComments(env, photoId, url) {
+async function publicComments(request, env, photoId, url) {
+  const { visitorHash } = await identityHashes(request, env);
   const requestedLimit = Number(url.searchParams.get("limit") || 40);
   const limit = Math.max(1, Math.min(80, Number.isFinite(requestedLimit) ? requestedLimit : 40));
   const result = await env.DB.prepare(`
-    SELECT id, nickname, content, created_at
+    SELECT id, nickname, content, visitor_hash, created_at
     FROM comments
     WHERE photo_id = ?1 AND status = 'approved'
     ORDER BY created_at DESC, id DESC
@@ -227,7 +228,26 @@ async function publicComments(env, photoId, url) {
       nickname: row.nickname,
       content: row.content,
       createdAt: new Date(Number(row.created_at) * 1000).toISOString(),
+      owned: row.visitor_hash === visitorHash,
     })),
+  });
+}
+
+async function deleteOwnComment(request, env, photoId, commentId) {
+  const { visitorHash, rateHash } = await identityHashes(request, env);
+  await enforceRateLimit(env.DB, rateHash, "comment-delete", 20, 60);
+  const result = await env.DB.prepare(`
+    DELETE FROM comments
+    WHERE id = ?1 AND photo_id = ?2 AND visitor_hash = ?3
+  `).bind(commentId, photoId, visitorHash).run();
+  if (!result.meta?.changes) throw new HttpError(404, "评论不存在或不属于当前访客");
+  const countRow = await env.DB.prepare("SELECT COUNT(*) AS count FROM comments WHERE photo_id = ?1 AND status = 'approved'")
+    .bind(photoId).first();
+  return json({
+    ok: true,
+    id: commentId,
+    photoId,
+    commentCount: Number(countRow?.count || 0),
   });
 }
 
@@ -235,9 +255,10 @@ async function createComment(request, env, photoId) {
   const { visitorHash, rateHash } = await identityHashes(request, env);
   await enforceRateLimit(env.DB, rateHash, "comment", 4, 600);
   const body = await parseJson(request);
-  const nickname = cleanText(body.nickname);
+  const requestedNickname = cleanText(body.nickname);
+  const nickname = requestedNickname || "匿名";
   const content = cleanText(body.content);
-  if (!nickname || Array.from(nickname).length > 24) throw new HttpError(400, "昵称需要填写，最多 24 个字符");
+  if (Array.from(requestedNickname).length > 24) throw new HttpError(400, "昵称最多 24 个字符");
   const contentLength = Array.from(content).length;
   if (contentLength < 2 || contentLength > 500) throw new HttpError(400, "评论需要 2～500 个字符");
   await verifyTurnstile(request, env, cleanText(body.turnstileToken));
@@ -250,6 +271,47 @@ async function createComment(request, env, photoId) {
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)
   `).bind(id, photoId, nickname, content, status, visitorHash, now).run();
   return json({ id, photoId, status, createdAt: new Date(now * 1000).toISOString() }, 201);
+}
+
+
+async function adminStats(request, env, url) {
+  await requireAdmin(request, env);
+  const requestedLimit = Number(url.searchParams.get("limit") || 12);
+  const limit = Math.max(1, Math.min(50, Number.isFinite(requestedLimit) ? requestedLimit : 12));
+  const sevenDaysAgo = Math.floor(Date.now() / 1000) - 7 * 86_400;
+
+  const [totalsRow, topRows] = await Promise.all([
+    env.DB.prepare(`
+      SELECT
+        COUNT(*) AS total_likes,
+        COUNT(DISTINCT photo_id) AS liked_photos,
+        SUM(CASE WHEN created_at >= ?1 THEN 1 ELSE 0 END) AS likes_last_7_days
+      FROM likes
+    `).bind(sevenDaysAgo).first(),
+    env.DB.prepare(`
+      SELECT
+        photo_id,
+        COUNT(*) AS like_count,
+        MAX(created_at) AS last_liked_at
+      FROM likes
+      GROUP BY photo_id
+      ORDER BY like_count DESC, last_liked_at DESC, photo_id ASC
+      LIMIT ?1
+    `).bind(limit).all(),
+  ]);
+
+  return json({
+    totals: {
+      likes: Number(totalsRow?.total_likes || 0),
+      likedPhotos: Number(totalsRow?.liked_photos || 0),
+      likesLast7Days: Number(totalsRow?.likes_last_7_days || 0),
+    },
+    topPhotos: (topRows.results || []).map((row) => ({
+      photoId: row.photo_id,
+      likeCount: Number(row.like_count || 0),
+      lastLikedAt: row.last_liked_at ? new Date(Number(row.last_liked_at) * 1000).toISOString() : null,
+    })),
+  });
 }
 
 async function adminComments(request, env, url) {
@@ -340,9 +402,20 @@ async function route(request, env) {
   if (match && request.method === "DELETE") return setLike(request, env, validatePhotoId(decodeURIComponent(match[1])), false);
 
   match = /^\/photos\/([^/]+)\/comments$/.exec(pathname);
-  if (match && request.method === "GET") return publicComments(env, validatePhotoId(decodeURIComponent(match[1])), url);
+  if (match && request.method === "GET") return publicComments(request, env, validatePhotoId(decodeURIComponent(match[1])), url);
   if (match && request.method === "POST") return createComment(request, env, validatePhotoId(decodeURIComponent(match[1])));
 
+  match = /^\/photos\/([^/]+)\/comments\/([^/]+)$/.exec(pathname);
+  if (match && request.method === "DELETE") {
+    return deleteOwnComment(
+      request,
+      env,
+      validatePhotoId(decodeURIComponent(match[1])),
+      decodeURIComponent(match[2]),
+    );
+  }
+
+  if (pathname === "/admin/stats" && request.method === "GET") return adminStats(request, env, url);
   if (pathname === "/admin/comments" && request.method === "GET") return adminComments(request, env, url);
 
   match = /^\/admin\/comments\/([^/]+)$/.exec(pathname);

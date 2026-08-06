@@ -6,7 +6,7 @@ import { resolveExhibitLayout, resolveRelatedGroupLayout } from "./exhibit-layou
 import { createPublicPhotoNumberMap, publicPhotoIds } from "./content-model";
 import { createRevealController, notifyContentMotionReleased } from "./motion-controller";
 import { setDocumentFavicon } from "./site-assets";
-import { getPhotoComments, getPhotoSocial, setPhotoLiked, submitPhotoComment, TURNSTILE_SITE_KEY } from "./social-api";
+import { deleteOwnPhotoComment, getPhotoComments, getPhotoSocial, setPhotoLiked, submitPhotoComment, TURNSTILE_SITE_KEY } from "./social-api";
 import { TurnstileWidget } from "./TurnstileWidget";
 
 const spaceMarkIcons = {
@@ -916,7 +916,7 @@ function ExhibitNote({ exhibit, language }) {
   );
 }
 
-function WorkCard({ work, position, onOpen, language, cardId, publicNumber, priority = false, compact = false, className = "", maxHeightVh = 62 }) {
+function WorkCard({ work, position, onOpen, onSocialOpen, language, cardId, publicNumber, priority = false, compact = false, className = "", maxHeightVh = 62 }) {
   if (!work) return null;
   const displayTitle = publicPhotoTitle(work, language, publicNumber);
   const displayEnglish = publicPhotoEnglishTitle(work);
@@ -943,14 +943,21 @@ function WorkCard({ work, position, onOpen, language, cardId, publicNumber, prio
           <h4 id={`work-${cardId}`} lang={language === "zh" ? "zh-CN" : "ja"}>{displayTitle}</h4>
           {displayEnglish && <p>{displayEnglish}</p>}
         </div>
-        <time dateTime={asDateTime(work.date)}>{work.date}</time>
+        {compact ? (
+          <time dateTime={asDateTime(work.date)}>{work.date}</time>
+        ) : (
+          <div className="work-card__date-social">
+            <time dateTime={asDateTime(work.date)}>{work.date}</time>
+            <PhotoSocialQuickActions photoId={work.id} language={language} onOpenComments={onSocialOpen} />
+          </div>
+        )}
         {!compact && <PhotoDisplayDetails photo={work} language={language} />}
       </div>
     </article>
   );
 }
 
-function RelatedPhotoGroup({ group, groupIndex, photoMap, exhibit, onOpen, language, publicNumberMap, cardPrefix, priority = false, className = "", maxHeightVh = 62 }) {
+function RelatedPhotoGroup({ group, groupIndex, photoMap, exhibit, onOpen, onSocialOpen, language, publicNumberMap, cardPrefix, priority = false, className = "", maxHeightVh = 62 }) {
   const layout = resolveRelatedGroupLayout(group);
   const positions = new Map((exhibit.works || []).map((photoId, index) => [photoId, index]));
   const photos = (group.photoIds || [])
@@ -966,6 +973,7 @@ function RelatedPhotoGroup({ group, groupIndex, photoMap, exhibit, onOpen, langu
             work={photoMap.get(photoId)}
             position={index + 1}
             onOpen={onOpen}
+            onSocialOpen={onSocialOpen}
             language={language}
             publicNumber={publicNumberMap.get(photoId) || String((positions.get(photoId) ?? index) + 1).padStart(2, "0")}
             cardId={`${cardPrefix}-${group.id}-${photoId}-${index}`}
@@ -1004,7 +1012,7 @@ function buildExhibitStoryBlocks(exhibit) {
   return blocks;
 }
 
-function CollectionPage({ collection, collectionIndex, collectionCount, photoMap, onOpen, language, publicNumberMap }) {
+function CollectionPage({ collection, collectionIndex, collectionCount, photoMap, onOpen, onSocialOpen, language, publicNumberMap }) {
   const workMaxHeightVh = collection.density === "air" ? 58 : collection.density === "record" ? 66 : 62;
   const cover = photoMap.get(collection.coverPhotoId) || photoMap.get(collection.photoIds[0]);
   const coverPublicNumber = cover ? publicNumberMap.get(cover.id) || "—" : "—";
@@ -1229,6 +1237,7 @@ function CollectionPage({ collection, collectionIndex, collectionCount, photoMap
                           photoMap={photoMap}
                           exhibit={exhibit}
                           onOpen={onOpen}
+                          onSocialOpen={onSocialOpen}
                           language={language}
                           publicNumberMap={publicNumberMap}
                           cardPrefix={`${collection.id}-${exhibit.id}`}
@@ -1245,6 +1254,7 @@ function CollectionPage({ collection, collectionIndex, collectionCount, photoMap
                         work={photoMap.get(block.workId)}
                         position={block.position + 1}
                         onOpen={onOpen}
+                        onSocialOpen={onSocialOpen}
                         language={language}
                         publicNumber={publicNumberMap.get(block.workId) || String(block.position + 1).padStart(2, "0")}
                         cardId={`${collection.id}-${exhibit.id}-${block.workId}-${block.position}`}
@@ -1425,7 +1435,124 @@ function formatSocialDate(value, language) {
   }).format(date);
 }
 
-function PhotoSocialControls({ photoId, language, open, onOpenChange }) {
+function PhotoSocialQuickActions({ photoId, language, onOpenComments, className = "" }) {
+  const [summary, setSummary] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [likeBusy, setLikeBusy] = useState(false);
+  const quickActionsRef = useRef(null);
+  const loadPromiseRef = useRef(null);
+
+  useEffect(() => {
+    loadPromiseRef.current = null;
+    setSummary(null);
+    setLoading(false);
+    setLikeBusy(false);
+  }, [photoId]);
+
+  const loadSummary = useCallback(async () => {
+    if (summary) return summary;
+    if (loadPromiseRef.current) return loadPromiseRef.current;
+    setLoading(true);
+    loadPromiseRef.current = getPhotoSocial(photoId)
+      .then((result) => {
+        const next = {
+          likeCount: Number(result.likeCount) || 0,
+          commentCount: Number(result.commentCount) || 0,
+          liked: Boolean(result.liked),
+        };
+        setSummary(next);
+        return next;
+      })
+      .catch(() => null)
+      .finally(() => {
+        loadPromiseRef.current = null;
+        setLoading(false);
+      });
+    return loadPromiseRef.current;
+  }, [photoId, summary]);
+
+  useEffect(() => {
+    if (summary) return undefined;
+    const element = quickActionsRef.current;
+    if (!element) return undefined;
+
+    if (!("IntersectionObserver" in window)) {
+      void loadSummary();
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      void loadSummary();
+    }, {
+      rootMargin: "300px 0px",
+      threshold: 0,
+    });
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [loadSummary, summary]);
+
+  const toggleLike = async () => {
+    if (likeBusy) return;
+    const current = summary || await loadSummary();
+    if (!current) return;
+    const nextLiked = !current.liked;
+    setLikeBusy(true);
+    setSummary({
+      ...current,
+      liked: nextLiked,
+      likeCount: Math.max(0, current.likeCount + (nextLiked ? 1 : -1)),
+    });
+    try {
+      const result = await setPhotoLiked(photoId, nextLiked);
+      setSummary((latest) => ({
+        ...(latest || current),
+        liked: Boolean(result.liked),
+        likeCount: Number(result.likeCount) || 0,
+      }));
+    } catch {
+      setSummary(current);
+    } finally {
+      setLikeBusy(false);
+    }
+  };
+
+  const openComments = () => {
+    void loadSummary();
+    onOpenComments?.(photoId);
+  };
+
+  return (
+    <div
+      ref={quickActionsRef}
+      className={`photo-social-quick${className ? ` ${className}` : ""}`}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <button type="button" className={summary?.liked ? "is-active" : ""} onClick={toggleLike} disabled={likeBusy || loading} aria-pressed={Boolean(summary?.liked)} aria-label={language === "zh" ? (summary?.liked ? "取消点赞" : "点赞") : (summary?.liked ? "いいねを取り消す" : "いいね")}>
+        <Heart size={15} weight={summary?.liked ? "fill" : "thin"} />
+        {summary && <span>{summary.likeCount}</span>}
+      </button>
+      <button type="button" onClick={openComments} aria-label={language === "zh" ? "查看评论" : "コメントを見る"}>
+        <ChatCircle size={15} weight="thin" />
+        {summary && <span>{summary.commentCount}</span>}
+      </button>
+    </div>
+  );
+}
+
+function PhotoSocialControls({
+  photoId,
+  language,
+  open,
+  onOpenChange,
+  showActions = true,
+  panelId = "lightbox-social-panel",
+  presentation = "side",
+  contextPhoto = null,
+  contextTitle = "",
+}) {
   const [summary, setSummary] = useState({ likeCount: 0, commentCount: 0, liked: false });
   const [comments, setComments] = useState([]);
   const [loadingSummary, setLoadingSummary] = useState(true);
@@ -1436,6 +1563,7 @@ function PhotoSocialControls({ photoId, language, open, onOpenChange }) {
   });
   const [commentText, setCommentText] = useState("");
   const [commentBusy, setCommentBusy] = useState(false);
+  const [deletingCommentId, setDeletingCommentId] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [notice, setNotice] = useState("");
@@ -1462,6 +1590,7 @@ function PhotoSocialControls({ photoId, language, open, onOpenChange }) {
   useEffect(() => {
     setComments([]);
     setCommentText("");
+    setDeletingCommentId("");
     setTurnstileToken("");
     setTurnstileResetKey((value) => value + 1);
     setNotice("");
@@ -1510,13 +1639,37 @@ function PhotoSocialControls({ photoId, language, open, onOpenChange }) {
     }
   };
 
+  const deleteOwnComment = async (comment) => {
+    if (!comment?.owned || deletingCommentId) return;
+    const confirmed = window.confirm(language === "zh" ? "确定删除这条评论吗？删除后无法恢复。" : "このコメントを削除しますか？削除後は元に戻せません。");
+    if (!confirmed) return;
+
+    setDeletingCommentId(comment.id);
+    setError("");
+    setNotice("");
+    try {
+      const result = await deleteOwnPhotoComment(photoId, comment.id);
+      setComments((current) => current.filter((item) => item.id !== comment.id));
+      const nextCount = Number(result.commentCount);
+      setSummary((current) => ({
+        ...current,
+        commentCount: Number.isFinite(nextCount) ? nextCount : Math.max(0, current.commentCount - 1),
+      }));
+      setNotice(language === "zh" ? "评论已删除。" : "コメントを削除しました。");
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setDeletingCommentId("");
+    }
+  };
+
   const submitComment = async (event) => {
     event.preventDefault();
     if (commentBusy) return;
     const cleanNickname = nickname.trim();
     const cleanContent = commentText.trim();
-    if (!cleanNickname || cleanNickname.length > 24) {
-      setError(language === "zh" ? "昵称需要填写，最多 24 个字符。" : "名前を入力してください（24文字以内）。");
+    if (cleanNickname.length > 24) {
+      setError(language === "zh" ? "昵称最多 24 个字符。" : "名前は24文字以内で入力してください。");
       return;
     }
     if (cleanContent.length < 2 || cleanContent.length > 500) {
@@ -1537,7 +1690,10 @@ function PhotoSocialControls({ photoId, language, open, onOpenChange }) {
         content: cleanContent,
         turnstileToken,
       });
-      try { window.localStorage.setItem("hakune-comment-nickname-v1", cleanNickname); } catch {}
+      try {
+        if (cleanNickname) window.localStorage.setItem("hakune-comment-nickname-v1", cleanNickname);
+        else window.localStorage.removeItem("hakune-comment-nickname-v1");
+      } catch {}
       setCommentText("");
       setTurnstileToken("");
       setTurnstileResetKey((value) => value + 1);
@@ -1560,41 +1716,94 @@ function PhotoSocialControls({ photoId, language, open, onOpenChange }) {
 
   return (
     <>
-      <div className="lightbox__social-actions">
-        <button type="button" className={`lightbox__social-button${summary.liked ? " is-active" : ""}`} onClick={toggleLike} disabled={likeBusy || loadingSummary} aria-pressed={summary.liked} aria-label={language === "zh" ? (summary.liked ? "取消点赞" : "点赞") : (summary.liked ? "いいねを取り消す" : "いいね")}>
-          <Heart size={18} weight={summary.liked ? "fill" : "thin"} />
-          <span>{summary.likeCount}</span>
-        </button>
-        <button type="button" className={`lightbox__social-button${open ? " is-active" : ""}`} onClick={() => onOpenChange(!open)} aria-expanded={open} aria-controls="lightbox-social-panel" aria-label={language === "zh" ? "查看评论" : "コメントを見る"}>
-          <ChatCircle size={18} weight="thin" />
-          <span>{summary.commentCount}</span>
-        </button>
-      </div>
+      {showActions && (
+        <div className="lightbox__social-actions">
+          <button type="button" className={`lightbox__social-button${summary.liked ? " is-active" : ""}`} onClick={toggleLike} disabled={likeBusy || loadingSummary} aria-pressed={summary.liked} aria-label={language === "zh" ? (summary.liked ? "取消点赞" : "点赞") : (summary.liked ? "いいねを取り消す" : "いいね")}>
+            <Heart size={18} weight={summary.liked ? "fill" : "thin"} />
+            <span>{summary.likeCount}</span>
+          </button>
+          <button type="button" className={`lightbox__social-button${open ? " is-active" : ""}`} onClick={() => onOpenChange(!open)} aria-expanded={open} aria-controls={panelId} aria-label={language === "zh" ? "查看评论" : "コメントを見る"}>
+            <ChatCircle size={18} weight="thin" />
+            <span>{summary.commentCount}</span>
+          </button>
+        </div>
+      )}
 
-      {open && <button type="button" className="lightbox-social__backdrop" onClick={() => onOpenChange(false)} aria-label={language === "zh" ? "关闭评论" : "コメントを閉じる"} />}
-      <aside id="lightbox-social-panel" className={`lightbox-social${open ? " is-open" : ""}`} aria-hidden={!open} inert={open ? undefined : ""} onTouchStart={(event) => event.stopPropagation()} onTouchMove={(event) => event.stopPropagation()} onTouchEnd={(event) => event.stopPropagation()}>
+      {open && presentation === "modal" && <button type="button" className="lightbox-social__backdrop" onClick={() => onOpenChange(false)} aria-label={language === "zh" ? "关闭评论" : "コメントを閉じる"} />}
+      <aside id={panelId} className={`lightbox-social lightbox-social--${presentation}${open ? " is-open" : ""}`} aria-hidden={!open} inert={open ? undefined : ""} role={presentation === "modal" ? "dialog" : undefined} aria-modal={presentation === "modal" ? "true" : undefined} onTouchStart={(event) => event.stopPropagation()} onTouchMove={(event) => event.stopPropagation()} onTouchEnd={(event) => event.stopPropagation()}>
         <header className="lightbox-social__header">
-          <div><span>COMMENTS</span><b>{language === "zh" ? "照片留言" : "写真コメント"}</b></div>
+          <div className="lightbox-social__title-group">
+            <span>COMMENTS</span>
+            <b>{language === "zh" ? "照片留言" : "写真コメント"}</b>
+          </div>
           <button type="button" className="icon-button" onClick={() => onOpenChange(false)} aria-label={language === "zh" ? "关闭评论" : "コメントを閉じる"}><X size={20} weight="thin" /></button>
         </header>
 
-        <div className="lightbox-social__content">
-          {loadingComments && <p className="lightbox-social__state">{language === "zh" ? "读取评论中…" : "コメントを読み込み中…"}</p>}
-          {!loadingComments && comments.length === 0 && <p className="lightbox-social__state">{language === "zh" ? "还没有公开评论。" : "公開コメントはまだありません。"}</p>}
-          <div className="lightbox-social__comments">
-            {comments.map((comment) => (
-              <article className="lightbox-social__comment" key={comment.id}>
-                <header><b>{comment.nickname}</b><time>{formatSocialDate(comment.createdAt, language)}</time></header>
-                <p>{comment.content}</p>
-              </article>
-            ))}
+        {presentation === "modal" && contextPhoto && (
+          <div className="lightbox-social__photo-context">
+            <div className="lightbox-social__photo-thumb">
+              <DeferredImage src={contextPhoto.thumbSrc || contextPhoto.src} alt="" decoding="async" showPlaceholder={false} />
+            </div>
+            <div className="lightbox-social__photo-copy">
+              <span>{language === "zh" ? "正在评论" : "コメント対象"}</span>
+              <b>{contextTitle || (language === "zh" ? "这张照片" : "この写真")}</b>
+              <small>{contextPhoto.date || ""}</small>
+            </div>
           </div>
+        )}
+
+        <div className="lightbox-social__content">
+          <section className="lightbox-social__stream" aria-live="polite">
+            {loadingComments && (
+              <div className="lightbox-social__state-card">
+                <p className="lightbox-social__state">{language === "zh" ? "读取评论中…" : "コメントを読み込み中…"}</p>
+              </div>
+            )}
+            {!loadingComments && comments.length === 0 && (
+              <div className="lightbox-social__state-card is-empty">
+                <p className="lightbox-social__state">{language === "zh" ? "还没有公开评论。写下第一条留言吧。" : "公開コメントはまだありません。最初のメッセージを書いてみてください。"}</p>
+              </div>
+            )}
+            <div className="lightbox-social__comments">
+              {comments.map((comment) => (
+                <article className="lightbox-social__comment" key={comment.id}>
+                  <div className="lightbox-social__comment-body">
+                    <header>
+                      <b>{comment.nickname}</b>
+                      <div className="lightbox-social__comment-meta">
+                        <time>{formatSocialDate(comment.createdAt, language)}</time>
+                        {comment.owned && (
+                          <button type="button" className="lightbox-social__delete" onClick={() => deleteOwnComment(comment)} disabled={deletingCommentId === comment.id}>
+                            {deletingCommentId === comment.id
+                              ? (language === "zh" ? "删除中…" : "削除中…")
+                              : (language === "zh" ? "删除" : "削除")}
+                          </button>
+                        )}
+                      </div>
+                    </header>
+                    <p>{comment.content}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
         </div>
 
         <form className="lightbox-social__form" onSubmit={submitComment}>
-          <label><span>{language === "zh" ? "昵称" : "名前"}</span><input value={nickname} onChange={(event) => setNickname(event.target.value)} maxLength={24} autoComplete="nickname" placeholder={language === "zh" ? "怎样称呼你" : "お名前"} /></label>
-          <label><span>{language === "zh" ? "评论" : "コメント"}</span><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} minLength={2} maxLength={500} rows={4} placeholder={language === "zh" ? "写下关于这张照片的感受" : "この写真について感じたこと"} /></label>
-          <div className="lightbox-social__counter">{commentText.length} / 500</div>
+          <div className="lightbox-social__form-header">
+            <div>
+              <span>{language === "zh" ? "LEAVE A NOTE" : "LEAVE A NOTE"}</span>
+              <b>{language === "zh" ? "留下这一帧的感受" : "この一枚にひとこと"}</b>
+            </div>
+          </div>
+          <div className="lightbox-social__field-grid">
+            <label className="lightbox-social__field lightbox-social__field--name"><span>{language === "zh" ? "昵称（选填）" : "名前（任意）"}</span><input value={nickname} onChange={(event) => setNickname(event.target.value)} maxLength={24} autoComplete="nickname" placeholder={language === "zh" ? "留空将显示为匿名" : "空欄の場合は匿名"} /></label>
+            <label className="lightbox-social__field lightbox-social__field--comment"><span>{language === "zh" ? "评论" : "コメント"}</span><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} minLength={2} maxLength={500} rows={4} placeholder={language === "zh" ? "写下关于这张照片的感受" : "この写真について感じたこと"} /></label>
+          </div>
+          <div className="lightbox-social__form-meta">
+            <div className="lightbox-social__hint">{language === "zh" ? "支持多行留言，公开后会显示在这里。" : "複数行のコメントに対応しています。公開されるとここに表示されます。"}</div>
+            <div className="lightbox-social__counter">{commentText.length} / 500</div>
+          </div>
           <TurnstileWidget siteKey={TURNSTILE_SITE_KEY} language={language} onToken={setTurnstileToken} resetKey={turnstileResetKey} />
           {error && <p className="lightbox-social__message is-error">{error}</p>}
           {notice && <p className="lightbox-social__message is-success">{notice}</p>}
@@ -1651,11 +1860,25 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
   }, [lightboxState, onClose]);
 
   useEffect(() => {
+    document.documentElement.classList.add("lightbox-open");
+    document.body.classList.add("lightbox-open");
+    return () => {
+      document.documentElement.classList.remove("lightbox-open");
+      document.body.classList.remove("lightbox-open");
+    };
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (event) => {
       if (socialPanelOpen) {
         if (event.key === "Escape") setSocialPanelOpen(false);
         return;
       }
+
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) {
+        event.preventDefault();
+      }
+
       if (event.key === "Escape") {
         if (zoom > 1) resetZoom();
         else requestClose();
@@ -1664,14 +1887,8 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
       if (event.key === "ArrowRight" && zoom === 1) onMove(1);
       if ((event.key === "0" || event.key === "Home") && zoom > 1) resetZoom();
     };
-    document.documentElement.classList.add("lightbox-open");
-    document.body.classList.add("lightbox-open");
     window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.documentElement.classList.remove("lightbox-open");
-      document.body.classList.remove("lightbox-open");
-      window.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onMove, requestClose, resetZoom, socialPanelOpen, zoom]);
 
   if (!work) return null;
@@ -1726,6 +1943,10 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
   };
 
   const handleTouchMove = (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const scrollableRegion = target?.closest(".lightbox-social__content, .lightbox__caption");
+    if (event.touches.length < 2 && !scrollableRegion) event.preventDefault();
+
     const pinch = pinchState.current;
     if (event.touches.length < 2 || !pinch) return;
     event.preventDefault();
@@ -1781,6 +2002,19 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
     if (nextZoom === 1) setPan({ x: 0, y: 0 });
   };
 
+  const handleLightboxWheelCapture = (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const scrollableRegion = target?.closest(".lightbox-social__content, .lightbox__caption");
+
+    if (scrollableRegion) {
+      const canScrollUp = scrollableRegion.scrollTop > 0;
+      const canScrollDown = scrollableRegion.scrollTop + scrollableRegion.clientHeight < scrollableRegion.scrollHeight - 1;
+      if ((event.deltaY < 0 && canScrollUp) || (event.deltaY > 0 && canScrollDown)) return;
+    }
+
+    event.preventDefault();
+  };
+
   const handlePointerDown = (event) => {
     pointerMovedRef.current = false;
     if (zoom <= 1 || event.button !== 0) return;
@@ -1811,32 +2045,7 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
     setIsDragging(false);
   };
 
-  const handleImageClick = (event) => {
-    if (pointerMovedRef.current) {
-      pointerMovedRef.current = false;
-      return;
-    }
 
-    if (zoom > 1) {
-      resetZoom();
-      return;
-    }
-
-    const rect = viewportRef.current?.getBoundingClientRect();
-    if (!rect) {
-      setZoom(2);
-      return;
-    }
-
-    const nextZoom = 2;
-    const localX = event.clientX - (rect.left + rect.width / 2);
-    const localY = event.clientY - (rect.top + rect.height / 2);
-    setZoom(nextZoom);
-    setPan({
-      x: -localX * (nextZoom - 1),
-      y: -localY * (nextZoom - 1),
-    });
-  };
 
   return (
     <div
@@ -1844,6 +2053,7 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
       role="dialog"
       aria-modal="true"
       aria-label={`${displayTitle} — ${displayEnglish}`}
+      onWheelCapture={handleLightboxWheelCapture}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
@@ -1863,7 +2073,6 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
           ref={viewportRef}
           className={`lightbox__image-viewport${isDragging ? " is-dragging" : ""}`}
           onWheel={handleWheel}
-          onClick={handleImageClick}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={stopDragging}
@@ -1928,6 +2137,9 @@ export function App() {
   const [content, setContent] = useState(portfolioContent);
   const contentRef = useRef(content);
   const [activeIndex, setActiveIndex] = useState(null);
+  const [externalSocialPhotoId, setExternalSocialPhotoId] = useState(null);
+  const [externalSocialOpen, setExternalSocialOpen] = useState(false);
+  const externalSocialCloseTimerRef = useRef(null);
   const activeIndexRef = useRef(null);
   const lightboxHistoryRef = useRef(null);
   const [previewCollectionId, setPreviewCollectionId] = useState(null);
@@ -2209,6 +2421,19 @@ export function App() {
   }, [route]);
 
   useEffect(() => {
+    setExternalSocialOpen(false);
+    setExternalSocialPhotoId(null);
+    if (externalSocialCloseTimerRef.current) {
+      window.clearTimeout(externalSocialCloseTimerRef.current);
+      externalSocialCloseTimerRef.current = null;
+    }
+  }, [route.page, route.id]);
+
+  useEffect(() => () => {
+    if (externalSocialCloseTimerRef.current) window.clearTimeout(externalSocialCloseTimerRef.current);
+  }, []);
+
+  useEffect(() => {
     const previousRestoration = window.history.scrollRestoration;
     window.history.scrollRestoration = "manual";
     return () => {
@@ -2322,7 +2547,31 @@ export function App() {
     return () => window.removeEventListener("popstate", handleLightboxPopState);
   }, []);
 
+  const openExternalSocial = useCallback((photoId) => {
+    if (!photoId) return;
+    if (externalSocialCloseTimerRef.current) {
+      window.clearTimeout(externalSocialCloseTimerRef.current);
+      externalSocialCloseTimerRef.current = null;
+    }
+    setExternalSocialOpen(false);
+    setExternalSocialPhotoId(photoId);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => setExternalSocialOpen(true));
+    });
+  }, []);
+
+  const closeExternalSocial = useCallback(() => {
+    setExternalSocialOpen(false);
+    if (externalSocialCloseTimerRef.current) window.clearTimeout(externalSocialCloseTimerRef.current);
+    externalSocialCloseTimerRef.current = window.setTimeout(() => {
+      setExternalSocialPhotoId(null);
+      externalSocialCloseTimerRef.current = null;
+    }, 300);
+  }, []);
+
   const openWork = useCallback((photoId) => {
+    setExternalSocialOpen(false);
+    setExternalSocialPhotoId(null);
     const index = workIndexMap.get(photoId);
     if (index === undefined) return;
 
@@ -2411,6 +2660,7 @@ export function App() {
             collectionCount={visibleCollections.length}
             photoMap={photoMap}
             onOpen={openWork}
+            onSocialOpen={openExternalSocial}
             language={language}
             publicNumberMap={publicNumberMap}
           />
@@ -2427,6 +2677,23 @@ export function App() {
         </footer>
       </div>
 
+      {externalSocialPhotoId && activeIndex === null && (
+        <PhotoSocialControls
+          key={`page-social-${externalSocialPhotoId}`}
+          photoId={externalSocialPhotoId}
+          language={language}
+          open={externalSocialOpen}
+          onOpenChange={(nextOpen) => {
+            if (nextOpen) setExternalSocialOpen(true);
+            else closeExternalSocial();
+          }}
+          showActions={false}
+          panelId="page-social-panel"
+          presentation="modal"
+          contextPhoto={photoMap.get(externalSocialPhotoId)}
+          contextTitle={publicPhotoTitle(photoMap.get(externalSocialPhotoId), language, publicNumberMap.get(externalSocialPhotoId))}
+        />
+      )}
       {activeIndex !== null && <Lightbox index={activeIndex} works={lightboxWorks} archiveName={content.site.archiveName} onClose={closeLightbox} onMove={moveLightbox} language={language} publicNumberMap={lightboxNumberMap} />}
     </div>
   );
