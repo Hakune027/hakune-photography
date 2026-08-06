@@ -175,9 +175,10 @@ async function queueInteractionEmail(env, interaction) {
         content,
         comment_status,
         like_count,
-        created_at
+        created_at,
+        source_id
       )
-      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
     `).bind(
       interaction.type,
       interaction.photoId,
@@ -186,6 +187,7 @@ async function queueInteractionEmail(env, interaction) {
       interaction.status || null,
       interaction.likeCount == null ? null : Number(interaction.likeCount),
       interaction.createdAt,
+      interaction.sourceId || null,
     ).run();
   } catch (error) {
     // 邮件通知不能影响点赞或评论本身；未迁移数据库时也只记录错误。
@@ -413,6 +415,27 @@ async function claimNextNotificationBatch(env, config, now) {
   return batchKey;
 }
 
+async function removeCancelledNotificationEvents(env, events) {
+  const active = [];
+  for (const event of events) {
+    if (!event.source_id) {
+      active.push(event);
+      continue;
+    }
+    const exists = event.type === "like"
+      ? await env.DB.prepare("SELECT 1 AS present FROM likes WHERE photo_id = ?1 AND visitor_hash = ?2")
+          .bind(event.photo_id, event.source_id).first()
+      : await env.DB.prepare("SELECT 1 AS present FROM comments WHERE id = ?1 AND photo_id = ?2")
+          .bind(event.source_id, event.photo_id).first();
+    if (exists) {
+      active.push(event);
+    } else {
+      await env.DB.prepare("DELETE FROM email_notification_events WHERE id = ?1").bind(event.id).run();
+    }
+  }
+  return active;
+}
+
 async function flushInteractionEmailBatch(env) {
   const config = notificationConfig(env);
   if (!config) return;
@@ -445,13 +468,17 @@ async function flushInteractionEmailBatch(env) {
       content,
       comment_status,
       like_count,
-      created_at
+      created_at,
+      source_id
     FROM email_notification_events
     WHERE batch_key = ?1
     ORDER BY id ASC
   `).bind(batchKey).all();
-  const events = result.results || [];
-  if (!events.length) return;
+  const events = await removeCancelledNotificationEvents(env, result.results || []);
+  if (!events.length) {
+    await env.DB.prepare("DELETE FROM email_notification_events WHERE batch_key = ?1").bind(batchKey).run();
+    return;
+  }
 
   try {
     await sendInteractionDigestEmail(env, events, batchKey);
@@ -595,6 +622,8 @@ async function setLike(request, env, context, photoId, liked) {
   } else {
     await env.DB.prepare("DELETE FROM likes WHERE photo_id = ?1 AND visitor_hash = ?2")
       .bind(photoId, visitorHash).run();
+    await env.DB.prepare("DELETE FROM email_notification_events WHERE type = 'like' AND photo_id = ?1 AND source_id = ?2")
+      .bind(photoId, visitorHash).run();
   }
   const countRow = await env.DB.prepare("SELECT COUNT(*) AS count FROM likes WHERE photo_id = ?1").bind(photoId).first();
   const likeCount = Number(countRow?.count || 0);
@@ -604,6 +633,7 @@ async function setLike(request, env, context, photoId, liked) {
       photoId,
       likeCount,
       createdAt: now,
+      sourceId: visitorHash,
     });
   }
   return json({ photoId, liked, likeCount });
@@ -642,6 +672,8 @@ async function deleteOwnComment(request, env, photoId, commentId) {
     WHERE id = ?1 AND photo_id = ?2 AND visitor_hash = ?3
   `).bind(commentId, photoId, visitorHash).run();
   if (!result.meta?.changes) throw new HttpError(404, "评论不存在或不属于当前访客");
+  await env.DB.prepare("DELETE FROM email_notification_events WHERE type = 'comment' AND source_id = ?1")
+    .bind(commentId).run();
   const countRow = await env.DB.prepare("SELECT COUNT(*) AS count FROM comments WHERE photo_id = ?1 AND status = 'approved'")
     .bind(photoId).first();
   return json({
@@ -678,6 +710,7 @@ async function createComment(request, env, context, photoId) {
     content,
     status,
     createdAt: now,
+    sourceId: id,
   });
   return json({ id, photoId, status, createdAt: new Date(now * 1000).toISOString() }, 201);
 }
@@ -794,6 +827,8 @@ async function deleteComment(request, env, commentId) {
   await requireAdmin(request, env);
   const result = await env.DB.prepare("DELETE FROM comments WHERE id = ?1").bind(commentId).run();
   if (!result.meta?.changes) throw new HttpError(404, "评论不存在");
+  await env.DB.prepare("DELETE FROM email_notification_events WHERE type = 'comment' AND source_id = ?1")
+    .bind(commentId).run();
   return json({ ok: true, id: commentId });
 }
 

@@ -46,6 +46,7 @@ class D1DatabaseMock {
     this.database = new DatabaseSync(":memory:");
     this.database.exec(readFileSync(new URL("../social-worker/migrations/0001_init.sql", import.meta.url), "utf8"));
     this.database.exec(readFileSync(new URL("../social-worker/migrations/0002_email_notification_queue.sql", import.meta.url), "utf8"));
+    this.database.exec(readFileSync(new URL("../social-worker/migrations/0003_notification_cancellation.sql", import.meta.url), "utf8"));
   }
 
   prepare(sql) {
@@ -326,4 +327,31 @@ test("short bursts of likes and comments are merged into one digest email", asyn
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("cancelled likes and deleted comments are removed from the pending email queue", async () => {
+  const env = createEnvironment();
+  env.RESEND_API_KEY = "re_test";
+  env.EMAIL_NOTIFY_FROM = "Test <test@example.com>";
+  env.EMAIL_NOTIFY_TO = "owner@example.com";
+  env.COMMENT_AUTO_APPROVE = "true";
+
+  await worker.fetch(request("/photos/09/like", { method: "POST" }), env);
+  let queued = env.DB.database.prepare("SELECT COUNT(*) AS count FROM email_notification_events WHERE type = 'like'").get();
+  assert.equal(queued.count, 1);
+  await worker.fetch(request("/photos/09/like", { method: "DELETE" }), env);
+  queued = env.DB.database.prepare("SELECT COUNT(*) AS count FROM email_notification_events WHERE type = 'like'").get();
+  assert.equal(queued.count, 0);
+
+  const created = await payload(await worker.fetch(request("/photos/09/comments", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nickname: "访客", content: "稍后删除这条评论" }),
+  }), env));
+  queued = env.DB.database.prepare("SELECT COUNT(*) AS count FROM email_notification_events WHERE type = 'comment'").get();
+  assert.equal(queued.count, 1);
+  await worker.fetch(request(`/photos/09/comments/${created.body.id}`, { method: "DELETE" }), env);
+  queued = env.DB.database.prepare("SELECT COUNT(*) AS count FROM email_notification_events WHERE type = 'comment'").get();
+  assert.equal(queued.count, 0);
 });
