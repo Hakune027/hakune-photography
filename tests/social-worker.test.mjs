@@ -1,0 +1,149 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { DatabaseSync } from "node:sqlite";
+import worker from "../social-worker/src/index.js";
+
+class D1Statement {
+  constructor(database, sql, bindings = []) {
+    this.database = database;
+    this.sql = sql;
+    this.bindings = bindings;
+  }
+
+  bind(...bindings) {
+    return new D1Statement(this.database, this.sql, bindings);
+  }
+
+  compiled() {
+    const parameters = [];
+    const sql = this.sql.replace(/\?(\d+)/g, (_, rawIndex) => {
+      parameters.push(this.bindings[Number(rawIndex) - 1]);
+      return "?";
+    });
+    return { sql, parameters };
+  }
+
+  first() {
+    const { sql, parameters } = this.compiled();
+    return this.database.prepare(sql).get(...parameters) || null;
+  }
+
+  all() {
+    const { sql, parameters } = this.compiled();
+    return { results: this.database.prepare(sql).all(...parameters) };
+  }
+
+  run() {
+    const { sql, parameters } = this.compiled();
+    const result = this.database.prepare(sql).run(...parameters);
+    return { success: true, meta: { changes: Number(result.changes || 0) } };
+  }
+}
+
+class D1DatabaseMock {
+  constructor() {
+    this.database = new DatabaseSync(":memory:");
+    this.database.exec(readFileSync(new URL("../social-worker/migrations/0001_init.sql", import.meta.url), "utf8"));
+  }
+
+  prepare(sql) {
+    return new D1Statement(this.database, sql);
+  }
+}
+
+function createEnvironment() {
+  return {
+    DB: new D1DatabaseMock(),
+    VISITOR_SALT: "test-visitor-salt-that-is-long-enough",
+    ADMIN_TOKEN: "test-admin-token-that-is-long-enough",
+    ALLOWED_ORIGINS: "https://hknterminal.top",
+    COMMENT_AUTO_APPROVE: "false",
+  };
+}
+
+function request(path, init = {}) {
+  return new Request(`https://api.hknterminal.top${path}`, {
+    ...init,
+    headers: {
+      Origin: "https://hknterminal.top",
+      "X-Hakune-Visitor": "12345678-1234-1234-1234-123456789012",
+      ...(init.headers || {}),
+    },
+  });
+}
+
+async function payload(response) {
+  return { status: response.status, body: await response.json() };
+}
+
+test("likes toggle once per visitor and summary returns the visitor state", async () => {
+  const env = createEnvironment();
+
+  let result = await payload(await worker.fetch(request("/photos/01/social"), env));
+  assert.deepEqual(result, { status: 200, body: { photoId: "01", likeCount: 0, commentCount: 0, liked: false } });
+
+  result = await payload(await worker.fetch(request("/photos/01/like", { method: "POST" }), env));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.likeCount, 1);
+  assert.equal(result.body.liked, true);
+
+  result = await payload(await worker.fetch(request("/photos/01/like", { method: "POST" }), env));
+  assert.equal(result.body.likeCount, 1);
+
+  result = await payload(await worker.fetch(request("/photos/01/like", { method: "DELETE" }), env));
+  assert.equal(result.body.likeCount, 0);
+  assert.equal(result.body.liked, false);
+});
+
+test("comments remain pending until approved by the Studio admin API", async () => {
+  const env = createEnvironment();
+
+  let result = await payload(await worker.fetch(request("/photos/01/comments", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nickname: "访客", content: "很喜欢这张照片。" }),
+  }), env));
+  assert.equal(result.status, 201);
+  assert.equal(result.body.status, "pending");
+  const commentId = result.body.id;
+
+  result = await payload(await worker.fetch(request("/photos/01/comments"), env));
+  assert.equal(result.body.commentCount, 0);
+  assert.deepEqual(result.body.comments, []);
+
+  result = await payload(await worker.fetch(request("/admin/comments?status=pending", {
+    headers: { Authorization: "Bearer test-admin-token-that-is-long-enough" },
+  }), env));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.comments.length, 1);
+  assert.equal(result.body.comments[0].id, commentId);
+
+  result = await payload(await worker.fetch(request(`/admin/comments/${commentId}`, {
+    method: "PATCH",
+    headers: {
+      Authorization: "Bearer test-admin-token-that-is-long-enough",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ status: "approved" }),
+  }), env));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.status, "approved");
+
+  result = await payload(await worker.fetch(request("/photos/01/comments"), env));
+  assert.equal(result.body.commentCount, 1);
+  assert.equal(result.body.comments[0].nickname, "访客");
+});
+
+test("CORS and admin authorization reject untrusted requests", async () => {
+  const env = createEnvironment();
+  let response = await worker.fetch(new Request("https://api.hknterminal.top/health", {
+    headers: { Origin: "https://example.com" },
+  }), env);
+  assert.equal(response.status, 403);
+
+  response = await worker.fetch(request("/admin/comments?status=all", {
+    headers: { Authorization: "Bearer wrong" },
+  }), env);
+  assert.equal(response.status, 401);
+});

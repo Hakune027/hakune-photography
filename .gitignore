@@ -34,3 +34,7 @@ desktop.ini
 *.tmp
 *.temp
 *.bak
+# Cloudflare Worker 本地状态与密钥
+.wrangler/
+social-worker/.dev.vars
+

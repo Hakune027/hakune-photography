@@ -9,6 +9,7 @@ import {
   ArrowsOut,
   CaretDown,
   Check,
+  ChatCenteredDots,
   Desktop,
   DeviceMobile,
   Eye,
@@ -29,10 +30,12 @@ import "./studio.css";
 import { chapterPhotoIds, createPublicPhotoNumberMap, normalizeContent } from "./content-model";
 import { getStudioExhibitType } from "./exhibit-layout";
 import { defaultSiteIcon, setDocumentFavicon } from "./site-assets";
+import { SocialAdminPanel } from "./SocialAdminPanel";
 
 const primaryViews = [
   { id: "site", labelZh: "网站设置", labelJa: "サイト設定", icon: SlidersHorizontal },
   { id: "photos", labelZh: "照片资料库", labelJa: "写真ライブラリ", icon: ImageSquare },
+  { id: "social", labelZh: "互动管理", labelJa: "リアクション管理", icon: ChatCenteredDots },
 ];
 
 const languageLabels = {
@@ -2031,8 +2034,8 @@ export function Studio() {
   }
 
   const viewLabels = uiLanguage === "ja"
-    ? { site: "サイト設定", collection: "作品集設定", chapter: "章の編集", photos: "写真ライブラリ" }
-    : { site: "网站设置", collection: "分类设置", chapter: "章节编排", photos: "照片资料库" };
+    ? { site: "サイト設定", collection: "作品集設定", chapter: "章の編集", photos: "写真ライブラリ", social: "リアクション管理" }
+    : { site: "网站设置", collection: "分类设置", chapter: "章节编排", photos: "照片资料库", social: "互动管理" };
   const studioViewKey = view === "collection"
     ? `${view}-${activeCollection.id}`
     : view === "chapter"
@@ -2102,6 +2105,7 @@ export function Studio() {
               {view === "collection" && <CollectionPanel draft={draft} selectedId={activeCollection.id} mutate={mutate} setView={setView} setSelectedExhibitId={setSelectedExhibitId} />}
               {view === "chapter" && <ChapterPanel draft={draft} selectedCollectionId={activeCollection.id} selectedExhibitId={activeExhibit?.id || ""} setSelectedExhibitId={setSelectedExhibitId} setSelectedPhotoId={setSelectedPhotoId} setView={setView} mutate={mutate} />}
               {view === "photos" && <PhotosPanel draft={draft} selectedPhotoId={selectedPhotoId} setSelectedPhotoId={setSelectedPhotoId} mutate={mutate} />}
+              {view === "social" && <SocialAdminPanel draft={draft} language={uiLanguage} ui={ui} />}
             </div>
           </section>
 

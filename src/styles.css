@@ -10944,3 +10944,312 @@ html {
 
   .hero--poster .hero__facts { order: 4; }
 }
+
+/* Social interactions: isolated from the existing lightbox layout until opened. */
+.lightbox__top-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.lightbox__social-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lightbox__social-button {
+  min-width: 42px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  opacity: 0.62;
+  transition: opacity 180ms ease, color 180ms ease;
+}
+
+.lightbox__social-button span {
+  min-width: 1.4em;
+  font-family: var(--sans);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-align: left;
+}
+
+.lightbox__social-button:hover,
+.lightbox__social-button:focus-visible,
+.lightbox__social-button.is-active {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.lightbox__social-button:disabled {
+  cursor: wait;
+  opacity: 0.36;
+}
+
+.lightbox-social__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10030;
+  border: 0;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+  backdrop-filter: blur(2px);
+  cursor: default;
+  animation: lightbox-social-backdrop-in 180ms ease both;
+}
+
+.lightbox-social {
+  position: fixed;
+  z-index: 10040;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(420px, 92vw);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 96%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  box-shadow: -24px 0 60px color-mix(in srgb, #000 16%, transparent);
+  backdrop-filter: blur(18px);
+  transform: translateX(102%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 280ms;
+}
+
+.lightbox-social.is-open {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+.lightbox-social__header {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 18px 14px 22px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+}
+
+.lightbox-social__header > div {
+  display: grid;
+  gap: 6px;
+}
+
+.lightbox-social__header span {
+  font-family: var(--sans);
+  font-size: 7px;
+  letter-spacing: 0.2em;
+  opacity: 0.45;
+}
+
+.lightbox-social__header b {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.lightbox-social__content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 22px 24px;
+}
+
+.lightbox-social__state {
+  margin: 40px 0;
+  font-family: var(--serif);
+  font-size: 12px;
+  line-height: 1.8;
+  letter-spacing: 0.08em;
+  opacity: 0.48;
+}
+
+.lightbox-social__comments {
+  display: grid;
+}
+
+.lightbox-social__comment {
+  padding: 20px 0 22px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.lightbox-social__comment header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.lightbox-social__comment header b {
+  font-family: var(--serif);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.lightbox-social__comment time {
+  font-family: var(--sans);
+  font-size: 7px;
+  letter-spacing: 0.12em;
+  opacity: 0.42;
+}
+
+.lightbox-social__comment p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--serif);
+  font-size: 12px;
+  line-height: 1.9;
+  letter-spacing: 0.06em;
+}
+
+.lightbox-social__form {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 18px 22px 22px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  background: color-mix(in srgb, var(--paper) 96%, transparent);
+}
+
+.lightbox-social__form label {
+  display: grid;
+  gap: 7px;
+}
+
+.lightbox-social__form label > span {
+  font-family: var(--sans);
+  font-size: 7px;
+  letter-spacing: 0.16em;
+  opacity: 0.48;
+}
+
+.lightbox-social__form input,
+.lightbox-social__form textarea {
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--ink) 17%, transparent);
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-family: var(--serif);
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: 0.05em;
+  transition: border-color 180ms ease;
+}
+
+.lightbox-social__form input {
+  height: 40px;
+  padding: 0 12px;
+}
+
+.lightbox-social__form textarea {
+  min-height: 88px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.lightbox-social__form input:focus,
+.lightbox-social__form textarea:focus {
+  border-color: color-mix(in srgb, var(--accent) 62%, transparent);
+}
+
+.lightbox-social__counter {
+  position: absolute;
+  right: 28px;
+  bottom: 78px;
+  font-family: var(--sans);
+  font-size: 7px;
+  letter-spacing: 0.08em;
+  opacity: 0.36;
+}
+
+.hakune-turnstile {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.lightbox-social__message {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 10px;
+  line-height: 1.6;
+  letter-spacing: 0.05em;
+}
+
+.lightbox-social__message.is-error { color: var(--accent); }
+.lightbox-social__message.is-success { opacity: 0.68; }
+
+.lightbox-social__submit {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
+  background: transparent;
+  color: inherit;
+  font-family: var(--serif);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: border-color 180ms ease, color 180ms ease, background 180ms ease;
+}
+
+.lightbox-social__submit:hover,
+.lightbox-social__submit:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.lightbox-social__submit:disabled {
+  cursor: wait;
+  opacity: 0.48;
+}
+
+@keyframes lightbox-social-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 640px) {
+  .lightbox__top-actions { gap: 4px; }
+  .lightbox__social-button { min-width: 34px; padding: 0 3px; }
+  .lightbox__social-button span { font-size: 7px; }
+  .lightbox-social {
+    top: auto;
+    width: 100%;
+    height: min(78dvh, 680px);
+    border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+    border-left: 0;
+    box-shadow: 0 -24px 60px color-mix(in srgb, #000 16%, transparent);
+    transform: translateY(102%);
+  }
+  .lightbox-social.is-open { transform: translateY(0); }
+  .lightbox-social__header { min-height: 62px; padding: 12px 14px 10px 18px; }
+  .lightbox-social__content { padding-inline: 18px; }
+  .lightbox-social__form { padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); }
+  .lightbox-social__counter { right: 24px; bottom: calc(70px + env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox-social,
+  .lightbox-social__backdrop { transition: none; animation: none; }
+}

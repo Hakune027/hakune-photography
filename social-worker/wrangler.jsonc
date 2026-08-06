@@ -1,0 +1,20 @@
+{
+  "name": "hakune-social",
+  "main": "src/index.js",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "vars": {
+    "ALLOWED_ORIGINS": "https://hknterminal.top,https://www.hknterminal.top",
+    "TURNSTILE_HOSTNAMES": "hknterminal.top,www.hknterminal.top",
+    "COMMENT_AUTO_APPROVE": "false"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hakune-social",
+      "database_id": "c9fb4a28-f1a8-415e-99e7-12406d88e9e0",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

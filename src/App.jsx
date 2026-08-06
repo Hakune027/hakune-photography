@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ArrowDownRight, ArrowLeft, ArrowRight, Circle, Moon, Square, StarFour, SunDim, X } from "@phosphor-icons/react";
+import { ArrowDownRight, ArrowLeft, ArrowRight, ChatCircle, Circle, Heart, Moon, PaperPlaneRight, Square, StarFour, SunDim, X } from "@phosphor-icons/react";
 import portfolioContent from "../content/site.json";
 import { resolveExhibitLayout, resolveRelatedGroupLayout } from "./exhibit-layout";
 import { createPublicPhotoNumberMap, publicPhotoIds } from "./content-model";
 import { createRevealController, notifyContentMotionReleased } from "./motion-controller";
 import { setDocumentFavicon } from "./site-assets";
+import { getPhotoComments, getPhotoSocial, setPhotoLiked, submitPhotoComment, TURNSTILE_SITE_KEY } from "./social-api";
+import { TurnstileWidget } from "./TurnstileWidget";
 
 const spaceMarkIcons = {
   circle: Circle,
@@ -1412,6 +1414,197 @@ function AboutPage({ content, language }) {
   );
 }
 
+
+function formatSocialDate(value, language) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "ja-JP", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+function PhotoSocialControls({ photoId, language, open, onOpenChange }) {
+  const [summary, setSummary] = useState({ likeCount: 0, commentCount: 0, liked: false });
+  const [comments, setComments] = useState([]);
+  const [loadingSummary, setLoadingSummary] = useState(true);
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [likeBusy, setLikeBusy] = useState(false);
+  const [nickname, setNickname] = useState(() => {
+    try { return window.localStorage.getItem("hakune-comment-nickname-v1") || ""; } catch { return ""; }
+  });
+  const [commentText, setCommentText] = useState("");
+  const [commentBusy, setCommentBusy] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoadingSummary(true);
+    setError("");
+    setNotice("");
+    getPhotoSocial(photoId, { signal: controller.signal })
+      .then((result) => setSummary({
+        likeCount: Number(result.likeCount) || 0,
+        commentCount: Number(result.commentCount) || 0,
+        liked: Boolean(result.liked),
+      }))
+      .catch((requestError) => {
+        if (requestError.name !== "AbortError") setError(language === "zh" ? "互动服务暂时无法连接" : "リアクションサービスに接続できません");
+      })
+      .finally(() => setLoadingSummary(false));
+    return () => controller.abort();
+  }, [photoId, language]);
+
+  useEffect(() => {
+    setComments([]);
+    setCommentText("");
+    setTurnstileToken("");
+    setTurnstileResetKey((value) => value + 1);
+    setNotice("");
+    setError("");
+  }, [photoId]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const controller = new AbortController();
+    setLoadingComments(true);
+    getPhotoComments(photoId, { signal: controller.signal })
+      .then((result) => setComments(result.comments || []))
+      .catch((requestError) => {
+        if (requestError.name !== "AbortError") setError(requestError.message);
+      })
+      .finally(() => setLoadingComments(false));
+    return () => controller.abort();
+  }, [open, photoId]);
+
+  const toggleLike = async () => {
+    if (likeBusy) return;
+    const nextLiked = !summary.liked;
+    setLikeBusy(true);
+    setError("");
+    setSummary((current) => ({
+      ...current,
+      liked: nextLiked,
+      likeCount: Math.max(0, current.likeCount + (nextLiked ? 1 : -1)),
+    }));
+    try {
+      const result = await setPhotoLiked(photoId, nextLiked);
+      setSummary((current) => ({
+        ...current,
+        liked: Boolean(result.liked),
+        likeCount: Number(result.likeCount) || 0,
+      }));
+    } catch (requestError) {
+      setSummary((current) => ({
+        ...current,
+        liked: !nextLiked,
+        likeCount: Math.max(0, current.likeCount + (nextLiked ? -1 : 1)),
+      }));
+      setError(requestError.message);
+    } finally {
+      setLikeBusy(false);
+    }
+  };
+
+  const submitComment = async (event) => {
+    event.preventDefault();
+    if (commentBusy) return;
+    const cleanNickname = nickname.trim();
+    const cleanContent = commentText.trim();
+    if (!cleanNickname || cleanNickname.length > 24) {
+      setError(language === "zh" ? "昵称需要填写，最多 24 个字符。" : "名前を入力してください（24文字以内）。");
+      return;
+    }
+    if (cleanContent.length < 2 || cleanContent.length > 500) {
+      setError(language === "zh" ? "评论需要 2～500 个字符。" : "コメントは2～500文字で入力してください。");
+      return;
+    }
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setError(language === "zh" ? "请先完成人机验证。" : "先に認証を完了してください。");
+      return;
+    }
+
+    setCommentBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await submitPhotoComment(photoId, {
+        nickname: cleanNickname,
+        content: cleanContent,
+        turnstileToken,
+      });
+      try { window.localStorage.setItem("hakune-comment-nickname-v1", cleanNickname); } catch {}
+      setCommentText("");
+      setTurnstileToken("");
+      setTurnstileResetKey((value) => value + 1);
+      if (result.status === "approved") {
+        const commentsResult = await getPhotoComments(photoId);
+        setComments(commentsResult.comments || []);
+        setSummary((current) => ({ ...current, commentCount: Number(commentsResult.commentCount) || current.commentCount + 1 }));
+        setNotice(language === "zh" ? "评论已发布。" : "コメントを公開しました。");
+      } else {
+        setNotice(language === "zh" ? "评论已提交，审核后会公开。" : "コメントを送信しました。審査後に公開されます。");
+      }
+    } catch (requestError) {
+      setError(requestError.message);
+      setTurnstileToken("");
+      setTurnstileResetKey((value) => value + 1);
+    } finally {
+      setCommentBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="lightbox__social-actions">
+        <button type="button" className={`lightbox__social-button${summary.liked ? " is-active" : ""}`} onClick={toggleLike} disabled={likeBusy || loadingSummary} aria-pressed={summary.liked} aria-label={language === "zh" ? (summary.liked ? "取消点赞" : "点赞") : (summary.liked ? "いいねを取り消す" : "いいね")}>
+          <Heart size={18} weight={summary.liked ? "fill" : "thin"} />
+          <span>{summary.likeCount}</span>
+        </button>
+        <button type="button" className={`lightbox__social-button${open ? " is-active" : ""}`} onClick={() => onOpenChange(!open)} aria-expanded={open} aria-controls="lightbox-social-panel" aria-label={language === "zh" ? "查看评论" : "コメントを見る"}>
+          <ChatCircle size={18} weight="thin" />
+          <span>{summary.commentCount}</span>
+        </button>
+      </div>
+
+      {open && <button type="button" className="lightbox-social__backdrop" onClick={() => onOpenChange(false)} aria-label={language === "zh" ? "关闭评论" : "コメントを閉じる"} />}
+      <aside id="lightbox-social-panel" className={`lightbox-social${open ? " is-open" : ""}`} aria-hidden={!open} inert={open ? undefined : ""} onTouchStart={(event) => event.stopPropagation()} onTouchMove={(event) => event.stopPropagation()} onTouchEnd={(event) => event.stopPropagation()}>
+        <header className="lightbox-social__header">
+          <div><span>COMMENTS</span><b>{language === "zh" ? "照片留言" : "写真コメント"}</b></div>
+          <button type="button" className="icon-button" onClick={() => onOpenChange(false)} aria-label={language === "zh" ? "关闭评论" : "コメントを閉じる"}><X size={20} weight="thin" /></button>
+        </header>
+
+        <div className="lightbox-social__content">
+          {loadingComments && <p className="lightbox-social__state">{language === "zh" ? "读取评论中…" : "コメントを読み込み中…"}</p>}
+          {!loadingComments && comments.length === 0 && <p className="lightbox-social__state">{language === "zh" ? "还没有公开评论。" : "公開コメントはまだありません。"}</p>}
+          <div className="lightbox-social__comments">
+            {comments.map((comment) => (
+              <article className="lightbox-social__comment" key={comment.id}>
+                <header><b>{comment.nickname}</b><time>{formatSocialDate(comment.createdAt, language)}</time></header>
+                <p>{comment.content}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        <form className="lightbox-social__form" onSubmit={submitComment}>
+          <label><span>{language === "zh" ? "昵称" : "名前"}</span><input value={nickname} onChange={(event) => setNickname(event.target.value)} maxLength={24} autoComplete="nickname" placeholder={language === "zh" ? "怎样称呼你" : "お名前"} /></label>
+          <label><span>{language === "zh" ? "评论" : "コメント"}</span><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} minLength={2} maxLength={500} rows={4} placeholder={language === "zh" ? "写下关于这张照片的感受" : "この写真について感じたこと"} /></label>
+          <div className="lightbox-social__counter">{commentText.length} / 500</div>
+          <TurnstileWidget siteKey={TURNSTILE_SITE_KEY} language={language} onToken={setTurnstileToken} resetKey={turnstileResetKey} />
+          {error && <p className="lightbox-social__message is-error">{error}</p>}
+          {notice && <p className="lightbox-social__message is-success">{notice}</p>}
+          <button type="submit" className="lightbox-social__submit" disabled={commentBusy}><PaperPlaneRight size={16} weight="thin" /><span>{commentBusy ? (language === "zh" ? "提交中…" : "送信中…") : (language === "zh" ? "提交评论" : "コメントを送信")}</span></button>
+        </form>
+      </aside>
+    </>
+  );
+}
+
 function Lightbox({ index, works, archiveName, onClose, onMove, language, publicNumberMap }) {
   const work = works[index];
   const touchStart = useRef(null);
@@ -1424,6 +1617,7 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [lightboxState, setLightboxState] = useState("enter");
+  const [socialPanelOpen, setSocialPanelOpen] = useState(false);
 
   const resetZoom = useCallback(() => {
     setZoom(1);
@@ -1435,6 +1629,7 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
 
   useEffect(() => {
     resetZoom();
+    setSocialPanelOpen(false);
     setLightboxState("enter");
     const frame = window.requestAnimationFrame(() => {
       setLightboxState("entered");
@@ -1457,6 +1652,10 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
 
   useEffect(() => {
     const handleKeyDown = (event) => {
+      if (socialPanelOpen) {
+        if (event.key === "Escape") setSocialPanelOpen(false);
+        return;
+      }
       if (event.key === "Escape") {
         if (zoom > 1) resetZoom();
         else requestClose();
@@ -1473,7 +1672,7 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
       document.body.classList.remove("lightbox-open");
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [onMove, requestClose, resetZoom, zoom]);
+  }, [onMove, requestClose, resetZoom, socialPanelOpen, zoom]);
 
   if (!work) return null;
 
@@ -1653,7 +1852,10 @@ function Lightbox({ index, works, archiveName, onClose, onMove, language, public
       <div className="lightbox__top">
         <span>{archiveName}</span>
         <span>{String(index + 1).padStart(2, "0")} / {String(works.length).padStart(2, "0")}</span>
-        <button type="button" className="icon-button" onClick={requestClose} aria-label="关闭全屏查看"><X size={22} weight="thin" /></button>
+        <div className="lightbox__top-actions">
+          <PhotoSocialControls photoId={work.id} language={language} open={socialPanelOpen} onOpenChange={setSocialPanelOpen} />
+          <button type="button" className="icon-button" onClick={requestClose} aria-label="关闭全屏查看"><X size={22} weight="thin" /></button>
+        </div>
       </div>
       <div className="lightbox__stage">
         <button type="button" className="icon-button lightbox__previous" onClick={() => onMove(-1)} aria-label="上一张作品" disabled={zoom > 1}><ArrowLeft size={24} weight="thin" /></button>
