@@ -103,3 +103,19 @@ npm run social:migrate:remote
 npm run test:social
 npm run social:deploy
 ```
+
+## 邮件中的照片缩略图
+
+点赞和评论汇总邮件会显示对应照片的缩略图。默认地址规则是：
+
+```text
+https://hknterminal.top/photos/studio/thumbs/<照片ID>.webp
+```
+
+如果以后更换图片目录，可在 `social-worker/wrangler.jsonc` 的 `vars` 中配置：
+
+```jsonc
+"EMAIL_NOTIFY_THUMBNAIL_BASE_URL": "https://hknterminal.top/photos/studio/thumbs/"
+```
+
+该地址必须是外网可直接访问的绝对 HTTPS 地址，否则邮件客户端无法加载图片。评论邮件会同时显示评论者昵称、公开状态和完整评论内容。

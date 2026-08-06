@@ -135,7 +135,24 @@ function notificationConfig(env) {
     maxWaitSeconds: boundedInteger(env.EMAIL_NOTIFY_BATCH_MAX_WAIT_SECONDS, 900, 0, 86_400),
     maxEvents: boundedInteger(env.EMAIL_NOTIFY_BATCH_MAX_EVENTS, 500, 1, 2_000),
     commentPreviewLimit: boundedInteger(env.EMAIL_NOTIFY_COMMENT_PREVIEW_LIMIT, 40, 1, 200),
+    thumbnailBaseUrl: cleanText(env.EMAIL_NOTIFY_THUMBNAIL_BASE_URL)
+      || `${(cleanText(env.SITE_PUBLIC_URL) || "https://hknterminal.top").replace(/\/$/, "")}/photos/studio/thumbs/`,
   };
+}
+
+function photoThumbnailUrl(config, photoId) {
+  const base = String(config.thumbnailBaseUrl || "").replace(/\/?$/, "/");
+  try {
+    return new URL(`${encodeURIComponent(String(photoId || ""))}.webp`, base).toString();
+  } catch {
+    return `${base}${encodeURIComponent(String(photoId || ""))}.webp`;
+  }
+}
+
+function photoThumbnailHtml(config, photoId, size = 86) {
+  const url = escapeHtml(photoThumbnailUrl(config, photoId));
+  const safeId = escapeHtml(photoId);
+  return `<img src="${url}" width="${size}" height="${size}" alt="照片 ${safeId}" style="display:block;width:${size}px;height:${size}px;object-fit:cover;background:#e9e6df;border:0;" />`;
 }
 
 function interactionNotificationEnabled(config, interactionType) {
@@ -234,11 +251,24 @@ async function sendInteractionDigestEmail(env, events, batchKey) {
     ? startTime
     : `${startTime} ～ ${endTime}`;
 
-  const likeRowsHtml = summary.likeGroups.map((group) => `
-    <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:9px 0;border-bottom:1px solid #e7e3db;">
-      <span>照片 ${escapeHtml(group.photoId)}</span>
-      <strong>+${group.added} · 当前 ${group.latestTotal}</strong>
-    </div>`).join("");
+  const likeRowsHtml = summary.likeGroups.map((group) => {
+    const thumbnailUrl = escapeHtml(photoThumbnailUrl(config, group.photoId));
+    return `
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;border-bottom:1px solid #e7e3db;">
+        <tr>
+          <td width="98" valign="middle" style="width:98px;padding:12px 12px 12px 0;">
+            <a href="${thumbnailUrl}" style="text-decoration:none;">${photoThumbnailHtml(config, group.photoId, 86)}</a>
+          </td>
+          <td valign="middle" style="padding:12px 8px 12px 0;">
+            <div style="font-size:14px;line-height:1.6;">照片 ${escapeHtml(group.photoId)}</div>
+            <div style="margin-top:3px;color:#77736b;font-size:12px;">收到新的点赞</div>
+          </td>
+          <td valign="middle" align="right" style="padding:12px 0;white-space:nowrap;">
+            <strong style="font-size:14px;">+${group.added} · 当前 ${group.latestTotal}</strong>
+          </td>
+        </tr>
+      </table>`;
+  }).join("");
 
   const likeRowsText = summary.likeGroups.map(
     (group) => `照片 ${group.photoId}：新增 ${group.added} 个，当前共 ${group.latestTotal} 个点赞`,
@@ -248,13 +278,22 @@ async function sendInteractionDigestEmail(env, events, batchKey) {
   const hiddenCommentCount = Math.max(0, summary.comments.length - visibleComments.length);
   const commentRowsHtml = visibleComments.map((comment) => {
     const statusText = comment.comment_status === "approved" ? "已自动公开" : "等待审核";
+    const thumbnailUrl = escapeHtml(photoThumbnailUrl(config, comment.photo_id));
     return `
-      <article style="margin-top:12px;padding:14px 16px;background:#f3f1ec;border-left:2px solid #9d2a22;">
-        <div style="margin-bottom:8px;color:#77736b;">
-          照片 ${escapeHtml(comment.photo_id)} · ${escapeHtml(comment.nickname || "匿名")} · ${statusText}
-        </div>
-        <div style="line-height:1.8;">${escapeHtml(comment.content || "").replace(/\n/g, "<br>")}</div>
-      </article>`;
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;margin-top:12px;border-collapse:collapse;background:#f3f1ec;border-left:2px solid #9d2a22;">
+        <tr>
+          <td width="110" valign="top" style="width:110px;padding:14px 0 14px 14px;">
+            <a href="${thumbnailUrl}" style="text-decoration:none;">${photoThumbnailHtml(config, comment.photo_id, 92)}</a>
+          </td>
+          <td valign="top" style="padding:14px 16px;">
+            <div style="margin-bottom:8px;color:#77736b;font-size:12px;line-height:1.6;">
+              照片 ${escapeHtml(comment.photo_id)} · ${escapeHtml(comment.nickname || "匿名")} · ${statusText}
+            </div>
+            <div style="margin-bottom:5px;color:#8f211b;font-size:11px;letter-spacing:.12em;">评论内容</div>
+            <div style="font-size:14px;line-height:1.8;word-break:break-word;">${escapeHtml(comment.content || "").replace(/\n/g, "<br>")}</div>
+          </td>
+        </tr>
+      </table>`;
   }).join("");
 
   const commentRowsText = visibleComments.map((comment) => {

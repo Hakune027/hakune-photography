@@ -315,6 +315,10 @@ test("short bursts of likes and comments are merged into one digest email", asyn
     assert.match(emailRequests[0].body.subject, /1 条评论/);
     assert.match(emailRequests[0].body.text, /邮件通知测试评论/);
     assert.match(emailRequests[0].body.text, /新增 2 个/);
+    assert.match(emailRequests[0].body.html, /评论内容/);
+    assert.match(emailRequests[0].body.html, /邮件通知测试评论/);
+    assert.match(emailRequests[0].body.html, /https:\/\/hknterminal\.top\/photos\/studio\/thumbs\/09\.webp/);
+    assert.match(emailRequests[0].body.html, /alt="照片 09"/);
     assert.match(emailRequests[0].headers.get("Idempotency-Key"), /^hakune_digest_/);
 
     await worker.scheduled({ cron: "* * * * *" }, env, { waitUntil() {} });
