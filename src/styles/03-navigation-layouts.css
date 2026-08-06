@@ -1,0 +1,1042 @@
+/* v63: retain the current metadata layout while restoring v58 motion -------
+ * Animation and reveal behavior above this point is exactly the v58 system.
+ * The rules below only preserve later static information-layout refinements.
+ */
+
+/* The caption rail may overhang the photograph slightly for optical balance. */
+.work-card:not(.work-card--compact) .work-card__meta {
+  --work-meta-overhang: clamp(10px, 0.8vw, 15px);
+  width: calc(100% + var(--work-meta-overhang));
+  max-width: none;
+  margin-left: calc(var(--work-meta-overhang) / -2);
+}
+
+/* Keep restrained upper and lower baselines around the photographic details. */
+.work-card:not(.work-card--compact) .photo-display-details {
+  padding-top: 14px;
+  padding-bottom: 13px;
+  border-top: 1px solid var(--draft-line);
+  border-bottom: 1px solid var(--draft-line);
+}
+
+@media (min-width: 961px) {
+  .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] {
+    display: grid;
+    align-items: start;
+    column-gap: clamp(20px, 2.2vw, 34px);
+    row-gap: 0;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-short {
+    grid-template-columns: minmax(0, 1fr) fit-content(20ch);
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-short .photo-display-details__parameters {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium {
+    grid-template-columns: minmax(240px, 0.9fr) minmax(190px, 1.1fr);
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-long {
+    grid-template-columns: minmax(220px, 0.72fr) minmax(240px, 1.28fr);
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(40px, auto);
+    align-self: start;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] .photo-display-details__parameters {
+    display: grid;
+    gap: 0;
+    margin: 0;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] .photo-display-details__parameters div {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    padding: 0 13px;
+    border: 0;
+    align-content: start;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] .photo-display-details__parameters div:first-child,
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters div:nth-child(3),
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters div:nth-child(3) {
+    padding-left: 0;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] .photo-display-details__parameters div:last-child {
+    padding-right: 0;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] .photo-display-details__parameters div::before {
+    display: none !important;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-short .photo-display-details__parameters div + div::before,
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters div:nth-child(even)::before,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters div:nth-child(even)::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    bottom: 4px;
+    left: 0;
+    display: block !important;
+    width: 1px;
+    background: var(--draft-line);
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters div:nth-child(n + 3),
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters div:nth-child(n + 3) {
+    margin-top: 11px;
+    padding-top: 12px;
+    border-top: 1px solid var(--draft-line);
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] .photo-display-details__description {
+    position: relative;
+    justify-self: start;
+    width: auto;
+    max-width: 42ch;
+    padding: 0 0 0 clamp(18px, 1.8vw, 26px);
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-short .photo-display-details__description {
+    max-width: 20ch;
+    white-space: pre-line;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__description {
+    max-width: 34ch;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__description {
+    max-width: 46ch;
+  }
+}
+
+/* Collection-entry brackets stay as subdued construction marks. */
+.collection-overview__image .cover-drafting-frame__corner {
+  opacity: 0.48;
+}
+
+.collection-overview__image .cover-drafting-frame__corner--start {
+  border-top-color: color-mix(in srgb, var(--accent) 18%, var(--draft-line-mid));
+  border-left-color: color-mix(in srgb, var(--accent) 18%, var(--draft-line-mid));
+}
+
+.collection-overview__image .cover-drafting-frame__corner--end {
+  border-right-color: color-mix(in srgb, var(--accent) 18%, var(--draft-line-mid));
+  border-bottom-color: color-mix(in srgb, var(--accent) 18%, var(--draft-line-mid));
+}
+
+@media (max-width: 960px) {
+  .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] {
+    grid-template-columns: 1fr;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] .photo-display-details__description {
+    max-width: 58ch;
+    margin-top: 16px;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--draft-line);
+    border-left: 0;
+  }
+
+  .work-card:not(.work-card--compact) .work-card__meta {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+/* v67: explicit home route in the fixed navigation ------------------------ */
+.archive-nav nav {
+  gap: clamp(18px, 2.8vw, 44px);
+}
+
+@media (max-width: 900px) {
+  .archive-nav nav {
+    gap: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .archive-nav nav {
+    gap: 9px;
+  }
+}
+
+/* v71: collection quick entrance in the fixed navigation ------------------ */
+.archive-nav__collections-panel {
+  position: fixed;
+  z-index: 76;
+  top: 68px;
+  left: 50%;
+  width: min(760px, calc(100vw - 64px));
+  padding: 18px 20px 20px;
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  border-top: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(-50%, -9px, 0);
+  transform-origin: top center;
+  transition:
+    opacity 220ms ease,
+    visibility 0s linear 220ms,
+    transform 440ms var(--motion-ease);
+}
+
+.archive-nav__collections-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 20px;
+  width: 36px;
+  height: 1px;
+  background: color-mix(in srgb, var(--accent) 72%, transparent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 520ms 70ms var(--motion-ease);
+}
+
+.archive-nav__collections-panel.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(-50%, 0, 0);
+  transition-delay: 0s;
+}
+
+.archive-nav__collections-panel.is-open::before {
+  transform: scaleX(1);
+}
+
+.archive-nav__collections-panel-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 14px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--soft-rule);
+  color: var(--muted);
+}
+
+.archive-nav__collections-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.archive-nav__collection-entry {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid transparent;
+  transition:
+    border-color 240ms ease,
+    background-color 240ms ease,
+    transform 440ms var(--motion-ease);
+}
+
+.archive-nav__collection-entry:hover,
+.archive-nav__collection-entry:focus-visible {
+  border-color: var(--soft-rule);
+  background: color-mix(in srgb, var(--paper) 70%, white 30%);
+  transform: translateY(-2px);
+}
+
+.archive-nav__collection-entry:focus-visible {
+  outline-offset: 2px;
+}
+
+.archive-nav__collection-thumb {
+  position: relative;
+  width: 72px;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: transparent;
+}
+
+.archive-nav__collection-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.001);
+  transition: transform 620ms var(--motion-ease), opacity 260ms ease;
+}
+
+.archive-nav__collection-entry:hover .archive-nav__collection-thumb img,
+.archive-nav__collection-entry:focus-visible .archive-nav__collection-thumb img {
+  transform: scale(1.035);
+}
+
+.archive-nav__collection-copy {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.archive-nav__collection-copy b {
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.archive-nav__collection-copy small {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.archive-nav__collection-number {
+  align-self: start;
+  padding-top: 2px;
+  color: color-mix(in srgb, var(--muted) 68%, transparent);
+}
+
+.archive-nav__collections-all {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 15px 0 0 auto;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--soft-rule);
+  color: var(--muted);
+  transition: color 220ms ease, border-color 220ms ease, gap 420ms var(--motion-ease);
+}
+
+.archive-nav__collections-all:hover,
+.archive-nav__collections-all:focus-visible {
+  gap: 14px;
+  color: var(--ink);
+  border-bottom-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+@media (max-width: 1080px) {
+  .archive-nav__collections-panel {
+    width: min(680px, calc(100vw - 42px));
+  }
+
+  .archive-nav__collection-entry {
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+
+  .archive-nav__collection-thumb {
+    width: 58px;
+  }
+}
+
+@media (max-width: 900px), (hover: none) {
+  .archive-nav__collections-panel {
+    display: none;
+  }
+}
+
+/* v74: unmistakable current-collection marker in the navigation preview --- */
+.archive-nav__collection-entry.is-current {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--soft-rule));
+  background: color-mix(in srgb, var(--paper) 80%, var(--accent) 2%);
+}
+
+.archive-nav__collection-entry.is-current::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+}
+
+.archive-nav__collection-state {
+  align-self: stretch;
+  min-width: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+
+.archive-nav__collection-state .archive-nav__collection-number {
+  align-self: auto;
+  padding-top: 0;
+}
+
+.archive-nav__collection-entry.is-current .archive-nav__collection-number {
+  color: var(--accent);
+}
+
+/* v75: cleaner metadata rules and line-only current collection marker ------ */
+/* The photo-details block keeps its upper divider, but no longer draws a
+   second baseline below the parameter/description area. */
+.work-card:not(.work-card--compact) .photo-display-details {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+@media (min-width: 961px) {
+  /* Medium/long descriptions use a true 2 × 2 parameter grid. Draw the
+     central cross once on the grid itself instead of composing it from four
+     independent cell borders, which could land on different device pixels. */
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4)),
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4)) {
+    position: relative;
+    grid-template-rows: repeat(2, minmax(40px, 1fr));
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4))::before,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4))::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    top: 2px;
+    bottom: 2px;
+    left: 50%;
+    width: 1px;
+    background: var(--draft-line);
+    pointer-events: none;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4))::after,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4))::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    top: 50%;
+    right: 0;
+    left: 0;
+    height: 1px;
+    background: var(--draft-line);
+    pointer-events: none;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4)) > div,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4)) > div {
+    z-index: 1;
+    margin-top: 0;
+    border-top: 0;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4)) > div:nth-child(-n + 2),
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4)) > div:nth-child(-n + 2) {
+    padding-bottom: 12px;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4)) > div:nth-child(n + 3),
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4)) > div:nth-child(n + 3) {
+    padding-top: 12px;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4)) > div::before,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4)) > div::before {
+    display: none !important;
+  }
+}
+
+/* Current collection: no red frame. A restrained construction line and the
+   collection number are enough to indicate the active entry. */
+.archive-nav__collection-entry.is-current {
+  border-color: transparent;
+  background: transparent;
+}
+
+.archive-nav__collection-entry.is-current:hover,
+.archive-nav__collection-entry.is-current:focus-visible {
+  border-color: var(--soft-rule);
+  background: color-mix(in srgb, var(--paper) 70%, white 30%);
+}
+
+.archive-nav__collection-entry.is-current::before {
+  top: 50%;
+  bottom: auto;
+  left: -1px;
+  width: 1px;
+  height: 28px;
+  transform: translateY(-50%);
+  background: var(--accent);
+}
+
+/* v76: split 2 × 2 metadata dividers into short row-local strokes --------- */
+@media (min-width: 961px) {
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4))::before,
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4))::after,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4))::before,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4))::after {
+    content: none;
+    display: none;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4)) > div,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4)) > div {
+    position: relative;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium .photo-display-details__parameters:has(> div:nth-child(4)) > div:nth-child(even)::before,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long .photo-display-details__parameters:has(> div:nth-child(4)) > div:nth-child(even)::before {
+    content: "";
+    display: block !important;
+    position: absolute;
+    top: 7px;
+    bottom: 7px;
+    left: 0;
+    width: 1px;
+    background: var(--draft-line);
+    pointer-events: none;
+  }
+}
+
+/* v78: expanded related-photo layout presets ------------------------------ */
+.related-photo-group--stack,
+.related-photo-group--polaroid,
+.related-photo-group--filmstrip,
+.related-photo-group--contact,
+.related-photo-group--editorial,
+.related-photo-group--hero,
+.related-photo-group--stagger {
+  grid-column: 1 / -1;
+}
+
+.related-photo-group--stack .related-photo-group__grid,
+.related-photo-group--polaroid .related-photo-group__grid,
+.related-photo-group--filmstrip .related-photo-group__grid,
+.related-photo-group--contact .related-photo-group__grid,
+.related-photo-group--editorial .related-photo-group__grid,
+.related-photo-group--hero .related-photo-group__grid,
+.related-photo-group--stagger .related-photo-group__grid {
+  align-items: start;
+}
+
+/* Stacked prints: all cards share one grid cell and remain individually clickable. */
+.related-photo-group--stack {
+  max-width: 860px;
+  margin-inline: auto;
+}
+
+.related-photo-group--stack .related-photo-group__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  place-items: center;
+  min-height: clamp(390px, 58vw, 690px);
+  padding: clamp(20px, 3vw, 42px) clamp(18px, 4vw, 56px);
+  overflow: visible;
+}
+
+.related-photo-group--stack .work-card {
+  grid-area: 1 / 1;
+  width: min(68%, 560px) !important;
+  max-width: 560px;
+  padding: clamp(7px, .8vw, 11px);
+  background: color-mix(in srgb, var(--paper) 88%, white 12%);
+  box-shadow: 0 18px 42px color-mix(in srgb, var(--ink) 14%, transparent);
+  transform-origin: 50% 55%;
+  transition: transform 620ms var(--motion-ease), box-shadow 320ms ease;
+}
+
+.related-photo-group--stack .work-card:nth-child(1) { z-index: 1; transform: translate(-16%, 4%) rotate(-6deg); }
+.related-photo-group--stack .work-card:nth-child(2) { z-index: 2; transform: translate(15%, 3%) rotate(5deg); }
+.related-photo-group--stack .work-card:nth-child(3) { z-index: 3; transform: translate(-4%, -4%) rotate(-1.5deg); }
+.related-photo-group--stack .work-card:nth-child(4) { z-index: 4; transform: translate(11%, -8%) rotate(3deg); }
+.related-photo-group--stack .work-card:nth-child(5) { z-index: 5; transform: translate(-12%, -10%) rotate(-3.5deg); }
+.related-photo-group--stack .work-card:nth-child(6) { z-index: 6; transform: translate(2%, -12%) rotate(.8deg); }
+
+.related-photo-group--stack .work-card:hover,
+.related-photo-group--stack .work-card:focus-within {
+  z-index: 20;
+  transform: translate(0, -3%) rotate(0deg) scale(1.025);
+  box-shadow: 0 25px 58px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.related-photo-group--stack .work-card__image img {
+  max-height: min(46vh, 500px);
+}
+
+/* Polaroid cards: paper border, larger lower margin and restrained rotation. */
+.related-photo-group--polaroid .related-photo-group__grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(22px, 3.2vw, 42px) clamp(16px, 2.2vw, 28px);
+  padding: clamp(12px, 2vw, 24px);
+}
+
+.related-photo-group--polaroid .work-card {
+  padding: clamp(8px, .9vw, 12px) clamp(8px, .9vw, 12px) clamp(14px, 1.5vw, 22px);
+  background: color-mix(in srgb, var(--paper) 82%, white 18%);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--ink) 12%, transparent);
+  transform: rotate(var(--polaroid-angle, 0deg));
+  transform-origin: center center;
+  transition: transform 520ms var(--motion-ease), box-shadow 260ms ease;
+}
+
+.related-photo-group--polaroid .work-card:nth-child(6n + 1) { --polaroid-angle: -2.4deg; }
+.related-photo-group--polaroid .work-card:nth-child(6n + 2) { --polaroid-angle: 1.6deg; }
+.related-photo-group--polaroid .work-card:nth-child(6n + 3) { --polaroid-angle: -1deg; }
+.related-photo-group--polaroid .work-card:nth-child(6n + 4) { --polaroid-angle: 2.2deg; }
+.related-photo-group--polaroid .work-card:nth-child(6n + 5) { --polaroid-angle: -1.7deg; }
+.related-photo-group--polaroid .work-card:nth-child(6n + 6) { --polaroid-angle: .8deg; }
+
+.related-photo-group--polaroid .work-card:hover,
+.related-photo-group--polaroid .work-card:focus-within {
+  z-index: 5;
+  transform: translateY(-5px) rotate(0deg);
+  box-shadow: 0 20px 40px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.related-photo-group--polaroid .work-card__image {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.related-photo-group--polaroid .work-card__image img {
+  aspect-ratio: 4 / 3;
+  max-height: none;
+  object-fit: cover;
+}
+
+.related-photo-group--polaroid .work-card__meta {
+  margin-top: 13px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Film strip: a horizontally scrollable graphite strip with perforations. */
+.related-photo-group--filmstrip {
+  max-width: none;
+}
+
+.related-photo-group--filmstrip .related-photo-group__grid {
+  display: flex;
+  gap: clamp(10px, 1.3vw, 17px);
+  overflow-x: auto;
+  padding: clamp(28px, 3vw, 38px) clamp(20px, 2.5vw, 34px);
+  background: #24231f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.related-photo-group--filmstrip .related-photo-group__grid::before,
+.related-photo-group--filmstrip .related-photo-group__grid::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  right: 10px;
+  left: 10px;
+  height: 8px;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(246, 241, 230, .76) 0 12px, transparent 12px 22px);
+  opacity: .68;
+}
+
+.related-photo-group--filmstrip .related-photo-group__grid::before { top: 8px; }
+.related-photo-group--filmstrip .related-photo-group__grid::after { bottom: 8px; }
+
+.related-photo-group--filmstrip .work-card {
+  flex: 0 0 clamp(210px, 25vw, 330px);
+  scroll-snap-align: center;
+}
+
+.related-photo-group--filmstrip .work-card__image {
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: #161512;
+}
+
+.related-photo-group--filmstrip .work-card__image img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  max-height: none;
+  object-fit: cover;
+}
+
+.related-photo-group--filmstrip .work-card__meta {
+  border-top-color: rgba(255, 255, 255, .12);
+}
+
+.related-photo-group--filmstrip .work-card__meta h4,
+.related-photo-group--filmstrip .work-card__meta > span,
+.related-photo-group--filmstrip .work-card__meta time {
+  color: rgba(248, 245, 237, .78);
+}
+
+/* Contact sheet: dense, uniform frames with minimal labels. */
+.related-photo-group--contact .related-photo-group__grid {
+  gap: 1px;
+  padding: clamp(13px, 1.7vw, 22px);
+  background: #2d2c28;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+}
+
+.related-photo-group--contact .work-card {
+  padding: clamp(7px, .8vw, 10px);
+  background: #f3f0e8;
+}
+
+.related-photo-group--contact .work-card__image img {
+  aspect-ratio: 4 / 3;
+  max-height: none;
+  object-fit: cover;
+}
+
+.related-photo-group--contact .work-card__meta {
+  grid-template-columns: 22px minmax(0, 1fr);
+  margin-top: 7px;
+  padding-top: 6px;
+}
+
+.related-photo-group--contact .work-card__meta time {
+  display: none;
+}
+
+.related-photo-group--contact .work-card__meta h4 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Editorial collage: asymmetrical columns and deliberate white space. */
+.related-photo-group--editorial .related-photo-group__grid {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(18px, 2.6vw, 34px) clamp(10px, 1.5vw, 20px);
+}
+
+.related-photo-group--editorial .work-card:nth-child(6n + 1) { grid-column: 1 / span 7 !important; }
+.related-photo-group--editorial .work-card:nth-child(6n + 2) { grid-column: 8 / span 5 !important; margin-top: clamp(38px, 6vh, 78px) !important; }
+.related-photo-group--editorial .work-card:nth-child(6n + 3) { grid-column: 2 / span 4 !important; }
+.related-photo-group--editorial .work-card:nth-child(6n + 4) { grid-column: 6 / span 7 !important; margin-top: clamp(12px, 2vh, 28px) !important; }
+.related-photo-group--editorial .work-card:nth-child(6n + 5) { grid-column: 1 / span 5 !important; margin-top: clamp(24px, 4vh, 48px) !important; }
+.related-photo-group--editorial .work-card:nth-child(6n + 6) { grid-column: 7 / span 5 !important; }
+
+.related-photo-group--editorial .work-card__image img {
+  max-height: min(48vh, 540px);
+}
+
+/* Hero layout: the first photograph anchors the set, the rest form a side sequence. */
+.related-photo-group--hero .related-photo-group__grid {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(14px, 1.8vw, 24px);
+}
+
+.related-photo-group--hero .work-card:first-child {
+  grid-column: 1 / span 8 !important;
+  grid-row: span 2;
+}
+
+.related-photo-group--hero .work-card:nth-child(2),
+.related-photo-group--hero .work-card:nth-child(3) {
+  grid-column: 9 / span 4 !important;
+}
+
+.related-photo-group--hero .work-card:nth-child(4) { grid-column: 1 / span 4 !important; }
+.related-photo-group--hero .work-card:nth-child(5) { grid-column: 5 / span 4 !important; }
+.related-photo-group--hero .work-card:nth-child(6) { grid-column: 9 / span 4 !important; }
+
+.related-photo-group--hero .work-card:first-child .work-card__image img {
+  max-height: min(62vh, 680px);
+}
+
+.related-photo-group--hero .work-card:not(:first-child) .work-card__image img {
+  max-height: min(28vh, 290px);
+}
+
+/* Staggered sequence: orderly columns with alternating vertical offsets. */
+.related-photo-group--stagger .related-photo-group__grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(18px, 2.5vw, 34px) clamp(10px, 1.4vw, 18px);
+  padding-block: clamp(12px, 2vw, 24px);
+}
+
+.related-photo-group--stagger .work-card:nth-child(3n + 2) {
+  transform: translateY(clamp(28px, 5vh, 62px));
+}
+
+.related-photo-group--stagger .work-card:nth-child(3n + 3) {
+  transform: translateY(clamp(-10px, -1.5vh, -24px));
+}
+
+.related-photo-group--stagger .work-card__image img {
+  max-height: min(42vh, 430px);
+}
+
+@media (max-width: 1024px) {
+  .related-photo-group--polaroid .related-photo-group__grid,
+  .related-photo-group--contact .related-photo-group__grid,
+  .related-photo-group--stagger .related-photo-group__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .related-photo-group--editorial .work-card:nth-child(n),
+  .related-photo-group--hero .work-card:nth-child(n) {
+    grid-column: auto !important;
+    grid-row: auto;
+    margin-top: 0 !important;
+  }
+
+  .related-photo-group--editorial .related-photo-group__grid,
+  .related-photo-group--hero .related-photo-group__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .related-photo-group--hero .work-card:first-child {
+    grid-column: 1 / -1 !important;
+  }
+
+  .related-photo-group--stagger .work-card:nth-child(3n + 2),
+  .related-photo-group--stagger .work-card:nth-child(3n + 3) {
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .related-photo-group--stack,
+  .related-photo-group--polaroid,
+  .related-photo-group--filmstrip,
+  .related-photo-group--contact,
+  .related-photo-group--editorial,
+  .related-photo-group--hero,
+  .related-photo-group--stagger {
+    margin: 68px 0;
+  }
+
+  .related-photo-group--stack .related-photo-group__grid {
+    min-height: clamp(360px, 112vw, 520px);
+    padding-inline: 6px;
+  }
+
+  .related-photo-group--stack .work-card {
+    width: min(76%, 390px) !important;
+  }
+
+  .related-photo-group--stack .work-card:nth-child(1) { transform: translate(-10%, 4%) rotate(-4deg); }
+  .related-photo-group--stack .work-card:nth-child(2) { transform: translate(10%, 2%) rotate(4deg); }
+  .related-photo-group--stack .work-card:nth-child(3) { transform: translate(-3%, -2%) rotate(-1deg); }
+  .related-photo-group--stack .work-card:nth-child(4) { transform: translate(7%, -5%) rotate(2deg); }
+  .related-photo-group--stack .work-card:nth-child(5) { transform: translate(-7%, -6%) rotate(-2deg); }
+  .related-photo-group--stack .work-card:nth-child(6) { transform: translate(1%, -8%) rotate(.5deg); }
+
+  .related-photo-group--polaroid .related-photo-group__grid,
+  .related-photo-group--contact .related-photo-group__grid,
+  .related-photo-group--editorial .related-photo-group__grid,
+  .related-photo-group--hero .related-photo-group__grid,
+  .related-photo-group--stagger .related-photo-group__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .related-photo-group--filmstrip .related-photo-group__grid {
+    margin-inline: calc(var(--page-gutter, 18px) * -1);
+    padding-inline: 18px;
+  }
+
+  .related-photo-group--filmstrip .work-card {
+    flex-basis: min(72vw, 290px);
+  }
+
+  .related-photo-group--hero .work-card:first-child {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+@media (max-width: 440px) {
+  .related-photo-group--polaroid .related-photo-group__grid,
+  .related-photo-group--contact .related-photo-group__grid,
+  .related-photo-group--editorial .related-photo-group__grid,
+  .related-photo-group--hero .related-photo-group__grid,
+  .related-photo-group--stagger .related-photo-group__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .related-photo-group--stack .work-card,
+  .related-photo-group--polaroid .work-card {
+    transition: none !important;
+  }
+}
+
+/* v79: larger polaroids and page-integrated film/contact treatments ------- */
+.related-photo-group--polaroid {
+  max-width: 1080px;
+  margin-inline: auto;
+}
+
+.related-photo-group--polaroid .related-photo-group__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(34px, 4.2vw, 62px) clamp(24px, 3.6vw, 48px);
+  max-width: 1020px;
+  margin-inline: auto;
+  padding: clamp(20px, 2.8vw, 34px) clamp(24px, 4vw, 54px);
+}
+
+.related-photo-group--polaroid .work-card {
+  padding: clamp(12px, 1.2vw, 16px) clamp(12px, 1.2vw, 16px) clamp(24px, 2.2vw, 34px);
+  box-shadow: 0 18px 42px color-mix(in srgb, var(--ink) 13%, transparent);
+}
+
+.related-photo-group--polaroid .work-card:nth-child(odd):last-child {
+  grid-column: 1 / -1 !important;
+  width: min(100%, 460px) !important;
+  justify-self: center;
+}
+
+.related-photo-group--polaroid .work-card__meta {
+  margin-top: 16px;
+}
+
+/* Film strip stays recognizable without becoming a detached black panel. */
+.related-photo-group--filmstrip {
+  max-width: 1120px;
+  margin-inline: auto;
+}
+
+.related-photo-group--filmstrip .related-photo-group__grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.8vw, 24px);
+  overflow: visible;
+  padding: clamp(30px, 3.3vw, 42px) clamp(16px, 2.2vw, 28px);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 17%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 17%, transparent);
+  background: color-mix(in srgb, var(--paper) 95%, var(--ink) 5%);
+  box-shadow: none;
+  scroll-snap-type: none;
+}
+
+.related-photo-group--filmstrip .related-photo-group__grid::before,
+.related-photo-group--filmstrip .related-photo-group__grid::after {
+  right: clamp(16px, 2.2vw, 28px);
+  left: clamp(16px, 2.2vw, 28px);
+  height: 5px;
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 36%, transparent) 0 9px,
+    transparent 9px 17px
+  );
+  opacity: .5;
+}
+
+.related-photo-group--filmstrip .related-photo-group__grid::before { top: 10px; }
+.related-photo-group--filmstrip .related-photo-group__grid::after { bottom: 10px; }
+
+.related-photo-group--filmstrip .work-card {
+  min-width: 0;
+  padding: clamp(7px, .8vw, 10px) clamp(7px, .8vw, 10px) clamp(10px, 1vw, 14px);
+  background: color-mix(in srgb, var(--paper) 90%, white 10%);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--ink) 7%, transparent);
+  scroll-snap-align: none;
+}
+
+.related-photo-group--filmstrip .work-card__image {
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  background: color-mix(in srgb, var(--ink) 6%, var(--paper));
+}
+
+.related-photo-group--filmstrip .work-card__meta {
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  border-top-color: var(--soft-rule);
+}
+
+.related-photo-group--filmstrip .work-card__meta h4,
+.related-photo-group--filmstrip .work-card__meta > span,
+.related-photo-group--filmstrip .work-card__meta time {
+  color: inherit;
+}
+
+.related-photo-group--filmstrip .related-photo-group__grid:has(> .work-card:nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Contact sheet uses a warm proofing surface instead of a dark isolated slab. */
+.related-photo-group--contact {
+  max-width: 1080px;
+  margin-inline: auto;
+}
+
+.related-photo-group--contact .related-photo-group__grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 1.35vw, 16px);
+  padding: clamp(14px, 2vw, 24px);
+  border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
+  background: color-mix(in srgb, var(--paper) 94%, var(--ink) 6%);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.related-photo-group--contact .work-card {
+  padding: clamp(8px, .85vw, 11px);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  background: color-mix(in srgb, var(--paper) 88%, white 12%);
+}
+
+.related-photo-group--contact .work-card__meta {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top-color: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+@media (max-width: 1024px) {
+  .related-photo-group--polaroid .related-photo-group__grid,
+  .related-photo-group--filmstrip .related-photo-group__grid,
+  .related-photo-group--contact .related-photo-group__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .related-photo-group--polaroid .related-photo-group__grid {
+    gap: 28px;
+    padding-inline: 8px;
+  }
+
+  .related-photo-group--filmstrip .related-photo-group__grid {
+    margin-inline: 0;
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 440px) {
+  .related-photo-group--polaroid .related-photo-group__grid,
+  .related-photo-group--filmstrip .related-photo-group__grid,
+  .related-photo-group--contact .related-photo-group__grid,
+  .related-photo-group--filmstrip .related-photo-group__grid:has(> .work-card:nth-child(2):last-child) {
+    grid-template-columns: 1fr;
+  }
+
+  .related-photo-group--polaroid .work-card:nth-child(odd):last-child {
+    grid-column: auto !important;
+    width: auto !important;
+  }
+}
+
+/* v80: restore hover enlargement for ordinary chapter photographs -------- */
+.exhibit__grid > .work-card.story-block > .work-card__image.reveal.is-visible:hover,
+.exhibit__grid > .work-card.story-block > .work-card__image.reveal.is-visible:focus-visible {
+  transform: scale(1.011);
+}
+
+.exhibit__grid > .work-card.story-block > .work-card__image:hover > .deferred-image-shell > img,
+.exhibit__grid > .work-card.story-block > .work-card__image:focus-visible > .deferred-image-shell > img {
+  filter: saturate(0.93);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exhibit__grid > .work-card.story-block > .work-card__image.reveal.is-visible:hover,
+  .exhibit__grid > .work-card.story-block > .work-card__image.reveal.is-visible:focus-visible {
+    transform: none;
+  }
+}
+

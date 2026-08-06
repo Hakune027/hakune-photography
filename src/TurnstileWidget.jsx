@@ -24,6 +24,11 @@ function loadTurnstileScript() {
     document.head.appendChild(script);
   });
 
+  turnstileScriptPromise = turnstileScriptPromise.catch((error) => {
+    turnstileScriptPromise = undefined;
+    throw error;
+  });
+
   return turnstileScriptPromise;
 }
 

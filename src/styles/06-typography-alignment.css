@@ -1,0 +1,1805 @@
+/* v183: improve small-text readability without changing the editorial hierarchy */
+.archive-nav nav a,
+.language-switcher,
+.theme-switcher,
+.site-preference-controls button,
+.section-label,
+.hero__eyebrow,
+.hero__action small,
+.hero__facts dt,
+.collection-overview__number,
+.collection-overview__copy dt,
+.recent-card time,
+.recent-card__meta > p small,
+.collection-hero__ordinal,
+.collection-hero__eyebrow,
+.collection-hero__english,
+.collection-hero__facts dt,
+.exhibit__heading > div > p,
+.exhibit__note span:last-child,
+.work-card__meta time,
+.work-card__meta > div:not(.photo-display-details) > p,
+.archive-filter small,
+.archive-controls > span,
+.archive-controls label,
+.archive-card__topline,
+.archive-card__title small,
+.lightbox__identity-en,
+.lightbox__metadata dt,
+footer {
+  font-size: 9px;
+}
+
+.archive-nav__brand,
+.hero__facts dd,
+.collection-overview__copy dd,
+.collection-overview__description,
+.collection-hero__intro,
+.collection-hero__facts dd,
+.exhibit__note span:first-child,
+.photo-display-details,
+.archive-page__header > p:last-child,
+.archive-controls select,
+.archive-density button,
+.archive-card__topline time,
+.archive-card__title b,
+.lightbox__description,
+.lightbox__metadata dd {
+  font-size: 10px;
+}
+
+.hero__action b,
+.recent-card__meta > p b,
+.work-card__meta h4,
+.lightbox__identity-title {
+  font-size: 13px;
+}
+
+.about-page__body > div p,
+.archive-page__header > p:last-child,
+.collection-overview__description,
+.collection-hero__intro,
+.lightbox__description {
+  line-height: 1.95;
+}
+
+@media (max-width: 900px) {
+  .archive-nav nav a,
+  .section-label,
+  .archive-filter small,
+  .archive-controls > span,
+  .archive-controls label,
+  .archive-card__topline,
+  .archive-card__title small,
+  footer {
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 640px) {
+  .archive-nav nav a,
+  .language-switcher,
+  .theme-switcher,
+  .section-label,
+  .archive-filter small,
+  .archive-controls > span,
+  .archive-controls label,
+  .archive-card__topline,
+  .archive-card__title small,
+  footer {
+    font-size: 10px;
+  }
+
+  .archive-page__header > p:last-child,
+  .archive-card__title b,
+  .collection-overview__description,
+  .collection-hero__intro {
+    font-size: 11px;
+  }
+}
+
+/* v186: restore a restrained Chinese editorial serif.
+   Use complete Simplified Chinese system serif faces before the Japanese
+   font so one line does not mix incompatible glyph weights. */
+html[lang^="zh"] {
+  --serif: "Songti SC", STSong, SimSun, "Noto Serif CJK SC", "Source Han Serif SC", serif;
+}
+
+html[lang^="zh"] .section-intro h2,
+html[lang^="zh"] .collection-overview__copy h3,
+html[lang^="zh"] .collection-hero h1,
+html[lang^="zh"] .hero h1,
+html[lang^="zh"] .about-page h1,
+html[lang^="zh"] .archive-page h1 {
+  font-weight: 400;
+}
+
+
+/* v185: keep work-card descriptions inside the metadata rail ----------- */
+.photo-display-details__description {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.work-card:not(.work-card--compact) .work-card__meta,
+.work-card:not(.work-card--compact) .photo-display-details,
+.work-card:not(.work-card--compact) .photo-display-details__parameters,
+.work-card:not(.work-card--compact) .photo-display-details__description {
+  min-width: 0;
+}
+
+.work-card:not(.work-card--compact) .work-card__meta {
+  container-type: inline-size;
+}
+
+@media (min-width: 961px) {
+  .work-card:not(.work-card--compact) .photo-display-details--description-short {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20ch);
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details--description-medium,
+  .work-card:not(.work-card--compact) .photo-display-details--description-long {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+  }
+
+}
+
+@container (max-width: 560px) {
+  .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] {
+    grid-template-columns: 1fr !important;
+    gap: 16px;
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] .photo-display-details__description {
+    width: 100%;
+    margin-top: 0;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--draft-line);
+    border-left: 0;
+  }
+}
+
+/* v187: restore the original side-by-side photo information layout and
+   improve the readability of the smallest metadata text. */
+.work-card:not(.work-card--compact) .work-card__meta > span,
+.work-card:not(.work-card--compact) .work-card__meta time {
+  font-size: 9px;
+}
+
+.work-card:not(.work-card--compact) .work-card__meta h4 {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.work-card:not(.work-card--compact) .work-card__meta > div:not(.photo-display-details) > p {
+  font-size: 8px;
+  line-height: 1.7;
+}
+
+.work-card:not(.work-card--compact) .photo-display-details__parameters dt {
+  font-size: 7px;
+  line-height: 1.25;
+}
+
+.work-card:not(.work-card--compact) .photo-display-details__parameters dd {
+  font-size: 9px;
+  line-height: 1.55;
+}
+
+.work-card:not(.work-card--compact) .photo-display-details__description {
+  font-size: 11px;
+  line-height: 2;
+}
+
+@media (min-width: 961px) {
+  .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] {
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 0.9fr) !important;
+    column-gap: clamp(18px, 2vw, 30px);
+  }
+
+  .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] .photo-display-details__description {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0 0 0 clamp(16px, 1.6vw, 24px);
+    border-top: 0;
+    border-left: 1px solid var(--draft-line-mid);
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+}
+
+/* Cancel v185's card-width stacking on desktop. The regular viewport media
+   query still changes the layout to one column on tablets and phones. */
+@container (max-width: 560px) {
+  @media (min-width: 961px) {
+    .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] {
+      grid-template-columns: minmax(0, 1fr) minmax(160px, 0.82fr) !important;
+      gap: clamp(16px, 1.8vw, 26px);
+    }
+
+    .work-card:not(.work-card--compact) .photo-display-details[class*="photo-display-details--description-"] .photo-display-details__description {
+      width: 100%;
+      margin-top: 0;
+      padding: 0 0 0 16px;
+      border-top: 0;
+      border-left: 1px solid var(--draft-line-mid);
+    }
+  }
+}
+
+/* v193: legacy typography restored from the supplied old styles.css.
+   Only font and text-metric declarations are imported; layout, spacing,
+   colors, borders, motion and component behavior remain from v192. */
+:root {
+  --serif: "Noto Serif JP", "Yu Mincho", serif;
+  --sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--sans);
+  font-synthesis: none;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+}
+
+.archive-nav__brand {
+  font-family: var(--serif);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+}
+
+.archive-nav nav a {
+  font-family: var(--serif);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.archive-nav nav small {
+  font-family: var(--sans);
+  font-size: 6px;
+  letter-spacing: 0.16em;
+}
+
+.language-switcher > span {
+  font-size: 6px;
+  letter-spacing: 0.17em;
+}
+
+.language-switcher button {
+  font-family: var(--serif);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.language-switcher i {
+  font-size: 8px;
+  font-style: normal;
+}
+
+.section-label {
+  font-size: 8px;
+  letter-spacing: 0.22em;
+}
+
+.section-intro h2 {
+  font-family: var(--serif);
+  font-size: clamp(34px, 4.6vw, 72px);
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0.1em;
+}
+
+.section-intro > div > span {
+  font-size: 7px;
+  letter-spacing: 0.2em;
+}
+
+.section-intro > p:last-child {
+  font-family: var(--serif);
+  font-size: 11px;
+  line-height: 2.1;
+  letter-spacing: 0.07em;
+}
+
+.collection-overview .section-intro h2,
+.recent-works .section-intro h2 {
+  font-size: clamp(32px, 3.7vw, 58px);
+}
+
+.text-link,
+.section-more,
+.back-link {
+  font-family: var(--serif);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.hero__eyebrow {
+  font-family: var(--serif);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+}
+
+.hero h1 {
+  font-family: var(--serif);
+  font-size: clamp(44px, 5.8vw, 86px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+}
+
+.hero__title-en {
+  font-size: 8px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.hero__action b {
+  font-family: var(--serif);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+}
+
+.hero__action small {
+  font-size: 7px;
+  letter-spacing: 0.16em;
+}
+
+.hero__caption {
+  font-size: 8px;
+  letter-spacing: 0.11em;
+}
+
+.hero__facts dt {
+  font-size: 7px;
+  letter-spacing: 0.16em;
+}
+
+.hero__facts dd {
+  font-family: var(--serif);
+  font-size: 9px;
+  line-height: 1.65;
+  letter-spacing: 0.07em;
+}
+
+.collection-overview__number {
+  font-size: 8px;
+  letter-spacing: 0.18em;
+}
+
+.collection-overview__copy h3 {
+  font-family: var(--serif);
+  font-size: clamp(30px, 3.35vw, 52px);
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0.11em;
+}
+
+.collection-overview__english {
+  font-size: 7px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.collection-overview__description {
+  font-family: var(--serif);
+  font-size: 11px;
+  line-height: 2.15;
+  letter-spacing: 0.07em;
+}
+
+.collection-overview__copy dt {
+  font-size: 7px;
+  letter-spacing: 0.15em;
+}
+
+.collection-overview__copy dd {
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+
+.recent-card > div > span,
+.recent-card time {
+  font-size: 8px;
+  letter-spacing: 0.12em;
+}
+
+.recent-card__meta > p b {
+  font-family: var(--serif);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+.recent-card__meta > p small {
+  font-size: 7px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.section-more {
+  font-size: 13px;
+}
+
+.about-preview__lead {
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.8;
+  letter-spacing: 0.18em;
+}
+
+.about-preview__copy h2 {
+  font-family: var(--serif);
+  font-size: clamp(42px, 5.4vw, 82px);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+.about-preview__copy > div > p {
+  font-family: var(--serif);
+  font-size: 13px;
+  line-height: 2.3;
+  letter-spacing: 0.07em;
+}
+
+.collection-hero__ordinal {
+  font-size: 8px;
+  letter-spacing: 0.18em;
+}
+
+.collection-hero__eyebrow {
+  font-size: 7px;
+  letter-spacing: 0.2em;
+}
+
+.collection-hero h1 {
+  font-family: var(--serif);
+  font-size: clamp(48px, 6.6vw, 100px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.11em;
+}
+
+.collection-hero__english {
+  font-size: 8px;
+  letter-spacing: 0.21em;
+  text-transform: uppercase;
+}
+
+.collection-hero__intro {
+  font-family: var(--serif);
+  font-size: 12px;
+  line-height: 2.3;
+  letter-spacing: 0.08em;
+}
+
+.collection-hero__facts dt {
+  font-size: 7px;
+  letter-spacing: 0.17em;
+}
+
+.collection-hero__facts dd {
+  font-family: var(--serif);
+  font-size: 9px;
+  line-height: 1.7;
+  letter-spacing: 0.08em;
+}
+
+.chapter-nav > span {
+  font-family: var(--serif);
+  font-size: 8px;
+  letter-spacing: 0.2em;
+}
+
+.chapter-nav small {
+  font-size: 6px;
+  letter-spacing: 0.15em;
+}
+
+.chapter-nav b {
+  font-family: var(--serif);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+.exhibit__sequence,
+.exhibit__heading > div > p {
+  font-size: 7px;
+  letter-spacing: 0.17em;
+}
+
+.exhibit__heading h2 {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0.15em;
+}
+
+.exhibit__heading > div > p {
+  text-transform: uppercase;
+}
+
+.exhibit__note span:first-child {
+  font-family: var(--serif);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+.exhibit__note span:last-child {
+  font-size: 6px;
+  letter-spacing: 0.17em;
+}
+
+.work-card__meta > span,
+.work-card__meta time {
+  font-size: 8px;
+  letter-spacing: 0.12em;
+}
+
+.work-card__meta h4 {
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+}
+
+.work-card__meta > div:not(.photo-display-details) > p {
+  font-size: 7px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.photo-display-details__parameters dt {
+  font-size: 5px;
+  line-height: 1;
+  letter-spacing: 0.17em;
+}
+
+.photo-display-details__parameters dd {
+  font-size: 7px;
+  line-height: 1.45;
+  letter-spacing: 0.08em;
+}
+
+.photo-display-details__description {
+  font-family: var(--serif);
+  font-size: 10px;
+  line-height: 1.95;
+  letter-spacing: 0.055em;
+}
+
+.photo-display-details--compact .photo-display-details__parameters dt {
+  font-size: 4.5px;
+}
+
+.photo-display-details--compact .photo-display-details__parameters dd {
+  font-size: 6px;
+}
+
+.photo-display-details--compact .photo-display-details__description {
+  font-size: 9px;
+  line-height: 1.75;
+}
+
+.collection-end a {
+  font-family: var(--serif);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+
+.archive-page__header h1 {
+  font-family: var(--serif);
+  font-size: clamp(50px, 7vw, 108px);
+  font-weight: 400;
+  letter-spacing: 0.12em;
+}
+
+.archive-page__header > p:last-child {
+  font-family: var(--serif);
+  font-size: 11px;
+  line-height: 2.1;
+  letter-spacing: 0.06em;
+}
+
+.archive-filter button {
+  font-family: var(--serif);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.archive-filter small {
+  font-family: var(--sans);
+  font-size: 7px;
+}
+
+.archive-card__topline {
+  font-size: 7px;
+  letter-spacing: 0.12em;
+}
+
+.archive-card__topline span {
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-card__title b {
+  font-family: var(--serif);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.09em;
+}
+
+.archive-card__title small {
+  font-size: 7px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.about-page__lead {
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.8;
+  letter-spacing: 0.18em;
+}
+
+.about-page__body > p:first-child {
+  font-size: 7px;
+  letter-spacing: 0.19em;
+}
+
+.about-page h1 {
+  font-family: var(--serif);
+  font-size: clamp(54px, 8vw, 124px);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+.about-page__body > div p {
+  font-size: 11px;
+  line-height: 2.15;
+  letter-spacing: 0.06em;
+}
+
+.about-page__body > div p:first-child {
+  font-family: var(--serif);
+  font-size: 13px;
+  line-height: 2.3;
+}
+
+footer {
+  font-size: 9px;
+  letter-spacing: 0.16em;
+}
+
+footer a {
+  font-family: var(--serif);
+}
+
+.studio-unavailable p {
+  font-size: 8px;
+  letter-spacing: 0.22em;
+}
+
+.studio-unavailable h1 {
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.studio-unavailable a {
+  font-family: var(--serif);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.lightbox__top {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+}
+
+.lightbox__identity-title {
+  font-family: var(--serif);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+
+.lightbox__identity-en {
+  font-size: 8px;
+  letter-spacing: 0.16em;
+}
+
+.lightbox__description {
+  font-family: var(--serif);
+  font-size: 9px;
+  line-height: 1.85;
+  letter-spacing: 0.07em;
+}
+
+.lightbox__metadata dt {
+  font-size: 7px;
+  letter-spacing: 0.16em;
+}
+
+.lightbox__metadata dd {
+  font-size: 8px;
+  line-height: 1.5;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 900px) {
+  .archive-nav nav a {
+    font-size: 9px;
+  }
+
+  .hero__eyebrow {
+    font-size: 9px;
+  }
+
+  .hero h1 {
+    font-size: clamp(36px, 7.5vw, 58px);
+  }
+
+  .collection-overview__copy h3 {
+    font-size: clamp(27px, 5vw, 44px);
+  }
+
+  .collection-overview__description {
+    font-size: 10px;
+    line-height: 2;
+  }
+
+  .collection-hero h1 {
+    font-size: clamp(38px, 8vw, 68px);
+  }
+
+  .collection-hero__intro {
+    font-size: 10px;
+    line-height: 2.1;
+  }
+
+  .archive-page__header h1 {
+    font-size: clamp(44px, 9vw, 80px);
+  }
+}
+
+@media (max-width: 640px) {
+
+  .archive-nav nav a {
+    font-family: var(--sans);
+    font-size: 7px;
+    letter-spacing: 0.05em;
+  }
+
+  .section-intro h2 {
+    font-size: clamp(32px, 10vw, 48px);
+  }
+
+  .section-intro > p:last-child {
+    font-size: 10px;
+  }
+
+  .hero h1 {
+    font-size: clamp(38px, 12vw, 54px);
+  }
+
+  .collection-overview__copy h3 {
+    font-size: 30px;
+  }
+
+  .collection-overview__description {
+    font-size: 11px;
+  }
+
+  .recent-card__meta > p b {
+    font-size: 11px;
+  }
+
+  .about-preview__lead {
+    font-size: 14px;
+  }
+
+  .about-preview__copy h2 {
+    font-size: 46px;
+  }
+
+  .about-preview__copy > div > p {
+    font-size: 12px;
+  }
+
+  .collection-hero h1 {
+    font-size: clamp(42px, 14vw, 66px);
+  }
+
+  .archive-page__header h1 {
+    font-size: 50px;
+  }
+
+  .archive-page__header > p:last-child {
+    font-size: 10px;
+  }
+
+  .archive-card__title b {
+    font-size: 10px;
+  }
+
+  .about-page__lead {
+    font-size: 15px;
+  }
+
+  .about-page h1 {
+    font-size: 58px;
+  }
+
+  .photo-display-details__description {
+    font-size: 10px;
+    line-height: 1.85;
+  }
+
+  .photo-display-details--compact .photo-display-details__description {
+    font-size: 9px;
+  }
+
+  .lightbox__top {
+    font-size: 7px;
+  }
+}
+
+.archive-controls {
+  font-size: 8px;
+  letter-spacing: .08em;
+}
+
+.archive-controls > span {
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-controls select {
+  font-family: var(--serif);
+  font-size: 9px;
+}
+
+.archive-density button {
+  font-family: var(--serif);
+  font-size: 9px;
+}
+
+.archive-grid.is-compact .archive-card__title b {
+  font-size: 10px;
+}
+
+.archive-grid.is-compact .photo-display-details {
+  font-size: 6px;
+}
+
+.archive-grid.is-dense .archive-card__topline {
+  font-size: 6px;
+}
+
+.archive-grid.is-dense .archive-card__title b {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.archive-grid.is-dense .archive-card__title small {
+  font-size: 5.5px;
+}
+
+.archive-grid.is-compact .archive-card__title b,
+.archive-grid.is-compact .archive-card__title small {
+  line-height: 1.25;
+}
+
+.lightbox__zoom-status {
+  font-size: 7px;
+  letter-spacing: 0.12em;
+}
+
+@media (max-width: 720px) {
+  .lightbox__zoom-status {
+    font-size: 6px;
+  }
+}
+
+.archive-nav__brand:hover {
+  letter-spacing: 0.235em;
+}
+
+.related-photo-group .work-card__meta h4 {
+  font-size: 10px;
+}
+
+.related-photo-group .work-card__meta > div > p,
+.related-photo-group .work-card__meta > span,
+.related-photo-group .work-card__meta time {
+  font-size: 6px;
+}
+
+.related-photo-group .work-card__meta h4 {
+  font-size: 9px;
+}
+
+.related-photo-group .work-card__meta > span,
+.related-photo-group .work-card__meta time {
+  font-size: 5.5px;
+}
+
+.archive-nav__collections-panel-heading > span {
+  font-family: var(--serif);
+  font-size: 10px;
+  letter-spacing: 0.15em;
+}
+
+.archive-nav__collections-panel-heading > small {
+  font-family: var(--sans);
+  font-size: 6px;
+  letter-spacing: 0.18em;
+}
+
+.archive-nav__collection-copy b {
+  font-family: var(--serif);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.archive-nav__collection-copy small {
+  font-family: var(--sans);
+  font-size: 6px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.archive-nav__collection-number {
+  font-family: var(--sans);
+  font-size: 6px;
+  letter-spacing: 0.14em;
+}
+
+.archive-nav__collections-all {
+  font-family: var(--serif);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+
+.related-photo-group--contact .work-card__meta h4 {
+  font-family: var(--sans);
+  font-size: 6px;
+  letter-spacing: .08em;
+}
+
+.related-photo-group--polaroid .work-card__meta h4 {
+  font-size: 10px;
+}
+
+@media (max-width: 640px) {
+  .archive-nav__brand {
+    font-size: 10px;
+  }
+
+  .archive-nav nav a {
+    font-size: 8px;
+    letter-spacing: 0.06em;
+  }
+
+  .language-switcher button {
+    font-size: 8px;
+    letter-spacing: 0.08em;
+  }
+
+  .back-link {
+    font-size: 8px;
+  }
+
+  .collection-hero__ordinal {
+    font-size: 7px;
+  }
+
+  .collection-hero__eyebrow {
+    font-size: 6px;
+  }
+
+  .collection-hero h1 {
+    font-size: clamp(37px, 11.5vw, 52px);
+    line-height: 1.22;
+    letter-spacing: 0.08em;
+  }
+
+  .collection-hero__english {
+    font-size: 7px;
+    line-height: 1.7;
+  }
+
+  .collection-hero__intro {
+    font-size: 11px;
+    line-height: 2.05;
+  }
+
+  .collection-hero__facts dt {
+    font-size: 6px;
+    letter-spacing: 0.18em;
+  }
+
+  .collection-hero__facts dd {
+    font-size: 11px;
+    line-height: 1.65;
+  }
+
+  .chapter-nav button small {
+    font-size: 6px;
+  }
+
+  .chapter-nav button b {
+    font-size: 9px;
+  }
+
+  .exhibit__sequence {
+    font-size: 7px;
+  }
+
+  .exhibit__heading h2 {
+    font-size: clamp(24px, 7.5vw, 32px);
+    line-height: 1.35;
+    letter-spacing: 0.1em;
+  }
+
+  .exhibit__heading > div > p {
+    font-size: 7px;
+    line-height: 1.7;
+  }
+
+  .work-card__meta > span {
+    font-size: 7px;
+  }
+
+  .work-card__meta time {
+    font-size: 7px;
+  }
+
+  .work-card__meta h4 {
+    font-size: 15px;
+    line-height: 1.5;
+    letter-spacing: 0.1em;
+  }
+
+  .work-card__meta > div:not(.photo-display-details) > p {
+    font-size: 6px;
+    line-height: 1.7;
+  }
+
+  .work-card .photo-display-details__parameters dt,
+  .recent-card .photo-display-details__parameters dt {
+    font-size: 5px;
+  }
+
+  .work-card .photo-display-details__parameters dd,
+  .recent-card .photo-display-details__parameters dd {
+    font-size: 8px;
+    line-height: 1.45;
+  }
+
+  .work-card .photo-display-details__description,
+  .recent-card .photo-display-details__description {
+    font-size: 11px;
+    line-height: 2;
+    letter-spacing: 0.045em;
+  }
+}
+
+@media (max-width: 390px) {
+  .archive-nav__brand {
+    font-size: 9px;
+  }
+
+  .collection-hero__facts dd {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .chapter-nav > span {
+    font-family: var(--serif);
+    font-size: 6px;
+    letter-spacing: 0.18em;
+  }
+
+  .chapter-nav button small {
+    font-size: 5.5px;
+    line-height: 1;
+    letter-spacing: 0.08em;
+  }
+
+  .chapter-nav button b {
+    font-size: 7.5px;
+    line-height: 1.55;
+    letter-spacing: 0.05em;
+  }
+}
+
+@media (max-width: 390px) {
+  .chapter-nav button b {
+    font-size: 7px;
+  }
+}
+
+@media (max-width: 640px) {
+  .archive-nav__brand {
+    font-family: var(--serif);
+    font-size: 9px;
+    font-weight: 400;
+    letter-spacing: 0.17em;
+  }
+
+  .archive-nav nav a {
+    font-family: var(--serif);
+    font-size: 7.5px;
+    font-weight: 400;
+    letter-spacing: 0.055em;
+  }
+
+  .language-switcher button {
+    font-family: var(--serif);
+    font-size: 7.5px;
+    font-weight: 400;
+    letter-spacing: 0.065em;
+  }
+
+  .chapter-nav button,
+  .chapter-nav li + li button {
+    font-family: var(--serif);
+    font-weight: 400;
+  }
+
+  .chapter-nav button[aria-current="true"] {
+    font-weight: 400;
+  }
+
+  .chapter-nav button small,
+  .chapter-nav button[aria-current="true"] small {
+    font-family: var(--sans);
+    font-size: 5.5px;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.09em;
+  }
+
+  .chapter-nav button b {
+    font-family: var(--serif);
+    font-size: 8.5px;
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: 0.055em;
+  }
+
+  .archive-nav,
+  .chapter-nav,
+  .collection-page {
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+  }
+
+  .collection-hero h1,
+  .collection-hero__facts dd,
+  .exhibit__heading h2,
+  .work-card__meta h4,
+  .photo-display-details__description {
+    font-family: var(--serif);
+    font-weight: 400;
+  }
+
+  .work-card__meta > span,
+  .work-card__meta time,
+  .photo-display-details__parameters dt,
+  .photo-display-details__parameters dd {
+    font-weight: 400;
+  }
+}
+
+@media (max-width: 390px) {
+  .archive-nav__brand {
+    font-size: 8.5px;
+  }
+
+  .archive-nav nav a {
+    font-size: 7px;
+  }
+
+  .chapter-nav button b {
+    font-size: 8px;
+  }
+}
+
+.about-page__identity.has-avatar h1 {
+  font-size: clamp(48px, 7vw, 108px);
+  line-height: .94;
+}
+
+@media (max-width: 900px) {
+  .about-page__identity.has-avatar h1 {
+    font-size: clamp(44px, 10vw, 76px);
+  }
+}
+
+@media (max-width: 640px) {
+  .about-page__identity.has-avatar h1 {
+    font-size: clamp(34px, 11vw, 52px);
+    line-height: 1;
+    letter-spacing: .075em;
+  }
+}
+
+@media (max-width: 380px) {
+  .about-page__identity.has-avatar h1 {
+    font-size: 32px;
+  }
+}
+
+@media (max-width: 640px) {
+  .lightbox__zoom-status {
+    font-size: 6px;
+    letter-spacing: .08em;
+  }
+}
+
+@media (min-width: 901px) {
+  .about-page__lead {
+    font-size: clamp(15px, 1.15vw, 19px);
+    line-height: 1.9;
+  }
+
+  .about-page__body > p:first-child {
+    font-size: 6px;
+    letter-spacing: .22em;
+  }
+
+  .about-page__identity h1,
+  .about-page__identity.has-avatar h1 {
+    font-size: clamp(62px, 7.1vw, 116px);
+    line-height: .9;
+    letter-spacing: .105em;
+  }
+
+  .about-page__body > .about-page__copy p {
+    font-weight: 400;
+  }
+}
+
+@media (max-width: 900px) {
+  .about-page__lead {
+    font-size: clamp(13px, 3.8vw, 16px);
+    line-height: 1.95;
+    letter-spacing: .13em;
+  }
+
+  .about-page__body > p:first-child {
+    font-size: 6px;
+    letter-spacing: .2em;
+  }
+
+  .about-page__identity h1,
+  .about-page__identity.has-avatar h1 {
+    font-size: clamp(42px, 14vw, 68px);
+    font-weight: 400;
+    line-height: .95;
+    letter-spacing: .11em;
+  }
+
+  .about-page__body > .about-page__copy p,
+  .about-page__body > .about-page__copy p:first-child {
+    font-weight: 400;
+  }
+
+  .about-page__body > .about-page__copy p:first-child {
+    font-size: 12px;
+    line-height: 2.15;
+  }
+
+  .about-page__body > .about-page__copy p:last-child {
+    font-size: 9px;
+    line-height: 2;
+  }
+}
+
+@media (max-width: 390px) {
+  .about-page__identity h1,
+  .about-page__identity.has-avatar h1 {
+    font-size: clamp(38px, 13vw, 54px);
+  }
+}
+
+@media (max-width: 640px) {
+  .archive-page__header .section-label {
+    font-size: 5.5px;
+    letter-spacing: 0.18em;
+  }
+
+  .archive-page__header h1 {
+    font-size: clamp(28px, 9vw, 38px);
+    line-height: 1.15;
+    letter-spacing: 0.1em;
+  }
+
+  .archive-page__header > p:last-child {
+    font-size: 8px;
+    line-height: 1.85;
+    letter-spacing: 0.045em;
+  }
+
+  .archive-filter button {
+    font-size: 8.5px;
+  }
+
+  .archive-filter small {
+    font-size: 6px;
+  }
+
+  .archive-controls > span {
+    font-size: 8px;
+  }
+
+  .archive-controls label > span {
+    font-size: 7px;
+    line-height: 1.45;
+    letter-spacing: 0.12em;
+  }
+
+  .archive-controls select {
+    font-size: 8.5px;
+  }
+
+  .archive-density button {
+    font-size: 8.5px;
+  }
+
+  .archive-card__topline {
+    font-size: 6.8px;
+    line-height: 1.4;
+  }
+
+  .archive-card__title b {
+    font-size: 9px;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  .archive-card__title small {
+    font-size: 5.5px;
+    line-height: 1.4;
+  }
+
+  .archive-grid .photo-display-details__parameters dt {
+    font-size: 4.8px;
+    line-height: 1;
+    letter-spacing: 0.17em;
+  }
+
+  .archive-grid .photo-display-details__parameters dd {
+    font-size: 6.8px;
+    line-height: 1.45;
+  }
+
+  .archive-grid.is-large .photo-display-details__description {
+    font-size: 8px;
+    line-height: 1.8;
+  }
+}
+
+@media (max-width: 640px) {
+  .collection-overview__copy h3 {
+    font-size: clamp(25px, 8.2vw, 31px);
+  }
+
+  .collection-overview__description {
+    font-size: 10px;
+    line-height: 1.92;
+  }
+}
+
+.theme-switcher > span {
+  font-size: 6px;
+  letter-spacing: 0.17em;
+}
+
+.theme-switcher button {
+  font-family: var(--serif);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+
+.theme-switcher button em {
+  font-style: normal;
+}
+
+.theme-switcher i {
+  font-size: 8px;
+  font-style: normal;
+}
+
+@media (max-width: 640px) {
+  .theme-switcher button {
+    font-size: 7px;
+  }
+}
+
+:root {
+  --serif-ja: "Noto Serif JP", "Noto Serif CJK JP", "Source Han Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
+  --serif-zh: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", STSong, "Noto Serif JP", SimSun, serif;
+}
+
+html[lang="ja"] {
+  --serif: var(--serif-ja);
+}
+
+html[lang="zh-CN"] {
+  --serif: var(--serif-zh);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.site-shell,
+.site-shell button,
+.site-shell input,
+.site-shell textarea,
+.site-shell select {
+  font-synthesis: none;
+  font-synthesis-weight: none;
+  font-synthesis-style: none;
+}
+
+.site-shell :where(h1, h2, h3, h4, h5, h6, p, a, button, span, small, b, strong, dt, dd) {
+  font-optical-sizing: none;
+}
+
+@media (max-width: 640px) {
+  .site-shell b,
+  .site-shell strong {
+    font-weight: 400;
+  }
+
+  .archive-nav,
+  .archive-nav button,
+  .archive-nav a,
+  .language-switcher,
+  .language-switcher button,
+  .theme-switcher,
+  .theme-switcher button,
+  .collection-page,
+  .collections-page,
+  .archive-page,
+  .about-page {
+    font-synthesis: none;
+  }
+
+  .archive-nav__brand,
+  .archive-nav nav a,
+  .language-switcher button,
+  .theme-switcher button,
+  .chapter-nav button,
+  .collection-hero h1,
+  .collection-overview__copy h3,
+  .exhibit__heading h2,
+  .work-card__meta h4,
+  .recent-card__meta b,
+  .archive-card__meta b,
+  .about-page__lead,
+  .photo-display-details__description,
+  .lightbox__identity-title {
+    font-family: var(--serif);
+    font-weight: 400;
+  }
+}
+
+.about-page__contact {
+  font-family: var(--sans);
+  letter-spacing: .09em;
+}
+
+.about-page__contact span {
+  font-size: 7px;
+  letter-spacing: .18em;
+}
+
+.about-page__contact b {
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: .08em;
+}
+
+.site-footer__contact {
+  font-family: var(--sans);
+  letter-spacing: .1em;
+}
+
+@media (max-width: 900px) {
+  .about-page__contact b {
+    font-size: 9px;
+  }
+}
+
+
+/* v194: slightly tighten the opening whitespace of collection covers on desktop. */
+@media (min-width: 901px) {
+  .collection-hero {
+    min-height: calc(100svh - 108px);
+    padding-top: clamp(48px, 7.4vh, 96px);
+  }
+}
+
+
+/* v195: slightly reduce the gap between the collections intro and the first collection card. */
+@media (min-width: 961px) {
+  .collections-page .collection-overview__list {
+    margin-top: clamp(84px, 11vh, 128px);
+  }
+}
+
+
+/* v196: rebalance the mobile collections landing page. Compress the fixed
+   header slightly and reduce the excess space before the intro and first card,
+   especially on wider phones / narrow tablets. */
+@media (max-width: 760px) {
+  :root {
+    --mobile-gutter: clamp(16px, 4.5vw, 22px);
+  }
+
+  .archive-nav {
+    padding: 0 var(--mobile-gutter);
+  }
+
+  .archive-nav__brand {
+    max-width: calc(100vw - 154px);
+    font-size: 10px;
+    letter-spacing: .16em;
+  }
+
+  .archive-nav nav a {
+    font-size: 7.5px;
+    letter-spacing: .05em;
+  }
+
+  .site-preference-controls {
+    gap: 5px;
+  }
+
+  .site-preference-controls .language-switcher,
+  .site-preference-controls .theme-switcher {
+    height: 28px;
+    padding-inline: 8px;
+  }
+
+  .collections-page {
+    padding-top: var(--mobile-header-height);
+  }
+
+  .collections-page .collection-overview {
+    padding-top: clamp(18px, 4vw, 28px);
+    padding-bottom: clamp(72px, 10vw, 96px);
+  }
+
+  .collections-page .collection-overview .section-intro {
+    gap: 16px 12px;
+    padding-bottom: 28px;
+  }
+
+  .collections-page .collection-overview .section-intro > p:last-child {
+    margin-top: 14px;
+  }
+
+  .collections-page .collection-overview__list {
+    margin-top: clamp(34px, 6vw, 52px);
+    gap: 56px;
+  }
+
+  .collections-page .collection-overview__item {
+    gap: 22px;
+  }
+}
+
+
+/* v197: align the mobile Archive and Collections entry pages to the calmer
+   mobile About-page rhythm and gutters. */
+@media (max-width: 760px) {
+  .archive-page__intro {
+    padding: calc(var(--mobile-header-height) + 38px) var(--mobile-gutter) 34px;
+  }
+
+  .archive-page__intro > div {
+    margin-top: 30px;
+  }
+
+  .archive-page__intro > p:last-child {
+    max-width: 21em;
+    margin-top: 24px;
+  }
+
+  .collections-page .collection-overview {
+    padding: calc(var(--mobile-header-height) + 38px) var(--mobile-gutter) 96px;
+  }
+
+  .collections-page .collection-overview .section-intro {
+    gap: 0;
+    padding-bottom: 34px;
+    margin-bottom: 0;
+  }
+
+  .collections-page .collection-overview .section-intro > div {
+    margin-top: 30px;
+  }
+
+  .collections-page .collection-overview .section-intro > p:last-child {
+    max-width: 21em;
+    margin-top: 24px;
+  }
+
+  .collections-page .collection-overview__list {
+    margin-top: 34px;
+  }
+}
+
+/* v198: rebuild mobile page alignment from one shared rhythm. Previous rules
+   accumulated header-safe-area padding on both the page and its first section,
+   which doubled the empty space. */
+@media (max-width: 760px) {
+  :root {
+    --mobile-header-height: 88px;
+    --mobile-gutter: clamp(16px, 4.5vw, 20px);
+    --mobile-page-top: 30px;
+    --mobile-section-gap: 26px;
+  }
+
+  /* Fixed header: one compact identity row and one navigation row. */
+  .archive-nav {
+    min-height: var(--mobile-header-height);
+    grid-template-rows: 48px 40px;
+    padding-inline: var(--mobile-gutter);
+  }
+
+  .archive-nav nav {
+    height: 40px;
+  }
+
+  .site-preference-controls {
+    top: 9px;
+    right: var(--mobile-gutter);
+  }
+
+  /* Route safe area is reserved exactly once. */
+  .collections-page,
+  .archive-page {
+    padding-top: var(--mobile-header-height);
+  }
+
+  /* Collections landing: same left edge and vertical rhythm as About. */
+  .collections-page .collection-overview {
+    padding: var(--mobile-page-top) var(--mobile-gutter) 72px;
+  }
+
+  .collections-page .collection-overview .section-intro {
+    display: block;
+    padding: 0 0 28px;
+    margin: 0;
+  }
+
+  .collections-page .collection-overview .section-intro > div {
+    margin-top: var(--mobile-section-gap);
+  }
+
+  .collections-page .collection-overview .section-intro h2 {
+    max-width: none;
+    font-size: clamp(30px, 9.4vw, 42px);
+    line-height: 1.32;
+  }
+
+  .collections-page .collection-overview .section-intro > div > span {
+    margin-top: 10px;
+  }
+
+  .collections-page .collection-overview .section-intro > p:last-child {
+    max-width: 22em;
+    margin-top: 22px;
+    font-size: 10px;
+    line-height: 1.95;
+  }
+
+  .collections-page .collection-overview__list {
+    margin-top: 28px;
+    gap: 52px;
+  }
+
+  .collections-page .collection-overview__item {
+    gap: 20px;
+  }
+
+  .collections-page .collection-overview__image {
+    width: 100%;
+    margin: 0;
+  }
+
+  /* Complete archive: remove the second header-height offset and align its
+     intro to the same mobile gutter and baseline. */
+  .archive-page__intro {
+    width: auto;
+    display: block;
+    margin: 0;
+    padding: var(--mobile-page-top) var(--mobile-gutter) 28px;
+  }
+
+  .archive-page__intro > div {
+    margin-top: var(--mobile-section-gap);
+  }
+
+  .archive-page__intro h1 {
+    font-size: clamp(30px, 9.4vw, 42px);
+    line-height: 1.28;
+  }
+
+  .archive-page__intro > p:last-child {
+    max-width: 22em;
+    margin-top: 22px;
+    font-size: 10px;
+    line-height: 1.95;
+  }
+
+  .archive-filter {
+    top: var(--mobile-header-height);
+  }
+
+  .archive-grid {
+    padding: 40px var(--mobile-gutter) 0;
+  }
+
+  /* About remains the reference, but uses the same compact top and section
+     spacing so all three entry pages now feel like one system. */
+  .about-page {
+    min-height: auto;
+    display: block;
+    padding: calc(var(--mobile-header-height) + var(--mobile-page-top)) var(--mobile-gutter) 72px;
+  }
+
+  .about-page__heading {
+    display: grid;
+    gap: 24px;
+    padding-bottom: 28px;
+  }
+
+  .about-page__lead {
+    margin: 0;
+  }
+
+  .about-page__body {
+    margin-top: 28px;
+  }
+
+  .about-page__body > .about-page__identity,
+  .about-page__identity.has-avatar {
+    margin-top: 24px;
+    gap: 24px;
+    padding-bottom: 28px;
+  }
+
+  .about-page__body > .about-page__copy {
+    margin: 28px 0 32px;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-page .collection-overview .section-intro::after,
+  .home-page .recent-works .section-intro::after {
+    right: auto;
+    width: 45%;
+  }
+}
+

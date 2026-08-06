@@ -82,7 +82,7 @@ npm run social:deploy
 "EMAIL_NOTIFY_LIKES": "true",
 "EMAIL_NOTIFY_COMMENTS": "true",
 "EMAIL_NOTIFY_TIME_ZONE": "Asia/Tokyo",
-"SITE_PUBLIC_URL": "https://hknterminal.top",
+"SITE_PUBLIC_URL": "https://www.hknterminal.top",
 "EMAIL_NOTIFY_BATCH_WINDOW_SECONDS": "300",
 "EMAIL_NOTIFY_BATCH_MAX_WAIT_SECONDS": "900",
 "EMAIL_NOTIFY_BATCH_MAX_EVENTS": "500",
@@ -109,13 +109,13 @@ npm run social:deploy
 点赞和评论汇总邮件会显示对应照片的缩略图。默认地址规则是：
 
 ```text
-https://hknterminal.top/photos/studio/thumbs/<照片ID>.webp
+https://www.hknterminal.top/photos/studio/thumbs/<照片ID>.webp
 ```
 
 如果以后更换图片目录，可在 `social-worker/wrangler.jsonc` 的 `vars` 中配置：
 
 ```jsonc
-"EMAIL_NOTIFY_THUMBNAIL_BASE_URL": "https://hknterminal.top/photos/studio/thumbs/"
+"EMAIL_NOTIFY_THUMBNAIL_BASE_URL": "https://www.hknterminal.top/photos/studio/thumbs/"
 ```
 
 该地址必须是外网可直接访问的绝对 HTTPS 地址，否则邮件客户端无法加载图片。评论邮件会同时显示评论者昵称、公开状态和完整评论内容。
