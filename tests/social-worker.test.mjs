@@ -45,6 +45,7 @@ class D1DatabaseMock {
   constructor() {
     this.database = new DatabaseSync(":memory:");
     this.database.exec(readFileSync(new URL("../social-worker/migrations/0001_init.sql", import.meta.url), "utf8"));
+    this.database.exec(readFileSync(new URL("../social-worker/migrations/0002_email_notification_queue.sql", import.meta.url), "utf8"));
   }
 
   prepare(sql) {
@@ -250,4 +251,75 @@ test("nickname is optional and blank submissions are published as anonymous", as
   result = await payload(await worker.fetch(request("/photos/01/comments"), env));
   assert.equal(result.status, 200);
   assert.equal(result.body.comments[0].nickname, "匿名");
+});
+
+test("short bursts of likes and comments are merged into one digest email", async () => {
+  const env = createEnvironment();
+  env.COMMENT_AUTO_APPROVE = "true";
+  env.RESEND_API_KEY = "re_test_key";
+  env.EMAIL_NOTIFY_TO = "owner@example.com";
+  env.EMAIL_NOTIFY_FROM = "HAKUNE ARCHIVE <notify@updates.hknterminal.top>";
+  env.EMAIL_NOTIFY_TIME_ZONE = "Asia/Tokyo";
+  env.EMAIL_NOTIFY_BATCH_WINDOW_SECONDS = "0";
+  env.EMAIL_NOTIFY_BATCH_MAX_WAIT_SECONDS = "0";
+
+  const emailRequests = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init = {}) => {
+    if (String(input) === "https://api.resend.com/emails") {
+      emailRequests.push({
+        body: JSON.parse(init.body),
+        headers: new Headers(init.headers),
+      });
+      return new Response(JSON.stringify({ id: `email-${emailRequests.length}` }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    return originalFetch(input, init);
+  };
+
+  try {
+    let result = await payload(await worker.fetch(request("/photos/09/like", { method: "POST" }), env));
+    assert.equal(result.status, 200);
+    assert.equal(result.body.likeCount, 1);
+
+    result = await payload(await worker.fetch(request("/photos/09/like", { method: "POST" }), env));
+    assert.equal(result.status, 200);
+    assert.equal(result.body.likeCount, 1);
+
+    result = await payload(await worker.fetch(new Request("https://api.hknterminal.top/photos/09/like", {
+      method: "POST",
+      headers: {
+        Origin: "https://hknterminal.top",
+        "X-Hakune-Visitor": "87654321-4321-4321-4321-210987654321",
+      },
+    }), env));
+    assert.equal(result.status, 200);
+    assert.equal(result.body.likeCount, 2);
+
+    result = await payload(await worker.fetch(request("/photos/09/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nickname: "访客", content: "邮件通知测试评论。" }),
+    }), env));
+    assert.equal(result.status, 201);
+
+    assert.equal(emailRequests.length, 0);
+
+    await worker.scheduled({ cron: "* * * * *" }, env, { waitUntil() {} });
+
+    assert.equal(emailRequests.length, 1);
+    assert.match(emailRequests[0].body.subject, /互动汇总/);
+    assert.match(emailRequests[0].body.subject, /2 个点赞/);
+    assert.match(emailRequests[0].body.subject, /1 条评论/);
+    assert.match(emailRequests[0].body.text, /邮件通知测试评论/);
+    assert.match(emailRequests[0].body.text, /新增 2 个/);
+    assert.match(emailRequests[0].headers.get("Idempotency-Key"), /^hakune_digest_/);
+
+    await worker.scheduled({ cron: "* * * * *" }, env, { waitUntil() {} });
+    assert.equal(emailRequests.length, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
