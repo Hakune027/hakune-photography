@@ -87,8 +87,11 @@ export function Lightbox({ index, works, archiveName, onClose, onMove, language,
   const displayTitle = publicPhotoTitle(work, language, publicNumber);
   const displayEnglish = publicPhotoEnglishTitle(work);
   const location = photoLocation(work, language);
+  const locationName = location
+    ? encodeURIComponent(location.label || (language === "zh" ? "拍摄位置" : "撮影地点"))
+    : "";
   const locationHref = location
-    ? `https://api.map.baidu.com/marker?location=${location.latitude},${location.longitude}&title=${encodeURIComponent(location.label || location.coordinateLabel)}&content=${encodeURIComponent(location.coordinateLabel)}&output=html&coord_type=wgs84&src=webapp.hknterminal.top`
+    ? `https://uri.amap.com/marker?position=${location.longitude},${location.latitude}&name=${locationName}&src=hknterminal.top&coordinate=wgs84&callnative=0`
     : "";
 
   const touchDistance = (touches) => {

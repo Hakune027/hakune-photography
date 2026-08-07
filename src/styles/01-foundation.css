@@ -59,7 +59,11 @@ img {
 
 .deferred-image-placeholder {
   position: absolute;
-  inset: var(--deferred-placeholder-gap);
+  inset:
+    calc(var(--deferred-image-box-top, 0px) + var(--deferred-placeholder-gap))
+    calc(var(--deferred-image-box-right, 0px) + var(--deferred-placeholder-gap))
+    calc(var(--deferred-image-box-bottom, 0px) + var(--deferred-placeholder-gap))
+    calc(var(--deferred-image-box-left, 0px) + var(--deferred-placeholder-gap));
   z-index: 0;
   display: none;
   border: 1px solid var(--deferred-placeholder-color);

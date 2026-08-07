@@ -1,13 +1,16 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 export function DeferredImage({ src, alt = "", className = "", shellClassName = "", showPlaceholder = true, minimumPlaceholderMs = 420, ...imgProps }) {
+  const shellRef = useRef(null);
   const imageRef = useRef(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [placeholderVisible, setPlaceholderVisible] = useState(false);
 
   useLayoutEffect(() => {
+    const shell = shellRef.current;
     const image = imageRef.current;
     let cancelled = false;
+    let resizeObserver = null;
     let entranceFrame = 0;
     let entranceSettleFrame = 0;
     let entranceTimer = 0;
@@ -18,6 +21,27 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
 
     setIsLoaded(false);
     setPlaceholderVisible(false);
+
+    const syncPlaceholderToImage = () => {
+      if (!shell || !image) return;
+
+      const imageWidth = image.offsetWidth;
+      const imageHeight = image.offsetHeight;
+      if (imageWidth <= 0 || imageHeight <= 0) return;
+
+      // The image can become narrower than its shell when a portrait reaches a
+      // height limit. Keep the drafting placeholder tied to the actual image
+      // layout box instead of the wider shell so its border can never leak out.
+      const left = image.offsetLeft;
+      const top = image.offsetTop;
+      const right = Math.max(0, shell.clientWidth - left - imageWidth);
+      const bottom = Math.max(0, shell.clientHeight - top - imageHeight);
+
+      shell.style.setProperty("--deferred-image-box-left", `${left}px`);
+      shell.style.setProperty("--deferred-image-box-top", `${top}px`);
+      shell.style.setProperty("--deferred-image-box-right", `${right}px`);
+      shell.style.setProperty("--deferred-image-box-bottom", `${bottom}px`);
+    };
 
     const clipPathIsComplete = (value) => {
       if (!value || value === "none") return true;
@@ -52,6 +76,7 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
       entranceFrame = window.requestAnimationFrame(() => {
         entranceSettleFrame = window.requestAnimationFrame(() => {
           if (cancelled) return;
+          syncPlaceholderToImage();
           setPlaceholderVisible(true);
           entranceTimer = window.setTimeout(() => {
             if (cancelled) return;
@@ -73,6 +98,7 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
     }
 
     const finish = () => {
+      syncPlaceholderToImage();
       imageReady = true;
       startImageReveal();
     };
@@ -85,8 +111,16 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
       image.decode().then(finish).catch(finish);
     };
 
+    if (typeof ResizeObserver !== "undefined" && shell) {
+      resizeObserver = new ResizeObserver(syncPlaceholderToImage);
+      resizeObserver.observe(shell);
+      resizeObserver.observe(image);
+    }
+
     if (image.complete && image.naturalWidth > 0) finalize();
     else image.addEventListener("load", finalize);
+
+    syncPlaceholderToImage();
 
     return () => {
       cancelled = true;
@@ -94,6 +128,7 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
       window.cancelAnimationFrame(entranceSettleFrame);
       window.cancelAnimationFrame(displayFrame);
       window.clearTimeout(entranceTimer);
+      resizeObserver?.disconnect();
       image.removeEventListener("load", finalize);
     };
   }, [minimumPlaceholderMs, showPlaceholder, src]);
@@ -107,7 +142,7 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
   ].filter(Boolean).join(" ");
 
   return (
-    <span className={resolvedShellClassName}>
+    <span ref={shellRef} className={resolvedShellClassName}>
       <img
         ref={imageRef}
         src={src}
