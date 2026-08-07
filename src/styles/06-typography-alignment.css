@@ -505,9 +505,9 @@ button {
 
 .chapter-nav b {
   font-family: var(--serif);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 400;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
 }
 
 .exhibit__sequence,

@@ -1996,3 +1996,510 @@ body.lightbox-open {
   }
 }
 
+
+
+/* Mobile: collection detail redesign (merged from former 08 override) ------- */
+/* Mobile collection-detail redesign only.
+ * Everything outside an individual collection page intentionally keeps the
+ * pre-redesign mobile UI.
+ */
+@media (max-width: 760px) {
+  .collection-page {
+    --mobile-chapter-height: 38px;
+    --mobile-card-space: clamp(66px, 18vw, 88px);
+  }
+
+  /* Collection cover / introduction ----------------------------------- */
+  .collection-page .collection-hero {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 0 46px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .collection-page .collection-hero__image {
+    order: 1;
+    align-self: stretch;
+    width: auto;
+    height: min(55svh, 520px);
+    margin: 0 var(--mobile-gutter);
+    border: 1px solid var(--soft-rule);
+  }
+
+  .collection-page .collection-hero__image .cover-drafting-frame__media {
+    width: calc(100% - 10px);
+    height: calc(100% - 10px);
+    margin: 5px;
+  }
+
+  .collection-page .collection-hero__copy {
+    order: 2;
+    align-self: stretch;
+    width: auto;
+    padding: 30px var(--mobile-gutter) 0;
+  }
+
+  .collection-page .back-link {
+    margin-bottom: 27px;
+    font-size: 7.5px;
+  }
+
+  .collection-page .collection-hero__ordinal {
+    margin-bottom: 13px;
+  }
+
+  .collection-page .collection-hero__eyebrow {
+    margin-bottom: 13px;
+  }
+
+  .collection-page .collection-hero h1 {
+    max-width: 12ch;
+    font-size: clamp(33px, 10vw, 45px);
+    line-height: 1.24;
+    letter-spacing: .08em;
+  }
+
+  .collection-page .collection-hero__english {
+    margin-top: 11px;
+  }
+
+  .collection-page .collection-hero__intro {
+    max-width: 29em;
+    margin-top: 24px;
+    font-size: 10.5px;
+    line-height: 2;
+  }
+
+  .collection-page .collection-hero__facts {
+    order: 3;
+    align-self: stretch;
+    width: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 18px;
+    margin: 30px var(--mobile-gutter) 0;
+    padding-top: 16px;
+    border-top-color: var(--soft-rule);
+  }
+
+  .collection-page .collection-hero__facts div {
+    gap: 6px;
+  }
+
+  .collection-page .collection-hero__facts dt {
+    font-size: 5.8px;
+  }
+
+  .collection-page .collection-hero__facts dd {
+    font-size: 8.4px;
+    line-height: 1.55;
+  }
+
+  /* Chapter rail ------------------------------------------------------- */
+  .collection-page .collection-body,
+  .collection-page .collection-body:not(.collection-body--single),
+  .collection-page .collection-body--single {
+    width: 100%;
+    display: block;
+  }
+
+  .collection-page .chapter-nav {
+    position: sticky;
+    z-index: 28;
+    top: var(--mobile-header-height);
+    width: 100%;
+    height: var(--mobile-chapter-height);
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-bottom: 1px solid var(--soft-rule);
+    background: color-mix(in srgb, var(--paper) 97%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .collection-page .chapter-nav > span {
+    display: none;
+  }
+
+  .collection-page .chapter-nav ol {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+    padding: 0 var(--mobile-gutter);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-padding-inline: var(--mobile-gutter);
+    scrollbar-width: none;
+  }
+
+  .collection-page .chapter-nav li,
+  .collection-page .chapter-nav li:last-child {
+    flex: 0 0 auto;
+    border: 0;
+  }
+
+  .collection-page .chapter-nav button,
+  .collection-page .chapter-nav li + li button {
+    width: auto;
+    min-height: var(--mobile-chapter-height);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 13px;
+    color: color-mix(in srgb, var(--muted) 88%, transparent);
+    white-space: nowrap;
+    transform: none !important;
+  }
+
+  .collection-page .chapter-nav li:first-child button {
+    padding-left: 0;
+  }
+
+  .collection-page .chapter-nav li:last-child button {
+    padding-right: 0;
+  }
+
+  .collection-page .chapter-nav li + li button::after {
+    top: 13px;
+    bottom: 13px;
+    left: 0;
+    background: var(--soft-rule);
+  }
+
+  .collection-page .chapter-nav button small,
+  .collection-page .chapter-nav button[aria-current="true"] small {
+    font-size: 5.4px;
+    letter-spacing: .08em;
+  }
+
+  .collection-page .chapter-nav button b {
+    font-size: 8.2px;
+    line-height: 1.35;
+    letter-spacing: .05em;
+  }
+
+  .collection-page .chapter-nav button::before,
+  .collection-page .chapter-nav button[aria-current="true"]::before {
+    bottom: 0 !important;
+    width: 24px !important;
+    height: 1px !important;
+    transition: opacity 150ms ease !important;
+    transform: translateX(-50%) !important;
+  }
+
+  .collection-page .chapter-nav button::before {
+    opacity: 0 !important;
+  }
+
+  .collection-page .chapter-nav button[aria-current="true"]::before {
+    opacity: 1 !important;
+  }
+
+  /* Chapter sections --------------------------------------------------- */
+  .collection-page .collection-story {
+    width: 100%;
+  }
+
+  .collection-page .exhibit,
+  .collection-page .density-air .exhibit,
+  .collection-page .density-record .exhibit {
+    display: block;
+    padding: 54px var(--mobile-gutter) 74px;
+    scroll-margin-top: calc(var(--mobile-header-height) + var(--mobile-chapter-height) + 4px);
+  }
+
+  .collection-page .exhibit__heading {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 10px 12px;
+    margin-bottom: 36px;
+    padding: 0 0 18px;
+    border-top: 0;
+    border-bottom: 1px solid var(--soft-rule);
+  }
+
+  .collection-page .exhibit__sequence {
+    padding-top: 5px;
+    font-size: 6.5px;
+  }
+
+  .collection-page .exhibit__heading h2 {
+    margin: 0 0 6px;
+    font-size: clamp(22px, 6.7vw, 29px);
+    line-height: 1.4;
+    letter-spacing: .085em;
+  }
+
+  .collection-page .exhibit__heading > div > p {
+    font-size: 6.5px;
+    line-height: 1.5;
+  }
+
+  .collection-page .exhibit__note {
+    grid-column: 2;
+    justify-self: start;
+    align-items: flex-start;
+    gap: 9px;
+    margin-top: 8px;
+  }
+
+  .collection-page .exhibit__note > svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .collection-page .exhibit__note > div {
+    gap: 3px;
+    text-align: left;
+  }
+
+  .collection-page .exhibit__grid {
+    display: block;
+  }
+
+  /* Photo cards -------------------------------------------------------- */
+  .collection-page .work-card,
+  .collection-page .exhibit--layout-focus .work-card,
+  .collection-page .exhibit--layout-focus .work-card--portrait,
+  .collection-page .exhibit--layout-focus .work-card--square,
+  .collection-page .exhibit--layout-pair .work-card,
+  .collection-page .exhibit--layout-trio .work-card--1,
+  .collection-page .exhibit--layout-trio .work-card--2,
+  .collection-page .exhibit--layout-trio .work-card--3,
+  .collection-page .exhibit--layout-editorial .work-card:nth-child(n),
+  .collection-page .exhibit--layout-grid .work-card,
+  .collection-page .exhibit--layout-sequence .work-card:nth-child(n) {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+
+  .collection-page .work-card + .work-card {
+    margin-top: var(--mobile-card-space) !important;
+  }
+
+  .collection-page .work-card__image {
+    width: 100%;
+  }
+
+  .collection-page .work-card__image img {
+    width: 100%;
+    max-height: min(74svh, 680px);
+    object-fit: contain;
+  }
+
+  .collection-page .work-card:not(.work-card--compact) .work-card__meta {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 0;
+    margin: 14px 0 0;
+    padding: 13px 0 0;
+  }
+
+  .collection-page .work-card:not(.work-card--compact) .work-card__meta > span {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    padding-top: 2px;
+    font-size: 6.8px;
+  }
+
+  .collection-page .work-card:not(.work-card--compact) .work-card__meta > div:not(.photo-display-details):not(.work-card__date-social) {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .collection-page .work-card__meta h4 {
+    margin: 0;
+    font-size: 15.5px;
+    line-height: 1.52;
+    letter-spacing: .085em;
+  }
+
+  .collection-page .work-card__meta > div > p {
+    margin-top: 5px;
+    font-size: 6.8px;
+    line-height: 1.5;
+    letter-spacing: .12em;
+  }
+
+  .collection-page .work-card:not(.work-card--compact) .work-card__meta > .work-card__date-social {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 11px;
+    padding-top: 9px;
+    border-top: 1px solid var(--soft-rule);
+  }
+
+  .collection-page .work-card__date-social time {
+    padding: 0;
+    font-size: 6.8px;
+    text-align: left;
+  }
+
+  .collection-page .work-card__date-social .photo-social-quick {
+    width: auto;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+    margin: 0;
+    transform: none;
+  }
+
+  .collection-page .photo-social-quick button {
+    min-width: 24px;
+    height: 20px;
+    padding-inline: 3px;
+  }
+
+  .collection-page .photo-social-quick span {
+    font-size: 6px;
+  }
+
+  /* Camera metadata ---------------------------------------------------- */
+  .collection-page .work-card:not(.work-card--compact) .photo-display-details {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    display: block;
+    margin-top: 17px;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--soft-rule);
+    border-bottom: 0;
+  }
+
+  .collection-page .work-card:not(.work-card--compact) .photo-display-details__parameters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0;
+    margin: 0;
+  }
+
+  .collection-page .work-card:not(.work-card--compact) .photo-display-details__parameters div {
+    position: relative;
+    min-width: 0;
+    display: grid;
+    gap: 5px;
+    padding: 10px 12px 11px 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--soft-rule) !important;
+  }
+
+  .collection-page .work-card:not(.work-card--compact) .photo-display-details__parameters div:nth-child(even) {
+    padding-right: 0 !important;
+    padding-left: 12px !important;
+    border-left: 1px solid var(--soft-rule) !important;
+  }
+
+  .collection-page .work-card:not(.work-card--compact) .photo-display-details__parameters div:nth-last-child(-n + 2) {
+    border-bottom: 0 !important;
+  }
+
+  .collection-page .work-card:not(.work-card--compact) .photo-display-details__parameters div::before {
+    display: none !important;
+  }
+
+  .collection-page .work-card:not(.work-card--compact) .photo-display-details__parameters dt {
+    font-size: 5.7px;
+    letter-spacing: .12em;
+  }
+
+  .collection-page .work-card:not(.work-card--compact) .photo-display-details__parameters dd {
+    overflow: hidden;
+    font-size: 7.8px;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+  }
+
+  .collection-page .work-card:not(.work-card--compact) .photo-display-details__description {
+    max-width: 30em;
+    margin: 13px 0 0;
+    padding: 13px 0 0;
+    border-top: 1px solid var(--soft-rule);
+    border-left: 0;
+    font-size: 9.7px;
+    line-height: 1.95;
+  }
+
+  /* Related photos / collection end ----------------------------------- */
+  .collection-page .related-photo-group {
+    max-width: 100%;
+    margin: 52px 0;
+  }
+
+  .collection-page .related-photo-group--pair .related-photo-group__grid,
+  .collection-page .related-photo-group--trio .related-photo-group__grid,
+  .collection-page .related-photo-group--grid .related-photo-group__grid,
+  .collection-page .related-photo-group--polaroid .related-photo-group__grid,
+  .collection-page .related-photo-group--filmstrip .related-photo-group__grid,
+  .collection-page .related-photo-group--contact .related-photo-group__grid,
+  .collection-page .related-photo-group--editorial .related-photo-group__grid,
+  .collection-page .related-photo-group--hero .related-photo-group__grid,
+  .collection-page .related-photo-group--stagger .related-photo-group__grid {
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+
+  .collection-page .collection-end {
+    min-height: 0;
+    padding: 30px var(--mobile-gutter) 36px;
+  }
+}
+
+@media (max-width: 390px) {
+  .collection-page .collection-hero h1 {
+    letter-spacing: .065em;
+  }
+
+  .collection-page .work-card__meta h4 {
+    font-size: 14.5px;
+  }
+}
+
+/* Mobile: collection chapter active underline ----------------------------- */
+@media (max-width: 760px) {
+  .collection-page .chapter-nav button {
+    position: relative;
+  }
+
+  .collection-page .chapter-nav button::before,
+  .collection-page .chapter-nav button[aria-current="true"]::before {
+    content: "" !important;
+    position: absolute !important;
+    z-index: 4 !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: 1px !important;
+    left: 50% !important;
+    display: block !important;
+    width: 28px !important;
+    height: 1px !important;
+    border: 0 !important;
+    background: var(--accent) !important;
+    transform: translateX(-50%) !important;
+    transform-origin: center !important;
+    pointer-events: none;
+  }
+
+  .collection-page .chapter-nav button::before {
+    opacity: 0 !important;
+  }
+
+  .collection-page .chapter-nav button[aria-current="true"]::before {
+    opacity: 1 !important;
+  }
+}
