@@ -1338,10 +1338,12 @@ footer.site-footer {
 
 /* About page: personal index entry --------------------------------------- */
 .about-page__index-link {
+  position: relative;
   width: min(100%, 720px);
   display: grid;
-  grid-template-columns: minmax(84px, .32fr) minmax(0, 1fr) auto;
-  align-items: center;
+  /* Keep the exact same two-column geometry as the contact row. */
+  grid-template-columns: minmax(84px, .32fr) minmax(0, 1fr);
+  align-items: baseline;
   gap: clamp(24px, 4vw, 58px);
   margin: calc(clamp(40px, 6vh, 68px) * -1) 0 clamp(40px, 6vh, 68px);
   padding: 17px 0;
@@ -1358,7 +1360,11 @@ footer.site-footer {
 }
 
 .about-page__index-link svg {
+  position: absolute;
+  top: 50%;
+  right: 0;
   color: var(--ink);
+  transform: translateY(-50%);
   transition: transform 260ms cubic-bezier(.22, .61, .36, 1), color 220ms ease;
 }
 
@@ -1368,20 +1374,65 @@ footer.site-footer {
 
 .about-page__index-link:hover svg {
   color: var(--accent);
-  transform: translate(2px, -2px);
+  transform: translate(2px, calc(-50% - 2px));
 }
 
 @media (max-width: 900px) {
   .about-page__index-link {
     width: 100%;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 9px 16px;
+    grid-template-columns: 1fr;
+    gap: 9px;
     margin: -34px 0 34px;
     padding: 15px 0;
   }
-
-  .about-page__index-link span {
-    grid-column: 1 / -1;
-  }
 }
 
+
+/* About/footer email: copy instead of invoking mailto -------------------- */
+button.about-page__contact {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  border-inline: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: copy;
+}
+
+.about-page__contact.is-copied,
+.site-footer__contact.is-copied {
+  color: var(--accent);
+}
+
+.about-page__contact:focus-visible,
+.site-footer__contact:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 4px;
+}
+
+button.site-footer__contact {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: fit-content;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: copy;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}

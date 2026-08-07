@@ -1,12 +1,32 @@
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight } from "@phosphor-icons/react";
 import { localizedAboutLabel } from "../../photo-utils";
 import { DeferredImage } from "../../shared-components";
+import { copyTextToClipboard } from "../../clipboard-utils";
 
 export function AboutPage({ content, language }) {
   const avatarSrc = String(content.site.aboutAvatarSrc || "").trim();
   const avatarAlt = String(content.site.aboutAvatarAlt || content.site.aboutName || "").trim();
   const contactEmail = String(content.site.contactEmail || "2228055359@qq.com").trim();
   const indexSiteUrl = "https://nav.hknterminal.top";
+  const [emailCopied, setEmailCopied] = useState(false);
+  const copyResetTimerRef = useRef(null);
+
+  useEffect(() => () => {
+    if (copyResetTimerRef.current) window.clearTimeout(copyResetTimerRef.current);
+  }, []);
+
+  const handleEmailCopy = async () => {
+    const copied = await copyTextToClipboard(contactEmail);
+    if (!copied) return;
+
+    setEmailCopied(true);
+    if (copyResetTimerRef.current) window.clearTimeout(copyResetTimerRef.current);
+    copyResetTimerRef.current = window.setTimeout(() => {
+      setEmailCopied(false);
+      copyResetTimerRef.current = null;
+    }, 1600);
+  };
 
   return (
     <main className="about-page" id="about" aria-labelledby="about-title">
@@ -31,10 +51,16 @@ export function AboutPage({ content, language }) {
           <p>{content.site.aboutEn}</p>
         </div>
         {contactEmail && (
-          <a className="about-page__contact" href={`mailto:${contactEmail}`}>
-            <span>{language === "zh" ? "联系邮箱" : "連絡先"}</span>
+          <button
+            className={`about-page__contact${emailCopied ? " is-copied" : ""}`}
+            type="button"
+            onClick={handleEmailCopy}
+            aria-label={language === "zh" ? `复制邮箱 ${contactEmail}` : `メールアドレス ${contactEmail} をコピー`}
+            title={language === "zh" ? "点击复制邮箱" : "クリックしてメールアドレスをコピー"}
+          >
+            <span aria-live="polite">{emailCopied ? (language === "zh" ? "已复制" : "コピー済み") : (language === "zh" ? "联系邮箱" : "連絡先")}</span>
             <b>{contactEmail}</b>
-          </a>
+          </button>
         )}
         <a
           className="about-page__index-link"

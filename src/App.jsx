@@ -17,6 +17,7 @@ import {
   RecentWorks,
 } from "./public/pages";
 import { findActiveCollection, photoTimestamp, publicPhotoTitle } from "./public/photo-utils";
+import { copyTextToClipboard } from "./public/clipboard-utils";
 import {
   isSameRenderedRoute,
   pageTransitionDirection,
@@ -42,6 +43,7 @@ export function App() {
   const [activeIndex, setActiveIndex] = useState(null);
   const [externalSocialPhotoId, setExternalSocialPhotoId] = useState(null);
   const [externalSocialOpen, setExternalSocialOpen] = useState(false);
+  const [footerEmailCopied, setFooterEmailCopied] = useState(false);
   const externalSocialCloseTimerRef = useRef(null);
   const activeIndexRef = useRef(null);
   const lightboxHistoryRef = useRef(null);
@@ -564,7 +566,23 @@ export function App() {
         <footer className="site-footer reveal">
           <a href="#top">{content.site.archiveName}</a>
           <p>{language === "zh" ? content.site.footerTextZh || content.site.footerText : content.site.footerText}</p>
-          {contactEmail && <a className="site-footer__contact" href={`mailto:${contactEmail}`}>{contactEmail}</a>}
+          {contactEmail && (
+            <button
+              className={`site-footer__contact${footerEmailCopied ? " is-copied" : ""}`}
+              type="button"
+              onClick={async () => {
+                const copied = await copyTextToClipboard(contactEmail);
+                if (!copied) return;
+                setFooterEmailCopied(true);
+                window.setTimeout(() => setFooterEmailCopied(false), 1600);
+              }}
+              aria-label={language === "zh" ? `复制邮箱 ${contactEmail}` : `メールアドレス ${contactEmail} をコピー`}
+              title={language === "zh" ? "点击复制邮箱" : "クリックしてメールアドレスをコピー"}
+            >
+              {contactEmail}
+              <span className="visually-hidden" aria-live="polite">{footerEmailCopied ? (language === "zh" ? "已复制" : "コピー済み") : ""}</span>
+            </button>
+          )}
           <p>{content.site.copyright}</p>
         </footer>
       </div>
