@@ -1,4 +1,4 @@
-import { ArrowLeft } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowUpRight } from "@phosphor-icons/react";
 import { localizedAboutLabel } from "../../photo-utils";
 import { DeferredImage } from "../../shared-components";
 
@@ -6,6 +6,7 @@ export function AboutPage({ content, language }) {
   const avatarSrc = String(content.site.aboutAvatarSrc || "").trim();
   const avatarAlt = String(content.site.aboutAvatarAlt || content.site.aboutName || "").trim();
   const contactEmail = String(content.site.contactEmail || "2228055359@qq.com").trim();
+  const indexSiteUrl = "https://nav.hknterminal.top";
 
   return (
     <main className="about-page" id="about" aria-labelledby="about-title">
@@ -35,6 +36,17 @@ export function AboutPage({ content, language }) {
             <b>{contactEmail}</b>
           </a>
         )}
+        <a
+          className="about-page__index-link"
+          href={indexSiteUrl}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={language === "zh" ? "前往我的索引站（新标签页打开）" : "インデックスサイトへ（新しいタブで開く）"}
+        >
+          <span>{language === "zh" ? "个人索引" : "インデックス"}</span>
+          <b>nav.hknterminal.top</b>
+          <ArrowUpRight size={16} weight="thin" aria-hidden="true" />
+        </a>
         <a className="text-link" href="#/collections"><ArrowLeft size={17} weight="thin" /><span>{language === "zh" ? "返回作品集" : "作品集へ戻る"}</span></a>
       </div>
     </main>

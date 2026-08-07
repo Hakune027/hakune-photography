@@ -1803,3 +1803,25 @@ html {
   }
 }
 
+/* About page: personal index entry --------------------------------------- */
+.about-page__index-link {
+  font-family: var(--sans);
+  letter-spacing: .09em;
+}
+
+.about-page__index-link span {
+  font-size: 7px;
+  letter-spacing: .18em;
+}
+
+.about-page__index-link b {
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+
+@media (max-width: 900px) {
+  .about-page__index-link b {
+    font-size: 9px;
+  }
+}
+

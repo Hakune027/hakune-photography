@@ -1336,3 +1336,52 @@ footer.site-footer {
   display: none;
 }
 
+/* About page: personal index entry --------------------------------------- */
+.about-page__index-link {
+  width: min(100%, 720px);
+  display: grid;
+  grid-template-columns: minmax(84px, .32fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(24px, 4vw, 58px);
+  margin: calc(clamp(40px, 6vh, 68px) * -1) 0 clamp(40px, 6vh, 68px);
+  padding: 17px 0;
+  border-bottom: 1px solid var(--soft-rule);
+  color: var(--muted);
+  transition: color 220ms ease, border-color 260ms ease;
+}
+
+.about-page__index-link b {
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.about-page__index-link svg {
+  color: var(--ink);
+  transition: transform 260ms cubic-bezier(.22, .61, .36, 1), color 220ms ease;
+}
+
+.about-page__index-link:hover {
+  color: var(--accent);
+}
+
+.about-page__index-link:hover svg {
+  color: var(--accent);
+  transform: translate(2px, -2px);
+}
+
+@media (max-width: 900px) {
+  .about-page__index-link {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 9px 16px;
+    margin: -34px 0 34px;
+    padding: 15px 0;
+  }
+
+  .about-page__index-link span {
+    grid-column: 1 / -1;
+  }
+}
+
