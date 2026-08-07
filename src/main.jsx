@@ -4,21 +4,18 @@ import { App } from "./App.jsx";
 import "./styles.css";
 import "./motion.css";
 import { setDocumentFavicon } from "./site-assets";
+import {
+  PUBLIC_LANGUAGE_STORAGE_KEY,
+  PUBLIC_THEME_STORAGE_KEY,
+  documentLanguage,
+  readStoredChoice,
+} from "./shared/preferences.js";
 
 setDocumentFavicon("");
 
-function readInitialPreference(key, allowed, fallback) {
-  try {
-    const value = window.localStorage.getItem(key);
-    return allowed.includes(value) ? value : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-const initialLanguage = readInitialPreference("hakune-language-v4", ["zh", "ja"], "zh");
-const initialThemeMode = readInitialPreference("hakune-theme-mode-v2", ["light", "dark"], "light");
-document.documentElement.lang = initialLanguage === "zh" ? "zh-CN" : "ja";
+const initialLanguage = readStoredChoice(PUBLIC_LANGUAGE_STORAGE_KEY, ["zh", "ja"], "zh");
+const initialThemeMode = readStoredChoice(PUBLIC_THEME_STORAGE_KEY, ["light", "dark"], "light");
+document.documentElement.lang = documentLanguage(initialLanguage);
 document.documentElement.dataset.themeMode = initialThemeMode;
 document.documentElement.style.colorScheme = initialThemeMode;
 

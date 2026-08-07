@@ -1,0 +1,42 @@
+import { ArrowLeft } from "@phosphor-icons/react";
+import { localizedAboutLabel } from "../../photo-utils";
+import { DeferredImage } from "../../shared-components";
+
+export function AboutPage({ content, language }) {
+  const avatarSrc = String(content.site.aboutAvatarSrc || "").trim();
+  const avatarAlt = String(content.site.aboutAvatarAlt || content.site.aboutName || "").trim();
+  const contactEmail = String(content.site.contactEmail || "2228055359@qq.com").trim();
+
+  return (
+    <main className="about-page" id="about" aria-labelledby="about-title">
+      <div className="about-page__heading reveal">
+        <p className="section-label">{localizedAboutLabel(content.site, language)}</p>
+        <p className="about-page__lead" lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.aboutLeadZh || content.site.aboutLead : content.site.aboutLead}</p>
+      </div>
+      <div className="about-page__body reveal">
+        <p>PHOTOGRAPHER / ARCHIVE KEEPER</p>
+        <section className={`about-page__identity${avatarSrc ? " has-avatar" : ""}`}>
+          {avatarSrc && (
+            <figure className="about-page__portrait">
+              <span className="about-page__portrait-frame" aria-hidden="true" />
+              <span className="about-page__portrait-corner" aria-hidden="true" />
+              <DeferredImage src={avatarSrc} alt={avatarAlt} decoding="async" showPlaceholder={false} />
+            </figure>
+          )}
+          <h1 id="about-title">{content.site.aboutName}</h1>
+        </section>
+        <div className="about-page__copy">
+          <p lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.aboutZh || content.site.aboutJa : content.site.aboutJa}</p>
+          <p>{content.site.aboutEn}</p>
+        </div>
+        {contactEmail && (
+          <a className="about-page__contact" href={`mailto:${contactEmail}`}>
+            <span>{language === "zh" ? "联系邮箱" : "連絡先"}</span>
+            <b>{contactEmail}</b>
+          </a>
+        )}
+        <a className="text-link" href="#/collections"><ArrowLeft size={17} weight="thin" /><span>{language === "zh" ? "返回作品集" : "作品集へ戻る"}</span></a>
+      </div>
+    </main>
+  );
+}

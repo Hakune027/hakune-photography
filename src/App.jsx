@@ -4,7 +4,7 @@ import portfolioContent from "../content/site.json";
 import { createPublicPhotoNumberMap, publicPhotoIds } from "./content-model";
 import { createRevealController, notifyContentMotionReleased } from "./motion-controller";
 import { setDocumentFavicon } from "./site-assets";
-import { Lightbox } from "./public/Lightbox";
+import { Lightbox } from "./public/modules/lightbox/index.js";
 import {
   AboutPage,
   ArchiveNavigation,
@@ -27,6 +27,14 @@ import {
 import { AmbientField, LanguageSwitcher, PageTransitionWipe, ThemeModeSwitcher } from "./public/shared-components";
 import { PhotoSocialControls } from "./public/social-components";
 import { normalizeThemeMode, resolveThemeTokens, setDocumentMeta, siteShareDescription } from "./public/theme-utils";
+import { loadStudioContent } from "./studio/api.js";
+import {
+  PUBLIC_LANGUAGE_STORAGE_KEY,
+  PUBLIC_THEME_STORAGE_KEY,
+  documentLanguage,
+  readStoredChoice,
+  writeStoredValue,
+} from "./shared/preferences.js";
 
 export function App() {
   const [content, setContent] = useState(portfolioContent);
@@ -38,21 +46,8 @@ export function App() {
   const activeIndexRef = useRef(null);
   const lightboxHistoryRef = useRef(null);
   const [previewCollectionId, setPreviewCollectionId] = useState(null);
-  const [language, setLanguage] = useState(() => {
-    try {
-      const storedLanguage = window.localStorage.getItem("hakune-language-v4");
-      return storedLanguage === "zh" || storedLanguage === "ja" ? storedLanguage : "zh";
-    } catch {
-      return "zh";
-    }
-  });
-  const [themeMode, setThemeMode] = useState(() => {
-    try {
-      return normalizeThemeMode(window.localStorage.getItem("hakune-theme-mode-v2"), "light");
-    } catch {
-      return "light";
-    }
-  });
+  const [language, setLanguage] = useState(() => readStoredChoice(PUBLIC_LANGUAGE_STORAGE_KEY, ["zh", "ja"], "zh"));
+  const [themeMode, setThemeMode] = useState(() => readStoredChoice(PUBLIC_THEME_STORAGE_KEY, ["light", "dark"], "light"));
   const [route, setRoute] = useState(routeFromHash);
   const routeRef = useRef(route);
   const motionRootRef = useRef(null);
@@ -264,23 +259,15 @@ export function App() {
   }, [isStudioPreview]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem("hakune-language-v4", language);
-    } catch {
-      // Storage can be unavailable in private browsing; the current session still works.
-    }
-    document.documentElement.lang = language === "zh" ? "zh-CN" : "ja";
+    writeStoredValue(PUBLIC_LANGUAGE_STORAGE_KEY, language);
+    document.documentElement.lang = documentLanguage(language);
   }, [language]);
 
   useLayoutEffect(() => {
     const mode = normalizeThemeMode(themeMode, "light");
     const root = document.documentElement;
 
-    try {
-      window.localStorage.setItem("hakune-theme-mode-v2", mode);
-    } catch {
-      // Ignore storage failures; the current session still reflects the choice.
-    }
+    writeStoredValue(PUBLIC_THEME_STORAGE_KEY, mode);
 
     root.dataset.themeMode = mode;
     root.style.colorScheme = mode;
@@ -391,8 +378,7 @@ export function App() {
     };
 
     if (import.meta.env.DEV && !isStudioPreview) {
-      fetch("/__studio/content", { cache: "no-store" })
-        .then((response) => response.ok ? response.json() : null)
+      loadStudioContent({ cache: "no-store" })
         .then((latest) => { if (latest) setContent(latest); })
         .catch(() => {});
     }

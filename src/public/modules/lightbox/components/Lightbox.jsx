@@ -1,0 +1,324 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, X } from "@phosphor-icons/react";
+import { localizedPhotoDescription, photoLocation, publicPhotoEnglishTitle, publicPhotoTitle } from "../../../photo-utils";
+import { DeferredImage } from "../../../shared-components";
+import { PhotoSocialControls } from "../../social/index.js";
+
+export function Lightbox({ index, works, archiveName, onClose, onMove, language, publicNumberMap }) {
+  const work = works[index];
+  const touchStart = useRef(null);
+  const pinchState = useRef(null);
+  const dragState = useRef(null);
+  const pointerMovedRef = useRef(false);
+  const viewportRef = useRef(null);
+  const closeTimerRef = useRef(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [lightboxState, setLightboxState] = useState("enter");
+  const [socialPanelOpen, setSocialPanelOpen] = useState(false);
+
+  const resetZoom = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setIsDragging(false);
+    pinchState.current = null;
+    dragState.current = null;
+  }, []);
+
+  useEffect(() => {
+    resetZoom();
+    setSocialPanelOpen(false);
+    setLightboxState("enter");
+    const frame = window.requestAnimationFrame(() => {
+      setLightboxState("entered");
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [work?.id, resetZoom]);
+
+  useEffect(() => () => {
+    window.clearTimeout(closeTimerRef.current);
+  }, []);
+
+  const requestClose = useCallback(() => {
+    if (lightboxState === "closing") return;
+    setLightboxState("closing");
+    window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = window.setTimeout(() => {
+      onClose();
+    }, 280);
+  }, [lightboxState, onClose]);
+
+  useEffect(() => {
+    document.documentElement.classList.add("lightbox-open");
+    document.body.classList.add("lightbox-open");
+    return () => {
+      document.documentElement.classList.remove("lightbox-open");
+      document.body.classList.remove("lightbox-open");
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (socialPanelOpen) {
+        if (event.key === "Escape") setSocialPanelOpen(false);
+        return;
+      }
+
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) {
+        event.preventDefault();
+      }
+
+      if (event.key === "Escape") {
+        if (zoom > 1) resetZoom();
+        else requestClose();
+      }
+      if (event.key === "ArrowLeft" && zoom === 1) onMove(-1);
+      if (event.key === "ArrowRight" && zoom === 1) onMove(1);
+      if ((event.key === "0" || event.key === "Home") && zoom > 1) resetZoom();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onMove, requestClose, resetZoom, socialPanelOpen, zoom]);
+
+  if (!work) return null;
+
+  const publicNumber = publicNumberMap.get(work.id) || String(index + 1).padStart(2, "0");
+  const displayTitle = publicPhotoTitle(work, language, publicNumber);
+  const displayEnglish = publicPhotoEnglishTitle(work);
+  const location = photoLocation(work, language);
+  const locationHref = location
+    ? `https://api.map.baidu.com/marker?location=${location.latitude},${location.longitude}&title=${encodeURIComponent(location.label || location.coordinateLabel)}&content=${encodeURIComponent(location.coordinateLabel)}&output=html&coord_type=wgs84&src=webapp.hknterminal.top`
+    : "";
+
+  const touchDistance = (touches) => {
+    if (!touches || touches.length < 2) return 0;
+    const deltaX = touches[1].clientX - touches[0].clientX;
+    const deltaY = touches[1].clientY - touches[0].clientY;
+    return Math.hypot(deltaX, deltaY);
+  };
+
+  const touchMidpoint = (touches) => {
+    if (!touches || touches.length < 2) return null;
+    return {
+      x: (touches[0].clientX + touches[1].clientX) / 2,
+      y: (touches[0].clientY + touches[1].clientY) / 2,
+    };
+  };
+
+  const handleTouchStart = (event) => {
+    if (event.touches.length >= 2) {
+      const distance = touchDistance(event.touches);
+      const midpoint = touchMidpoint(event.touches);
+      const viewportRect = viewportRef.current?.getBoundingClientRect();
+      if (distance > 0 && midpoint && viewportRect) {
+        pinchState.current = {
+          distance,
+          zoom,
+          panX: pan.x,
+          panY: pan.y,
+          midpointX: midpoint.x,
+          midpointY: midpoint.y,
+          centerX: viewportRect.left + viewportRect.width / 2,
+          centerY: viewportRect.top + viewportRect.height / 2,
+        };
+        touchStart.current = null;
+      }
+      return;
+    }
+
+    if (event.touches.length === 1 && zoom === 1) {
+      touchStart.current = event.touches[0].clientX;
+    }
+  };
+
+  const handleTouchMove = (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const scrollableRegion = target?.closest(".lightbox-social__content, .lightbox__caption");
+    if (event.touches.length < 2 && !scrollableRegion) event.preventDefault();
+
+    const pinch = pinchState.current;
+    if (event.touches.length < 2 || !pinch) return;
+    event.preventDefault();
+
+    const distance = touchDistance(event.touches);
+    const midpoint = touchMidpoint(event.touches);
+    if (!distance || !midpoint) return;
+
+    const nextZoom = Math.min(4, Math.max(1, pinch.zoom * (distance / pinch.distance)));
+    if (nextZoom <= 1) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      return;
+    }
+
+    // Preserve the image point beneath the initial finger midpoint. Moving the
+    // midpoint also pans naturally, so the zoom follows the fingers instead of
+    // expanding around the viewport center.
+    const localX = (pinch.midpointX - pinch.centerX - pinch.panX) / pinch.zoom;
+    const localY = (pinch.midpointY - pinch.centerY - pinch.panY) / pinch.zoom;
+    const nextPanX = midpoint.x - pinch.centerX - localX * nextZoom;
+    const nextPanY = midpoint.y - pinch.centerY - localY * nextZoom;
+
+    setZoom(nextZoom);
+    setPan({ x: nextPanX, y: nextPanY });
+  };
+
+  const handleTouchEnd = (event) => {
+    if (pinchState.current) {
+      if (event.touches.length < 2) pinchState.current = null;
+      touchStart.current = null;
+      setZoom((currentZoom) => {
+        if (currentZoom >= 1.04) return currentZoom;
+        setPan({ x: 0, y: 0 });
+        return 1;
+      });
+      return;
+    }
+
+    if (zoom > 1 || touchStart.current === null || !event.changedTouches.length) {
+      touchStart.current = null;
+      return;
+    }
+    const distance = event.changedTouches[0].clientX - touchStart.current;
+    if (Math.abs(distance) > 48) onMove(distance > 0 ? -1 : 1);
+    touchStart.current = null;
+  };
+
+  const handleWheel = (event) => {
+    event.preventDefault();
+    const nextZoom = Math.min(4, Math.max(1, zoom + (event.deltaY < 0 ? 0.35 : -0.35)));
+    setZoom(nextZoom);
+    if (nextZoom === 1) setPan({ x: 0, y: 0 });
+  };
+
+  const handleLightboxWheelCapture = (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const scrollableRegion = target?.closest(".lightbox-social__content, .lightbox__caption");
+
+    if (scrollableRegion) {
+      const canScrollUp = scrollableRegion.scrollTop > 0;
+      const canScrollDown = scrollableRegion.scrollTop + scrollableRegion.clientHeight < scrollableRegion.scrollHeight - 1;
+      if ((event.deltaY < 0 && canScrollUp) || (event.deltaY > 0 && canScrollDown)) return;
+    }
+
+    event.preventDefault();
+  };
+
+  const handlePointerDown = (event) => {
+    pointerMovedRef.current = false;
+    if (zoom <= 1 || event.button !== 0) return;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    dragState.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      panX: pan.x,
+      panY: pan.y,
+    };
+    setIsDragging(true);
+  };
+
+  const handlePointerMove = (event) => {
+    const drag = dragState.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) pointerMovedRef.current = true;
+    setPan({ x: drag.panX + deltaX, y: drag.panY + deltaY });
+  };
+
+  const stopDragging = (event) => {
+    if (!dragState.current) return;
+    event.currentTarget.releasePointerCapture?.(event.pointerId);
+    dragState.current = null;
+    setIsDragging(false);
+  };
+
+
+
+  return (
+    <div
+      className={`lightbox lightbox--${lightboxState}${zoom > 1 ? " is-zoomed" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${displayTitle} — ${displayEnglish}`}
+      onWheelCapture={handleLightboxWheelCapture}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+    >
+      <div className="lightbox__top">
+        <span>{archiveName}</span>
+        <span>{String(index + 1).padStart(2, "0")} / {String(works.length).padStart(2, "0")}</span>
+        <div className="lightbox__top-actions">
+          <PhotoSocialControls photoId={work.id} language={language} open={socialPanelOpen} onOpenChange={setSocialPanelOpen} />
+          <button type="button" className="icon-button" onClick={requestClose} aria-label="关闭全屏查看"><X size={22} weight="thin" /></button>
+        </div>
+      </div>
+      <div className="lightbox__stage">
+        <button type="button" className="icon-button lightbox__previous" onClick={() => onMove(-1)} aria-label="上一张作品" disabled={zoom > 1}><ArrowLeft size={24} weight="thin" /></button>
+        <div
+          ref={viewportRef}
+          className={`lightbox__image-viewport${isDragging ? " is-dragging" : ""}`}
+          onWheel={handleWheel}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={stopDragging}
+          onPointerCancel={stopDragging}
+        >
+          <DeferredImage
+            src={work.src}
+            alt={work.alt || `${displayTitle}，${work.date}`}
+            draggable="false"
+            shellClassName="deferred-image-shell--lightbox"
+            showPlaceholder={false}
+            style={{
+              "--lightbox-pan-x": `${pan.x}px`,
+              "--lightbox-pan-y": `${pan.y}px`,
+              "--lightbox-zoom": zoom,
+            }}
+          />
+          {zoom > 1 && (
+            <span className="lightbox__zoom-status" aria-hidden="true">{Math.round(zoom * 100)}%</span>
+          )}
+        </div>
+        <button type="button" className="icon-button lightbox__next" onClick={() => onMove(1)} aria-label="下一张作品" disabled={zoom > 1}><ArrowRight size={24} weight="thin" /></button>
+      </div>
+      <div className="lightbox__caption has-location">
+        <div className="lightbox__identity">
+          <p className="lightbox__identity-title" lang={language === "zh" ? "zh-CN" : "ja"}>{displayTitle}</p>
+          {displayEnglish && <p className="lightbox__identity-en">{displayEnglish}</p>}
+          {localizedPhotoDescription(work, language).trim() && (
+            <p className="lightbox__description" lang={language === "zh" ? "zh-CN" : "ja"}>{localizedPhotoDescription(work, language)}</p>
+          )}
+        </div>
+        <dl className="lightbox__metadata">
+          <div><dt>CAPTURE</dt><dd>{work.capturedAt || work.date}</dd></div>
+          <div><dt>FOCAL LENGTH</dt><dd>{[work.focal35 && `${work.focal35} EQ.`, work.focal].filter(Boolean).join(" / ") || "—"}</dd></div>
+          <div><dt>APERTURE</dt><dd>{work.aperture || "—"}</dd></div>
+          <div><dt>EXPOSURE / FILE</dt><dd>{[work.shutter, work.iso, work.dimensions].filter(Boolean).join(" / ") || "—"}</dd></div>
+        </dl>
+        <section className="lightbox__location" aria-label={language === "zh" ? "照片拍摄坐标" : "写真の撮影座標"}>
+          <div className="lightbox__location-meta">
+            <span className="lightbox__location-label">LOCATION</span>
+            {location ? (
+              <a
+                className="lightbox__location-link"
+                href={locationHref}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={(language === "zh" ? "在地图中查看坐标：" : "地図で座標を見る：") + location.coordinateLabel}
+              >
+                {location.coordinateLabel}
+              </a>
+            ) : (
+              <span className="lightbox__location-empty">{language === "zh" ? "无信息" : "情報なし"}</span>
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

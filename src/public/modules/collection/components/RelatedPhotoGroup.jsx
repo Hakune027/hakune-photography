@@ -1,0 +1,42 @@
+import { relatedPhotoGroupModel } from "../utils/collection-model.js";
+import { WorkCard } from "./WorkCard.jsx";
+
+export function RelatedPhotoGroup({
+  group,
+  groupIndex,
+  photoMap,
+  exhibit,
+  onOpen,
+  onSocialOpen,
+  language,
+  publicNumberMap,
+  cardPrefix,
+  priority = false,
+  className = "",
+  maxHeightVh = 62,
+}) {
+  const model = relatedPhotoGroupModel(group, exhibit, photoMap);
+  if (model.photoIds.length < 2) return null;
+
+  return (
+    <aside className={`related-photo-group related-photo-group--${model.layout}${className ? ` ${className}` : ""}`} aria-label={language === "zh" ? `关联影像组 ${groupIndex + 1}` : `関連写真セット ${groupIndex + 1}`}>
+      <div className="related-photo-group__grid">
+        {model.photoIds.map((photoId, index) => (
+          <WorkCard
+            work={photoMap.get(photoId)}
+            position={index + 1}
+            onOpen={onOpen}
+            onSocialOpen={onSocialOpen}
+            language={language}
+            publicNumber={publicNumberMap.get(photoId) || String((model.positions.get(photoId) ?? index) + 1).padStart(2, "0")}
+            cardId={`${cardPrefix}-${group.id}-${photoId}-${index}`}
+            priority={priority && index < 2}
+            compact
+            maxHeightVh={maxHeightVh}
+            key={`${group.id}-${photoId}`}
+          />
+        ))}
+      </div>
+    </aside>
+  );
+}

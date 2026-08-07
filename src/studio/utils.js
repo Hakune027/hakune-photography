@@ -1,9 +1,6 @@
 import { createPublicPhotoNumberMap } from "../content-model";
 
-export function normalizeThemeMode(value, fallback = "light") {
-  return value === "dark" || value === "light" ? value : fallback;
-}
-
+export { normalizeThemeMode } from "../shared/preferences.js";
 
 
 export const clone = (value) => structuredClone(value);

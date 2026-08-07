@@ -17,33 +17,29 @@ import {
 import "./studio.css";
 import { chapterPhotoIds, normalizeContent } from "./content-model";
 import { setDocumentFavicon } from "./site-assets";
-import { SocialAdminPanel } from "./SocialAdminPanel";
+import { SocialAdminPanel } from "./studio/modules/social/index.js";
 import { previewDevices, primaryViews } from "./studio/config";
 import { LoadingScreen } from "./studio/LoadingScreen";
-import { ChapterPanel } from "./studio/panels/ChapterPanel";
-import { CollectionPanel } from "./studio/panels/CollectionPanel";
-import { PhotosPanel } from "./studio/panels/PhotosPanel";
-import { SitePanel } from "./studio/panels/SitePanel";
-import { StatusPill, StudioUiContext } from "./studio/ui";
-import { clone, normalizeThemeMode } from "./studio/utils";
+import { ChapterPanel } from "./studio/modules/chapters/index.js";
+import { CollectionPanel } from "./studio/modules/collections/index.js";
+import { PhotosPanel } from "./studio/modules/photos/index.js";
+import { SitePanel } from "./studio/modules/site/index.js";
+import { StatusPill, StudioLanguageProvider } from "./studio/ui";
+import { clone } from "./studio/utils";
+import { loadStudioContent, saveStudioContent } from "./studio/api.js";
+import {
+  STUDIO_LANGUAGE_STORAGE_KEY,
+  STUDIO_THEME_STORAGE_KEY,
+  documentLanguage,
+  normalizeThemeMode,
+  readStoredChoice,
+  writeStoredValue,
+} from "./shared/preferences.js";
 
 export function Studio() {
-  const [uiLanguage, setUiLanguage] = useState(() => {
-    try {
-      return window.localStorage.getItem("hakune-studio-ui-language") === "ja" ? "ja" : "zh";
-    } catch {
-      return "zh";
-    }
-  });
-  const [uiTheme, setUiTheme] = useState(() => {
-    try {
-      return normalizeThemeMode(window.localStorage.getItem("hakune-studio-theme-mode-v1"), "light");
-    } catch {
-      return "light";
-    }
-  });
+  const [uiLanguage, setUiLanguage] = useState(() => readStoredChoice(STUDIO_LANGUAGE_STORAGE_KEY, ["zh", "ja"], "zh"));
+  const [uiTheme, setUiTheme] = useState(() => readStoredChoice(STUDIO_THEME_STORAGE_KEY, ["light", "dark"], "light"));
   const ui = (zh, ja) => uiLanguage === "ja" ? ja : zh;
-  const uiContextValue = useMemo(() => ({ language: uiLanguage, ui }), [uiLanguage]);
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState("");
   const [view, setView] = useState("site");
@@ -70,9 +66,9 @@ export function Studio() {
   const load = async () => {
     setError("");
     try {
-      const response = await fetch("/__studio/content");
-      if (!response.ok) throw new Error(ui("请确认 Studio 是通过 npm run studio 启动的。", "Studio が npm run studio で起動されているか確認してください。"));
-      const content = normalizeContent(await response.json());
+      const content = normalizeContent(await loadStudioContent({
+        fallbackMessage: ui("请确认 Studio 是通过 npm run studio 启动的。", "Studio が npm run studio で起動されているか確認してください。"),
+      }));
       const collectionId = content.site.defaultCollectionId || content.collections[0]?.id || "";
       setDraft(content);
       setSelectedPhotoId(content.photos[0]?.id || "");
@@ -90,21 +86,13 @@ export function Studio() {
   useEffect(() => { load(); }, []);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem("hakune-studio-ui-language", uiLanguage);
-    } catch {
-      // Storage can be unavailable in private browsing; the current session still works.
-    }
-    document.documentElement.lang = uiLanguage === "ja" ? "ja" : "zh-CN";
+    writeStoredValue(STUDIO_LANGUAGE_STORAGE_KEY, uiLanguage);
+    document.documentElement.lang = documentLanguage(uiLanguage);
   }, [uiLanguage]);
 
   useEffect(() => {
     const mode = normalizeThemeMode(uiTheme, "light");
-    try {
-      window.localStorage.setItem("hakune-studio-theme-mode-v1", mode);
-    } catch {
-      // Storage can be unavailable in private browsing; the current session still works.
-    }
+    writeStoredValue(STUDIO_THEME_STORAGE_KEY, mode);
     document.documentElement.dataset.studioThemeMode = mode;
     document.documentElement.style.colorScheme = mode;
     return () => {
@@ -213,12 +201,7 @@ export function Studio() {
     setSaveState("saving");
 
     try {
-      const response = await fetch("/__studio/content", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(contentToSave),
-      });
-      if (!response.ok) throw new Error(await response.text());
+      await saveStudioContent(contentToSave);
 
       const hasNewerChanges = draftRevisionRef.current !== saveRevision;
       setSaveState(hasNewerChanges ? "dirty" : "saved");
@@ -293,9 +276,9 @@ export function Studio() {
 
   if (!draft) {
     return (
-      <StudioUiContext.Provider value={uiContextValue}>
+      <StudioLanguageProvider language={uiLanguage}>
         <LoadingScreen error={error} onRetry={load} ui={ui} />
-      </StudioUiContext.Provider>
+      </StudioLanguageProvider>
     );
   }
 
@@ -309,7 +292,7 @@ export function Studio() {
       : view;
 
   return (
-    <StudioUiContext.Provider value={uiContextValue}>
+    <StudioLanguageProvider language={uiLanguage}>
     <div className="studio-shell" data-ui-language={uiLanguage} data-theme={uiTheme}>
       <aside className="studio-sidebar">
         <div className="studio-brand"><span>HAKUNE</span><small>CONTENT STUDIO</small></div>
@@ -382,6 +365,6 @@ export function Studio() {
         </div>
       </main>
     </div>
-    </StudioUiContext.Provider>
+    </StudioLanguageProvider>
   );
 }

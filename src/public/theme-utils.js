@@ -1,9 +1,6 @@
 
 
-export function normalizeThemeMode(value, fallback = "light") {
-  return value === "dark" || value === "light" ? value : fallback;
-}
-
+export { normalizeThemeMode } from "../shared/preferences.js";
 
 
 export function siteShareDescription(site = {}) {
