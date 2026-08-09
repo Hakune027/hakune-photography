@@ -124,10 +124,10 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
     if (!window.confirm(ui(
       `删除${label}？
 
-这些照片会从资料库、所有分类和章节中移除。章节本身会保留，磁盘中的原始照片文件不会删除。`,
+这些照片会从资料库、所有分类和章节中移除。章节本身会保留。保存后，Studio 导入时生成且不再被使用的 WebP 与缩略图也会自动清理；你电脑上的原始照片不会删除。`,
       `${label}を削除しますか？
 
-写真はライブラリ、すべての作品集と章から取り除かれます。章自体とディスク上の元画像は削除されません。`,
+写真はライブラリ、すべての作品集と章から取り除かれます。章自体は残ります。保存後、Studio が生成した未使用の WebP とサムネイルも自動的に削除されます。PC 上の元画像は削除されません。`,
     ))) return;
 
     const deleted = new Set(uniqueIds);
@@ -421,7 +421,7 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
                       </div>
 
                       <section className="asset-delete-zone is-deletable">
-                        <div><span>DELETE RECORD</span><strong>{ui("从编辑器删除照片记录", "エディターから写真記録を削除")}</strong><p>{ui("会从资料库、全部作品集和章节中移除，但磁盘中的原始照片文件不会删除。", "ライブラリ、すべての作品集と章から削除しますが、ディスク上の元画像は削除しません。")}</p></div>
+                        <div><span>DELETE RECORD</span><strong>{ui("从编辑器删除照片", "エディターから写真を削除")}</strong><p>{ui("会从资料库、全部作品集和章节中移除。保存后，未再被引用的 Studio WebP 与缩略图会自动清理；电脑上的原始照片不受影响。", "ライブラリ、すべての作品集と章から削除します。保存後、参照されなくなった Studio WebP とサムネイルは自動的に削除され、PC 上の元画像には影響しません。")}</p></div>
                         <button type="button" onClick={deletePhoto}><Trash size={15} /> {ui("删除", "削除")}</button>
                       </section>
                     </section>

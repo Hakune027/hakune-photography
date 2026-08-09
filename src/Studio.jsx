@@ -201,7 +201,7 @@ export function Studio() {
     setSaveState("saving");
 
     try {
-      await saveStudioContent(contentToSave);
+      const saveResult = await saveStudioContent(contentToSave);
 
       const hasNewerChanges = draftRevisionRef.current !== saveRevision;
       setSaveState(hasNewerChanges ? "dirty" : "saved");
@@ -216,6 +216,13 @@ export function Studio() {
         const channel = new BroadcastChannel("hakune-studio-content");
         channel.postMessage({ type: "saved", content: contentToSave });
         channel.close();
+      }
+
+      if (saveResult?.cleanupWarning) {
+        window.alert(ui(
+          `内容已经保存，但未能清理部分未使用的 WebP：${saveResult.cleanupWarning}`,
+          `内容は保存されましたが、一部の未使用 WebP を削除できませんでした：${saveResult.cleanupWarning}`,
+        ));
       }
     } catch (saveError) {
       setSaveState("error");
