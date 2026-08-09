@@ -98,11 +98,11 @@ footer {
   }
 }
 
-/* v186: restore a restrained Chinese editorial serif.
-   Use complete Simplified Chinese system serif faces before the Japanese
-   font so one line does not mix incompatible glyph weights. */
+/* v186/v195: keep the restrained Chinese editorial serif, but use the
+   bundled Simplified Chinese face so glyph weight and metrics do not depend
+   on the operating system. */
 html[lang^="zh"] {
-  --serif: "Songti SC", STSong, SimSun, "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  --serif: "Noto Serif SC", "Noto Serif JP", serif;
 }
 
 html[lang^="zh"] .section-intro h2,
@@ -241,7 +241,8 @@ html[lang^="zh"] .archive-page h1 {
 }
 
 body {
-  -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
 }
 
 button {
@@ -1432,7 +1433,7 @@ footer a {
 
 :root {
   --serif-ja: "Noto Serif JP", "Noto Serif CJK JP", "Source Han Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
-  --serif-zh: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", STSong, "Noto Serif JP", SimSun, serif;
+  --serif-zh: "Noto Serif SC", "Noto Serif JP", serif;
 }
 
 html[lang="ja"] {
@@ -1825,3 +1826,35 @@ html {
   }
 }
 
+
+
+/* v195: cross-device font stability ------------------------------------ */
+/*
+ * Keep glyph metrics stable across Windows/macOS/iOS/Android:
+ * - Chinese/Japanese serif text uses bundled webfonts instead of OS fonts.
+ * - Browser text autosizing and synthetic weights/styles are disabled.
+ * - Unstyled <b>/<strong> text uses the actually bundled 500 weight rather
+ *   than asking browsers to synthesize 700 differently on each platform.
+ */
+html,
+body {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-synthesis: none;
+}
+
+:where(.site-shell, .page-transition-layer, .lightbox) {
+  font-synthesis: none;
+}
+
+:where(.site-shell b, .site-shell strong, .lightbox b, .lightbox strong) {
+  font-weight: 500;
+}
+
+html[lang^="zh"] :where(.site-shell, .lightbox) {
+  --serif: "Noto Serif SC", "Noto Serif JP", serif;
+}
+
+html[lang^="ja"] :where(.site-shell, .lightbox) {
+  --serif: "Noto Serif JP", serif;
+}
