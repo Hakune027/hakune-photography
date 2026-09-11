@@ -3096,6 +3096,35 @@
       "locationEn": "",
       "tags": [],
       "importedAt": "2026-09-10T10:32:09.176Z"
+    },
+    {
+      "id": "116",
+      "src": "/photos/studio/116.webp",
+      "thumbSrc": "/photos/studio/thumbs/116.webp",
+      "ja": "IMG_20260911_175243_with_exif",
+      "zh": "IMG_20260911_175243_with_exif",
+      "en": "",
+      "descriptionJa": "",
+      "descriptionZh": "",
+      "descriptionEn": "",
+      "date": "11.09.2026",
+      "shape": "portrait",
+      "alt": "",
+      "capturedAt": "11.09.2026 / 17:48",
+      "camera": "OPPO Find X8 Ultra",
+      "focal35": "23 mm",
+      "focal": "8.67 mm",
+      "aperture": "f/1.8",
+      "shutter": "1/80 s",
+      "iso": "ISO 200",
+      "dimensions": "6144 × 8192",
+      "latitude": 30.203683,
+      "longitude": 120.270853,
+      "locationZh": "",
+      "locationJa": "",
+      "locationEn": "",
+      "tags": [],
+      "importedAt": "2026-09-11T10:02:17.530Z"
     }
   ],
   "collections": [
@@ -3181,6 +3210,7 @@
         "60",
         "68",
         "76",
+        "116",
         "02",
         "04",
         "37",
@@ -3309,7 +3339,8 @@
             "59",
             "60",
             "68",
-            "76"
+            "76",
+            "116"
           ],
           "mark": "square",
           "noteJa": "",
