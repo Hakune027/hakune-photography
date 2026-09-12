@@ -3125,6 +3125,35 @@
       "locationEn": "",
       "tags": [],
       "importedAt": "2026-09-11T10:02:17.530Z"
+    },
+    {
+      "id": "117",
+      "src": "/photos/studio/117.webp",
+      "thumbSrc": "/photos/studio/thumbs/117.webp",
+      "ja": "IMG_20260912_173539",
+      "zh": "IMG_20260912_173539",
+      "en": "",
+      "descriptionJa": "",
+      "descriptionZh": "",
+      "descriptionEn": "",
+      "date": "12.09.2026",
+      "shape": "landscape",
+      "alt": "",
+      "capturedAt": "12.09.2026 / 17:31",
+      "camera": "OPPO Find X8 Ultra",
+      "focal35": "70 mm",
+      "focal": "16.53 mm",
+      "aperture": "f/2.1",
+      "shutter": "1/340 s",
+      "iso": "ISO 50",
+      "dimensions": "8192 × 6144",
+      "latitude": 30.259578,
+      "longitude": 119.72555,
+      "locationZh": "",
+      "locationJa": "",
+      "locationEn": "",
+      "tags": [],
+      "importedAt": "2026-09-12T11:46:02.525Z"
     }
   ],
   "collections": [
@@ -3185,6 +3214,13 @@
         "109",
         "108",
         "107",
+        "58",
+        "59",
+        "60",
+        "68",
+        "76",
+        "116",
+        "117",
         "89",
         "98",
         "96",
@@ -3205,12 +3241,6 @@
         "105",
         "106",
         "104",
-        "58",
-        "59",
-        "60",
-        "68",
-        "76",
-        "116",
         "02",
         "04",
         "37",
@@ -3296,6 +3326,39 @@
           ]
         },
         {
+          "id": "chapter-1786256275128",
+          "type": "auto",
+          "ja": "風雨の中",
+          "zh": "风雨中",
+          "en": "In the wind and rain",
+          "works": [
+            "58",
+            "59",
+            "60",
+            "68",
+            "76",
+            "116"
+          ],
+          "mark": "square",
+          "noteJa": "",
+          "noteZh": "",
+          "noteEn": ""
+        },
+        {
+          "id": "chapter-1789213582516",
+          "type": "auto",
+          "ja": "大学で",
+          "zh": "在大学中",
+          "en": "at university",
+          "works": [
+            "117"
+          ],
+          "mark": "square",
+          "noteJa": "",
+          "noteZh": "",
+          "noteEn": ""
+        },
+        {
           "id": "chapter-1788698951682",
           "type": "auto",
           "ja": "江東大橋",
@@ -3322,25 +3385,6 @@
             "105",
             "106",
             "104"
-          ],
-          "mark": "square",
-          "noteJa": "",
-          "noteZh": "",
-          "noteEn": ""
-        },
-        {
-          "id": "chapter-1786256275128",
-          "type": "auto",
-          "ja": "風雨の中",
-          "zh": "风雨中",
-          "en": "In the wind and rain",
-          "works": [
-            "58",
-            "59",
-            "60",
-            "68",
-            "76",
-            "116"
           ],
           "mark": "square",
           "noteJa": "",
