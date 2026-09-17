@@ -1,17 +1,7 @@
+import { relatedLayoutIds } from "./related-layouts.js";
+
 const editorLayouts = new Set(["auto", "editorial", "grid", "sequence"]);
-const relatedLayouts = new Set([
-  "auto",
-  "pair",
-  "trio",
-  "grid",
-  "stack",
-  "polaroid",
-  "filmstrip",
-  "contact",
-  "editorial",
-  "hero",
-  "stagger",
-]);
+const relatedLayouts = new Set(relatedLayoutIds);
 
 export function getStudioExhibitType(type) {
   return editorLayouts.has(type) ? type : "auto";

@@ -20,7 +20,17 @@ export function RelatedPhotoGroup({
 
   return (
     <aside className={`related-photo-group related-photo-group--${model.layout}${className ? ` ${className}` : ""}`} aria-label={language === "zh" ? `关联影像组 ${groupIndex + 1}` : `関連写真セット ${groupIndex + 1}`}>
-      <div className="related-photo-group__grid">
+      {model.layout === "scroll" && (
+        <p className="related-photo-group__hint">
+          {language === "zh" ? "横向浏览 · 左右滑动查看下一张" : "横にスクロールして次の写真へ"}
+        </p>
+      )}
+      <div
+        className="related-photo-group__grid"
+        tabIndex={model.layout === "scroll" ? 0 : undefined}
+        role={model.layout === "scroll" ? "region" : undefined}
+        aria-label={model.layout === "scroll" ? (language === "zh" ? "长卷影像，使用左右方向键浏览" : "写真の巻物、左右の矢印キーで閲覧") : undefined}
+      >
         {model.photoIds.map((photoId, index) => (
           <WorkCard
             work={photoMap.get(photoId)}

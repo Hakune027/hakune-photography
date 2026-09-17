@@ -7,9 +7,25 @@ import {
   publicPhotoIds,
   validateContentModel,
 } from "../src/content-model.js";
-import { getStudioExhibitType, resolveExhibitLayout } from "../src/exhibit-layout.js";
+import { getStudioExhibitType, resolveExhibitLayout, resolveRelatedGroupLayout } from "../src/exhibit-layout.js";
 
 const content = JSON.parse(await readFile(new URL("../content/site.json", import.meta.url), "utf8"));
+
+test("exhibition presets survive Studio save normalization and public resolution", () => {
+  for (const layout of ["aperture", "horizon", "scroll", "echo", "spread", "salon", "rhythm", "screening"]) {
+    const draft = structuredClone(content);
+    const chapter = draft.collections[0].exhibits.find((item) => item.works.length >= 2);
+    const photoIds = chapter.works.slice(0, 2);
+    chapter.photoGroups = [{ id: "layout-round-trip", layout, photoIds }];
+    const normalized = normalizeContent(draft);
+    const saved = JSON.parse(JSON.stringify(normalized));
+    const group = saved.collections[0].exhibits.find((item) => item.id === chapter.id).photoGroups[0];
+    assert.deepEqual(validateContentModel(saved), [], layout);
+    assert.equal(group.layout, layout);
+    assert.equal(resolveRelatedGroupLayout(group), layout);
+    assert.deepEqual(group.photoIds, photoIds);
+  }
+});
 
 test("portfolio content has the required top-level structure", () => {
   assert.equal(content.schemaVersion, 1);

@@ -1,0 +1,65 @@
+/* Use the existing Studio schematic preview language for each new layout. */
+.studio-related-layout-preview--aperture {
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 4px;
+}
+.studio-related-layout-preview--aperture i:first-child { grid-column: 1 / 5; grid-row: 1 / 4; }
+.studio-related-layout-preview--aperture i:nth-child(2) { grid-column: 5 / 7; grid-row: 1 / 5; }
+.studio-related-layout-preview--aperture i:nth-child(3) { grid-column: 2 / 4; grid-row: 4 / 5; }
+.studio-related-layout-preview--aperture i:nth-child(n + 4) { display: none; }
+
+.studio-related-layout-preview--horizon {
+  grid-template-columns: 3fr 2fr 3fr;
+  grid-template-rows: 1fr;
+  align-items: end;
+}
+.studio-related-layout-preview--horizon i { height: 65%; }
+.studio-related-layout-preview--horizon i:nth-child(2) { height: 100%; }
+.studio-related-layout-preview--horizon i:nth-child(n + 4) { display: none; }
+
+.studio-related-layout-preview--scroll {
+  display: flex;
+  gap: 4px;
+  padding-block: 7px;
+}
+.studio-related-layout-preview--scroll i { flex: 0 0 65%; }
+
+.studio-related-layout-preview--echo {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 2fr 1fr;
+}
+.studio-related-layout-preview--echo i:first-child { grid-column: 1 / -1; }
+.studio-related-layout-preview--echo i:nth-child(n + 4) { display: none; }
+
+.studio-related-layout-preview--spread {
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+}
+.studio-related-layout-preview--spread i { height: 80%; grid-column: span 2; }
+.studio-related-layout-preview--spread i:nth-child(1),
+.studio-related-layout-preview--spread i:nth-child(4) { grid-column: span 3; height: 100%; }
+.studio-related-layout-preview--spread i:nth-child(n + 5) { display: none; }
+
+.studio-related-layout-preview--salon {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.studio-related-layout-preview--salon i:nth-child(3) { grid-column: 1 / -1; }
+.studio-related-layout-preview--salon i:nth-child(n + 4) { display: none; }
+
+.studio-related-layout-preview--rhythm {
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+.studio-related-layout-preview--rhythm i:nth-child(odd) { grid-column: 1 / 4; }
+.studio-related-layout-preview--rhythm i:nth-child(even) { grid-column: 2 / 5; }
+.studio-related-layout-preview--rhythm i:nth-child(n + 4) { display: none; }
+
+.studio-related-layout-preview--screening {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr 1fr;
+  padding-inline: 14px;
+  gap: 6px;
+}
+.studio-related-layout-preview--screening i:nth-child(n + 3) { display: none; }

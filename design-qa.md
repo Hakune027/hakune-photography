@@ -1,37 +1,26 @@
-# Design QA Notes
+# Design QA — Dynamic Crop Windows
 
-The older 18-photo prototype screenshots and measurements are historical references only. The current project contains a larger, editor-managed archive and separate hash-routed collection pages.
+- Reference source: `.openai/design-references/dynamic-crop-windows.png`
+- Implementation screenshot source: `http://127.0.0.1:5173/#/collection/light-city-distance` (temporary `aperture` preview captured in the Codex in-app browser)
+- Viewports checked: 1280 × 720 desktop, 390 × 844 mobile
 
-## Current fidelity requirements
+## Rubric
 
-- Preserve the existing warm-white, graphite, hairline, and vermilion visual system.
-- Preserve the current navigation, collection overview, archive controls, chapter index, cover brackets, ambient geometry, page transition, reveal motion, hover motion, and lightbox.
-- Keep public photo numbers separate from Studio internal IDs.
-- Keep Simplified Chinese as the default visitor language and Japanese as the persisted alternative.
-- Respect `prefers-reduced-motion`.
-- Do not introduce card shadows, rounded product UI, glass panels, or dense masonry layouts.
+| Criterion | Score | Evidence |
+| --- | ---: | --- |
+| Composition fidelity | 18/20 | The 12-column desktop layout reproduces the wide lead crop, narrow vertical counterpoint, smaller secondary window and asymmetric whitespace. |
+| Visual hierarchy | 19/20 | The lead photograph remains dominant; large catalogue numbers and quiet dates create a clear second level without competing with the images. |
+| Typography and metadata | 18/20 | Existing catalogue typography is preserved. Numeric fallback titles are visually hidden in this preset so numbers do not appear twice. |
+| Responsive behavior | 19/20 | Tablet uses a stable two-column variation and mobile collapses to one full-width column with no overlap or horizontal overflow. |
+| Product fit | 19/20 | The result keeps the warm paper, graphite text, hairlines and restrained vermilion accent while removing physical print-card styling from this preset. |
 
-## Current regression checklist
+Total: **93/100**
 
-Before visual changes are delivered, verify at minimum:
+## Findings resolved during QA
 
-1. `#/collections`, `#/archive`, `#/about`, and every published `#/collection/<id>` route open at the correct scroll position.
-2. Collection cover images retain their two corner brackets and current hover transition.
-3. Chapter index links land on the selected chapter without a second correction jump.
-4. Images remain visible if reveal observers or image decoding are delayed.
-5. Archive sort and density controls preserve public numbering and card alignment.
-6. The lightbox opens, navigates, zooms by wheel, drags while zoomed, and resets correctly.
-7. Studio preview matches the saved public page for desktop and mobile widths.
-8. Reduced-motion mode removes nonessential motion without hiding content.
+- Increased selector specificity so crop windows fill their reserved frames with `object-fit: cover` instead of leaving blank bands.
+- Applied the intended large number scale after the shared related-group metadata rules.
+- Removed duplicate visible numeric titles while retaining their accessible heading text.
+- Verified the older stack and polaroid presets keep every photo in normal document flow and remove overlap on mobile.
 
-## Automated checks
-
-Run:
-
-```bash
-npm run test:content
-npm run build
-npm run test:sites
-```
-
-Automated tests validate content references and packaging, but they do not replace browser-based visual regression checks.
+final result: passed

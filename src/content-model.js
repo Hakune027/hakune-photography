@@ -1,18 +1,8 @@
+import { relatedLayoutIds } from "./related-layouts.js";
+
 const heroCoverPresets = new Set(["editorial", "reverse", "centered", "immersive", "poster"]);
 
-const relatedGroupLayouts = new Set([
-  "auto",
-  "pair",
-  "trio",
-  "grid",
-  "stack",
-  "polaroid",
-  "filmstrip",
-  "contact",
-  "editorial",
-  "hero",
-  "stagger",
-]);
+const relatedGroupLayouts = new Set(relatedLayoutIds);
 
 export function normalizeExhibitPhotoGroups(exhibit) {
   if (!exhibit || !Array.isArray(exhibit.photoGroups)) {

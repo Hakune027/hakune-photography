@@ -3405,7 +3405,7 @@
             },
             {
               "id": "related-1788436306746",
-              "layout": "polaroid",
+              "layout": "stack",
               "photoIds": [
                 "81",
                 "82",

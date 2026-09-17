@@ -24,13 +24,17 @@ export function WorkCard({
   const displayTitle = publicPhotoTitle(work, language, publicNumber);
   const displayEnglish = publicPhotoEnglishTitle(work);
   const intrinsicSize = photoIntrinsicSize(work);
+  const titleRepeatsNumber = String(displayTitle).trim() === String(publicNumber).trim();
 
   return (
     <article
       className={`work-card work-card--${work.shape || "portrait"} work-card--${position}${compact ? " work-card--compact" : ""}${className ? ` ${className}` : ""}`}
       data-photo-id={work.id}
       aria-labelledby={`work-${cardId}`}
-      style={{ "--work-card-max-width": `${Math.max(1, (intrinsicSize.width / intrinsicSize.height) * maxHeightVh)}vh` }}
+      style={{
+        "--work-card-max-width": `${Math.max(1, (intrinsicSize.width / intrinsicSize.height) * maxHeightVh)}vh`,
+        "--work-card-aspect-ratio": intrinsicSize.width / intrinsicSize.height,
+      }}
     >
       <button type="button" className="work-card__image reveal" onClick={() => onOpen(work.id)} aria-label={`全屏查看作品 ${publicNumber}：${displayTitle}`}>
         <DeferredImage
@@ -44,7 +48,13 @@ export function WorkCard({
       <div className="work-card__meta reveal">
         <span>{publicNumber}</span>
         <div>
-          <h4 id={`work-${cardId}`} lang={language === "zh" ? "zh-CN" : "ja"}>{displayTitle}</h4>
+          <h4
+            id={`work-${cardId}`}
+            className={titleRepeatsNumber ? "work-card__title--number-only" : undefined}
+            lang={language === "zh" ? "zh-CN" : "ja"}
+          >
+            {displayTitle}
+          </h4>
           {displayEnglish && <p>{displayEnglish}</p>}
         </div>
         {compact ? (
