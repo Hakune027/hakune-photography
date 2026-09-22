@@ -602,6 +602,14 @@ footer {
   color: color-mix(in srgb, var(--ink) 72%, var(--paper));
 }
 
+
+@media (min-width: 961px) {
+  .collection-overview__copy {
+    /* Keep the copy near the image centerline, with a subtle upward bias. */
+    transform: translateY(50px);
+  }
+}
+
 .collection-overview__copy dl {
   width: 100%;
   display: grid;
