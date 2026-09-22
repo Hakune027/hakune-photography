@@ -1,6 +1,7 @@
 :root {
   --paper: #f7f5f0;
   --ink: #252421;
+  --shadow-ink: #252421;
   --muted: #77736d;
   --accent: #bb2d24;
   --rule: color-mix(in srgb, var(--ink) 18%, transparent);
@@ -2130,5 +2131,4 @@ footer::before {
     padding-top: 76px;
   }
 }
-
 
