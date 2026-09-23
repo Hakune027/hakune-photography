@@ -34,7 +34,7 @@
     margin-bottom: 2.8vh;
   }
 
-  .hero--centered .hero__action {
+  .hero--centered .hero__actions {
     margin-top: clamp(30px, 4.5vh, 50px);
   }
 
@@ -86,7 +86,7 @@
     margin-bottom: 2.8vh;
   }
 
-  .hero--immersive .hero__action {
+  .hero--immersive .hero__actions {
     margin-top: clamp(30px, 4.5vh, 48px);
   }
 

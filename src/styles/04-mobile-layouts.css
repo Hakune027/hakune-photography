@@ -2071,6 +2071,11 @@ body.lightbox-open {
     line-height: 2;
   }
 
+  .collection-page .collection-hero__copy .continue-viewing {
+    width: min(100%, 290px);
+    margin-top: 22px;
+  }
+
   .collection-page .collection-hero__facts {
     order: 3;
     align-self: stretch;

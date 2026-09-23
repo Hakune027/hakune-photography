@@ -2,6 +2,7 @@ import { ArrowDownRight } from "@phosphor-icons/react";
 import {
   asDateTime,
   localizedField,
+  localizedName,
   publicPhotoEnglishTitle,
   publicPhotoTitle,
 } from "../../../photo-utils";
@@ -9,7 +10,7 @@ import { smoothScrollToSection } from "../../../route-utils";
 import { CoverDraftingCorners, DeferredImage } from "../../../shared-components";
 import { resolveHeroCoverPreset } from "../utils/hero-cover.js";
 
-export function HomeHero({ content, collection, heroWork, workCount, onOpen, language, publicNumber }) {
+export function HomeHero({ content, collection, heroWork, workCount, onOpen, onResume, resumeTarget, language, publicNumber }) {
   const displayTitle = publicPhotoTitle(heroWork, language, publicNumber);
   const displayEnglish = publicPhotoEnglishTitle(heroWork);
 
@@ -21,13 +22,28 @@ export function HomeHero({ content, collection, heroWork, workCount, onOpen, lan
         </p>
         <h1 id="hero-title" lang={language === "zh" ? "zh-CN" : "ja"}>{localizedField(content.site, "heroTitle", language)}</h1>
         <p className="hero__title-en">{content.site.heroTitleEn}</p>
-        <a className="hero__action" href="#collections" onClick={(event) => smoothScrollToSection(event, "collections")}>
-          <span>
-            <b lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.heroActionZh || content.site.heroAction : content.site.heroAction}</b>
-            <small>{content.site.heroActionEn}</small>
-          </span>
-          <ArrowDownRight size={22} weight="thin" />
-        </a>
+        <div className="hero__actions">
+          <a className="hero__action" href="#collections" onClick={(event) => smoothScrollToSection(event, "collections")}>
+            <span>
+              <b lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.heroActionZh || content.site.heroAction : content.site.heroAction}</b>
+              <small>{content.site.heroActionEn}</small>
+            </span>
+            <ArrowDownRight size={22} weight="thin" />
+          </a>
+          {resumeTarget && (
+            <button type="button" className="hero__action hero__action--resume" onClick={onResume}>
+              <span>
+                <b>{language === "zh" ? "继续观看" : "続きを見る"}</b>
+                <small>
+                  {localizedField(resumeTarget.collection, "title", language).replace(/\n/g, " ")}
+                  {resumeTarget.exhibit ? ` · ${localizedName(resumeTarget.exhibit, language)}` : ""}
+                  {` · PHOTO ${resumeTarget.publicNumber}`}
+                </small>
+              </span>
+              <ArrowDownRight size={22} weight="thin" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="hero__image cover-drafting-frame reveal">

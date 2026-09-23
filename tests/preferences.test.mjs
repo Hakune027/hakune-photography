@@ -4,13 +4,16 @@ import {
   documentLanguage,
   normalizeChoice,
   normalizeLanguage,
+  normalizeReadingProgress,
   normalizeThemeMode,
+  readReadingProgress,
   readSessionValue,
   readStoredChoice,
   readStoredValue,
   removeSessionValue,
   removeStoredValue,
   writeSessionValue,
+  writeReadingProgress,
   writeStoredValue,
 } from "../src/shared/preferences.js";
 
@@ -79,6 +82,40 @@ test("storage helpers fall back when storage is unavailable", () => {
     assert.equal(readStoredValue("missing", "fallback"), "fallback");
     assert.equal(writeStoredValue("key", "value"), false);
     assert.equal(removeStoredValue("key"), false);
+  } finally {
+    globalThis.window = previousWindow;
+  }
+});
+
+test("reading progress is normalized and persisted as structured local state", () => {
+  const localStorage = new MemoryStorage();
+  const previousWindow = globalThis.window;
+  globalThis.window = { localStorage };
+
+  try {
+    assert.deepEqual(normalizeReadingProgress({
+      photoId: " 52 ",
+      collectionId: " light-city-distance ",
+      exhibitId: " chapter-3 ",
+      mode: "browse",
+      viewedAt: 123,
+    }), {
+      photoId: "52",
+      collectionId: "light-city-distance",
+      exhibitId: "chapter-3",
+      mode: "browse",
+      viewedAt: 123,
+    });
+    assert.equal(normalizeReadingProgress("not-json"), null);
+    assert.equal(normalizeReadingProgress({ photoId: "52" }), null);
+    assert.equal(writeReadingProgress({ photoId: "52", collectionId: "light-city-distance", viewedAt: 456 }), true);
+    assert.deepEqual(readReadingProgress(), {
+      photoId: "52",
+      collectionId: "light-city-distance",
+      exhibitId: "",
+      mode: "lightbox",
+      viewedAt: 456,
+    });
   } finally {
     globalThis.window = previousWindow;
   }

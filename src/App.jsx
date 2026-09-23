@@ -33,7 +33,9 @@ import {
   PUBLIC_LANGUAGE_STORAGE_KEY,
   PUBLIC_THEME_STORAGE_KEY,
   documentLanguage,
+  readReadingProgress,
   readStoredChoice,
+  writeReadingProgress,
   writeStoredValue,
 } from "./shared/preferences.js";
 
@@ -47,9 +49,12 @@ export function App() {
   const externalSocialCloseTimerRef = useRef(null);
   const activeIndexRef = useRef(null);
   const lightboxHistoryRef = useRef(null);
+  const pendingResumeRef = useRef(null);
+  const lastBrowsedPhotoRef = useRef(null);
   const [previewCollectionId, setPreviewCollectionId] = useState(null);
   const [language, setLanguage] = useState(() => readStoredChoice(PUBLIC_LANGUAGE_STORAGE_KEY, ["zh", "ja"], "zh"));
   const [themeMode, setThemeMode] = useState(() => readStoredChoice(PUBLIC_THEME_STORAGE_KEY, ["light", "dark"], "light"));
+  const [readingProgress, setReadingProgress] = useState(readReadingProgress);
   const [route, setRoute] = useState(routeFromHash);
   const routeRef = useRef(route);
   const motionRootRef = useRef(null);
@@ -88,6 +93,24 @@ export function App() {
     next.set(heroWork.id, heroNumber);
     return next;
   }, [heroNumber, heroWork, publicNumberMap]);
+  const resumeTarget = useMemo(() => {
+    if (!readingProgress) return null;
+    const photo = photoMap.get(readingProgress.photoId);
+    const collection = visibleCollections.find((item) => (
+      item.id === readingProgress.collectionId && item.photoIds.includes(readingProgress.photoId)
+    ));
+    if (!photo || !collection) return null;
+    const exhibit = collection.exhibits.find((item) => item.id === readingProgress.exhibitId)
+      || collection.exhibits.find((item) => item.works.includes(readingProgress.photoId))
+      || null;
+    return {
+      photo,
+      collection,
+      exhibit,
+      mode: readingProgress.mode,
+      publicNumber: publicNumberMap.get(photo.id) || "—",
+    };
+  }, [photoMap, publicNumberMap, readingProgress, visibleCollections]);
   const activeCollection = visibleCollections.find((collection) => collection.id === route.id) || defaultCollection;
 
   const handleInternalRouteClick = useCallback((event) => {
@@ -463,6 +486,68 @@ export function App() {
     }, 300);
   }, []);
 
+  const rememberWork = useCallback((photoId, mode = "browse") => {
+    if (!photoId || isStudioPreview) return;
+    const currentRoute = routeRef.current;
+    const preferredCollection = currentRoute.page === "collection"
+      ? visibleCollections.find((collection) => collection.id === currentRoute.id && collection.photoIds.includes(photoId))
+      : null;
+    const collection = preferredCollection
+      || visibleCollections.find((item) => item.exhibits.some((exhibit) => exhibit.works.includes(photoId)))
+      || visibleCollections.find((item) => item.photoIds.includes(photoId));
+    if (!collection) return;
+    const exhibit = collection.exhibits.find((item) => item.works.includes(photoId));
+    const nextProgress = {
+      photoId,
+      collectionId: collection.id,
+      exhibitId: exhibit?.id || "",
+      mode,
+      viewedAt: Date.now(),
+    };
+    if (writeReadingProgress(nextProgress)) setReadingProgress(nextProgress);
+  }, [isStudioPreview, visibleCollections]);
+
+  useEffect(() => {
+    if (route.page !== "collection" || activeIndex !== null || isStudioPreview) return undefined;
+    let settleTimer = null;
+
+    const rememberCenteredWork = () => {
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+        const viewportCenter = viewportHeight / 2;
+        const candidates = [...document.querySelectorAll(".collection-page [data-photo-id]")]
+          .map((element) => {
+            const bounds = element.getBoundingClientRect();
+            const visibleHeight = Math.max(0, Math.min(bounds.bottom, viewportHeight) - Math.max(bounds.top, 0));
+            const possibleHeight = Math.min(Math.max(bounds.height, 1), viewportHeight);
+            const centerDistance = Math.abs((bounds.top + bounds.bottom) / 2 - viewportCenter) / viewportHeight;
+            return {
+              photoId: element.dataset.photoId,
+              visibility: visibleHeight / possibleHeight,
+              score: (visibleHeight / possibleHeight) - centerDistance * 0.15,
+            };
+          })
+          .filter((candidate) => candidate.photoId && candidate.visibility >= 0.45)
+          .sort((left, right) => right.score - left.score);
+        const photoId = candidates[0]?.photoId;
+        const progressKey = photoId ? `${route.id}:${photoId}` : "";
+        if (!photoId || lastBrowsedPhotoRef.current === progressKey) return;
+        lastBrowsedPhotoRef.current = progressKey;
+        rememberWork(photoId, "browse");
+      }, 850);
+    };
+
+    rememberCenteredWork();
+    window.addEventListener("scroll", rememberCenteredWork, { passive: true });
+    window.addEventListener("resize", rememberCenteredWork);
+    return () => {
+      window.clearTimeout(settleTimer);
+      window.removeEventListener("scroll", rememberCenteredWork);
+      window.removeEventListener("resize", rememberCenteredWork);
+    };
+  }, [activeIndex, isStudioPreview, rememberWork, route.id, route.page]);
+
   const openWork = useCallback((photoId) => {
     setExternalSocialOpen(false);
     setExternalSocialPhotoId(null);
@@ -499,6 +584,37 @@ export function App() {
     });
   }, [lightboxWorks.length]);
 
+  useEffect(() => {
+    if (activeIndex === null) return;
+    rememberWork(lightboxWorks[activeIndex]?.id, "lightbox");
+  }, [activeIndex, lightboxWorks, rememberWork]);
+
+  const resumeViewing = useCallback(() => {
+    if (!resumeTarget) return;
+    const target = { collectionId: resumeTarget.collection.id, photoId: resumeTarget.photo.id, mode: resumeTarget.mode };
+    const currentRoute = routeRef.current;
+    if (currentRoute.page === "collection" && currentRoute.id === target.collectionId) {
+      document.querySelector(`[data-photo-id="${CSS.escape(target.photoId)}"]`)?.scrollIntoView({ behavior: "auto", block: "center" });
+      if (target.mode === "lightbox") openWork(target.photoId);
+      return;
+    }
+
+    pendingResumeRef.current = target;
+    window.location.hash = `/collection/${encodeURIComponent(target.collectionId)}`;
+  }, [openWork, resumeTarget]);
+
+  useEffect(() => {
+    const pending = pendingResumeRef.current;
+    if (!pending || route.page !== "collection" || route.id !== pending.collectionId) return undefined;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => {
+      document.querySelector(`[data-photo-id="${CSS.escape(pending.photoId)}"]`)?.scrollIntoView({ behavior: "auto", block: "center" });
+      if (pending.mode === "lightbox") openWork(pending.photoId);
+      pendingResumeRef.current = null;
+    }, reducedMotion ? 0 : 460);
+    return () => window.clearTimeout(timer);
+  }, [openWork, route.id, route.page]);
+
   if (!defaultCollection || !heroWork) return <main className="empty-archive">当前没有可展示的摄影分类。</main>;
 
   const contactEmail = String(content.site.contactEmail || "2228055359@qq.com").trim();
@@ -531,7 +647,17 @@ export function App() {
       <div ref={motionRootRef} className={`page-transition-layer page-transition-layer--${route.page} motion-root`} key={`${route.page}-${route.id || ""}`}>
         {route.page === "home" && (
           <main className="home-page">
-            <HomeHero content={content} collection={defaultCollection} heroWork={heroWork} workCount={works.length} onOpen={openWork} language={language} publicNumber={heroNumber} />
+            <HomeHero
+              content={content}
+              collection={defaultCollection}
+              heroWork={heroWork}
+              workCount={works.length}
+              onOpen={openWork}
+              onResume={resumeViewing}
+              resumeTarget={resumeTarget}
+              language={language}
+              publicNumber={heroNumber}
+            />
             <CollectionOverview collections={visibleCollections} photoMap={photoMap} language={language} publicNumberMap={publicNumberMap} />
             <RecentWorks works={recentWorks} onOpen={openWork} language={language} publicNumberMap={publicNumberMap} />
             <HomeAbout content={content} language={language} />
@@ -555,6 +681,8 @@ export function App() {
             photoMap={photoMap}
             onOpen={openWork}
             onSocialOpen={openExternalSocial}
+            onResume={resumeViewing}
+            resumeTarget={resumeTarget}
             language={language}
             publicNumberMap={publicNumberMap}
           />

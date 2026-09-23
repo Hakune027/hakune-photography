@@ -1,5 +1,6 @@
 export const PUBLIC_LANGUAGE_STORAGE_KEY = "hakune-language-v4";
 export const PUBLIC_THEME_STORAGE_KEY = "hakune-theme-mode-v2";
+export const PUBLIC_READING_PROGRESS_STORAGE_KEY = "hakune-reading-progress-v1";
 export const STUDIO_LANGUAGE_STORAGE_KEY = "hakune-studio-ui-language";
 export const STUDIO_THEME_STORAGE_KEY = "hakune-studio-theme-mode-v1";
 export const SOCIAL_VISITOR_STORAGE_KEY = "hakune-social-visitor-v1";
@@ -63,6 +64,43 @@ export function removeStoredValue(key, storageName = "localStorage") {
   } catch {
     return false;
   }
+}
+
+export function normalizeReadingProgress(value) {
+  let parsed = value;
+  if (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return null;
+    }
+  }
+
+  if (!parsed || typeof parsed !== "object") return null;
+  const photoId = String(parsed.photoId || "").trim();
+  const collectionId = String(parsed.collectionId || "").trim();
+  const exhibitId = String(parsed.exhibitId || "").trim();
+  const mode = parsed.mode === "browse" ? "browse" : "lightbox";
+  const viewedAt = Number(parsed.viewedAt);
+  if (!photoId || !collectionId) return null;
+
+  return {
+    photoId,
+    collectionId,
+    exhibitId,
+    mode,
+    viewedAt: Number.isFinite(viewedAt) && viewedAt > 0 ? viewedAt : 0,
+  };
+}
+
+export function readReadingProgress() {
+  return normalizeReadingProgress(readStoredValue(PUBLIC_READING_PROGRESS_STORAGE_KEY, ""));
+}
+
+export function writeReadingProgress(progress) {
+  const normalized = normalizeReadingProgress(progress);
+  if (!normalized) return false;
+  return writeStoredValue(PUBLIC_READING_PROGRESS_STORAGE_KEY, JSON.stringify(normalized));
 }
 
 export function readSessionValue(key, fallback = "") {

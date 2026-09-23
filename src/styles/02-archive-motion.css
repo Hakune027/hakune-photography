@@ -1897,4 +1897,3 @@ html[data-page-content-motion="paused"] .page-transition-layer *::after {
 /* About page index entry adds one more reveal item. */
 .about-page__body.is-visible > *:nth-child(5) { animation-delay: 310ms; }
 .about-page__body.is-visible > *:nth-child(6) { animation-delay: 380ms; }
-
