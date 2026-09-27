@@ -14,7 +14,7 @@ import { RelatedPhotoGroup } from "./RelatedPhotoGroup.jsx";
 import { WorkCard } from "./WorkCard.jsx";
 import { chapterAnchorId, collectionWorkMaxHeight } from "../utils/collection-model.js";
 
-export function CollectionPage({ collection, collectionIndex, collectionCount, photoMap, onOpen, onSocialOpen, onResume, resumeTarget, language, publicNumberMap }) {
+export function CollectionPage({ collection, collectionIndex, collectionCount, photoMap, onOpen, onSocialOpen, language, publicNumberMap }) {
   const workMaxHeightVh = collectionWorkMaxHeight(collection.density);
   const cover = photoMap.get(collection.coverPhotoId) || photoMap.get(collection.photoIds[0]);
   const coverPublicNumber = cover ? publicNumberMap.get(cover.id) || "—" : "—";
@@ -37,18 +37,6 @@ export function CollectionPage({ collection, collectionIndex, collectionCount, p
           <p className="collection-hero__intro" lang={language === "zh" ? "zh-CN" : "ja"}>
             {introLines.map((line, index) => <span key={`${line}-${index}`}>{line}{index < introLines.length - 1 && <br />}</span>)}
           </p>
-          {resumeTarget?.collection.id === collection.id && (
-            <button type="button" className="continue-viewing" onClick={onResume}>
-              <span>
-                <b>{language === "zh" ? "继续观看" : "続きを見る"}</b>
-                <small>
-                  {resumeTarget.exhibit ? `${localizedName(resumeTarget.exhibit, language)} · ` : ""}
-                  PHOTO {resumeTarget.publicNumber}
-                </small>
-              </span>
-              <ArrowRight size={18} weight="thin" />
-            </button>
-          )}
         </div>
 
         {cover && (

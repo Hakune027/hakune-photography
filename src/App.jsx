@@ -681,8 +681,6 @@ export function App() {
             photoMap={photoMap}
             onOpen={openWork}
             onSocialOpen={openExternalSocial}
-            onResume={resumeViewing}
-            resumeTarget={resumeTarget}
             language={language}
             publicNumberMap={publicNumberMap}
           />
