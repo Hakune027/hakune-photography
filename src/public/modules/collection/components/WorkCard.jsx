@@ -1,5 +1,7 @@
+import { useState } from "react";
 import {
   asDateTime,
+  isPanoramicPhoto,
   photoIntrinsicSize,
   publicPhotoEnglishTitle,
   publicPhotoTitle,
@@ -20,20 +22,24 @@ export function WorkCard({
   className = "",
   maxHeightVh = 62,
 }) {
+  const [loadedAspectRatio, setLoadedAspectRatio] = useState(null);
   if (!work) return null;
   const displayTitle = publicPhotoTitle(work, language, publicNumber);
   const displayEnglish = publicPhotoEnglishTitle(work);
   const intrinsicSize = photoIntrinsicSize(work);
+  const declaredAspectRatio = intrinsicSize.width / intrinsicSize.height;
+  const renderedAspectRatio = loadedAspectRatio || declaredAspectRatio;
+  const panoramic = isPanoramicPhoto(work) || renderedAspectRatio >= 1.7;
   const titleRepeatsNumber = String(displayTitle).trim() === String(publicNumber).trim();
 
   return (
     <article
-      className={`work-card work-card--${work.shape || "portrait"} work-card--${position}${compact ? " work-card--compact" : ""}${className ? ` ${className}` : ""}`}
+      className={`work-card work-card--${work.shape || "portrait"} work-card--${position}${panoramic ? " work-card--panoramic" : ""}${compact ? " work-card--compact" : ""}${className ? ` ${className}` : ""}`}
       data-photo-id={work.id}
       aria-labelledby={`work-${cardId}`}
       style={{
-        "--work-card-max-width": `${Math.max(1, (intrinsicSize.width / intrinsicSize.height) * maxHeightVh)}vh`,
-        "--work-card-aspect-ratio": intrinsicSize.width / intrinsicSize.height,
+        "--work-card-max-width": `${Math.max(1, renderedAspectRatio * maxHeightVh)}vh`,
+        "--work-card-aspect-ratio": renderedAspectRatio,
       }}
     >
       <button type="button" className="work-card__image reveal" onClick={() => onOpen(work.id)} aria-label={`全屏查看作品 ${publicNumber}：${displayTitle}`}>
@@ -43,6 +49,12 @@ export function WorkCard({
           loading={priority ? "eager" : "lazy"}
           width={intrinsicSize.width}
           height={intrinsicSize.height}
+          onLoad={(event) => {
+            const ratio = event.currentTarget.naturalWidth / event.currentTarget.naturalHeight;
+            if (Number.isFinite(ratio) && ratio > 0 && Math.abs(ratio - renderedAspectRatio) > 0.01) {
+              setLoadedAspectRatio(ratio);
+            }
+          }}
         />
       </button>
       <div className="work-card__meta reveal">

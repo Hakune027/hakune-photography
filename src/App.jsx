@@ -58,6 +58,7 @@ export function App() {
   const [route, setRoute] = useState(routeFromHash);
   const routeRef = useRef(route);
   const motionRootRef = useRef(null);
+  const languageTransitionRef = useRef({ active: false, animations: [] });
   const isStudioPreview = useMemo(() => new URLSearchParams(window.location.search).has("studioPreview"), []);
   const resolvedTheme = useMemo(() => resolveThemeTokens(content.theme, themeMode), [content.theme, themeMode]);
 
@@ -286,6 +287,73 @@ export function App() {
   useEffect(() => {
     writeStoredValue(PUBLIC_LANGUAGE_STORAGE_KEY, language);
     document.documentElement.lang = documentLanguage(language);
+  }, [language]);
+
+  useEffect(() => () => {
+    languageTransitionRef.current.animations.forEach((animation) => animation.cancel());
+  }, []);
+
+  const changeLanguage = useCallback(async (nextLanguage) => {
+    if (nextLanguage === language || languageTransitionRef.current.active) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setLanguage(nextLanguage);
+      return;
+    }
+
+    const visibleTextElements = () => {
+      const targets = [];
+      const visit = (element) => {
+        if (!element.textContent.trim()) return;
+        const bounds = element.getBoundingClientRect();
+        if (bounds.bottom < 0 || bounds.top > window.innerHeight) return;
+
+        const containsMedia = Boolean(element.querySelector("img, picture, video, canvas"));
+        if (!containsMedia) {
+          targets.push(element);
+          return;
+        }
+
+        [...element.children].forEach(visit);
+      };
+
+      [document.querySelector(".archive-nav nav"), motionRootRef.current]
+        .filter(Boolean)
+        .forEach(visit);
+      return targets;
+    };
+    const animateText = (elements, keyframes, duration) => elements.map((element) => element.animate(
+      typeof keyframes === "function" ? keyframes(element) : keyframes,
+      {
+        duration,
+        easing: "cubic-bezier(0.38, 0, 0.2, 1)",
+        fill: "both",
+      },
+    ));
+    const waitForAnimations = (animations) => Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
+    const transition = languageTransitionRef.current;
+
+    transition.active = true;
+    const outgoingElements = visibleTextElements();
+    const originalOpacities = new Map(outgoingElements.map((element) => [element, getComputedStyle(element).opacity]));
+    const outgoing = animateText(outgoingElements, (element) => [
+      { filter: "blur(0px)", opacity: originalOpacities.get(element) },
+      { filter: "blur(6px)", opacity: 0 },
+    ], 220);
+    transition.animations = outgoing;
+    await waitForAnimations(outgoing);
+
+    flushSync(() => setLanguage(nextLanguage));
+
+    const incoming = animateText(visibleTextElements(), (element) => [
+      { filter: "blur(6px)", opacity: 0 },
+      { filter: "blur(0px)", opacity: originalOpacities.get(element) || 1 },
+    ], 380);
+    transition.animations = incoming;
+    outgoing.forEach((animation) => animation.cancel());
+    await waitForAnimations(incoming);
+    incoming.forEach((animation) => animation.cancel());
+    transition.animations = [];
+    transition.active = false;
   }, [language]);
 
   useLayoutEffect(() => {
@@ -640,7 +708,7 @@ export function App() {
         photoMap={photoMap}
       />
       <div className="site-preference-controls">
-        <LanguageSwitcher language={language} onChange={setLanguage} />
+        <LanguageSwitcher language={language} onChange={changeLanguage} />
         {!isStudioPreview && <ThemeModeSwitcher mode={themeMode} onChange={setThemeMode} language={language} />}
       </div>
 

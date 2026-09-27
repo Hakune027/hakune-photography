@@ -363,6 +363,10 @@
   animation: archive-language-in 720ms 180ms var(--motion-ease) both;
 }
 
+.theme-switcher {
+  animation: archive-language-in 720ms 180ms var(--motion-ease) both;
+}
+
 .archive-nav__brand {
   transition: letter-spacing 520ms var(--motion-ease), opacity 260ms ease;
 }
@@ -821,7 +825,8 @@
 
 @media (max-width: 760px) {
   .archive-nav,
-  .language-switcher {
+  .language-switcher,
+  .theme-switcher {
     animation-duration: 560ms;
   }
 

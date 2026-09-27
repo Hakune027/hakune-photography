@@ -20,6 +20,9 @@ import {
   relatedPhotoGroupModel,
 } from "../src/public/modules/collection/utils/collection-model.js";
 import { scaledBitmapSize } from "../src/studio/lib/media/canvas.js";
+import { photoShapeFromSize } from "../src/studio/lib/media/exif.js";
+import { photoMatchesLibraryQuery } from "../src/studio/utils.js";
+import { isPanoramicPhoto } from "../src/public/photo-utils.js";
 
 
 test("Studio language helpers remain pure and normalize unsupported values", () => {
@@ -75,4 +78,41 @@ test("collection module keeps layout and anchor calculations outside React compo
 test("media utilities calculate dimensions without depending on React", () => {
   assert.deepEqual(scaledBitmapSize({ width: 4000, height: 2000 }, 1000), { width: 1000, height: 500 });
   assert.deepEqual(scaledBitmapSize({ width: 640, height: 480 }, 1200), { width: 640, height: 480 });
+});
+
+
+test("panoramic photos are distinguished from ordinary landscape photos", () => {
+  assert.equal(photoShapeFromSize(2126, 917), "wide");
+  assert.equal(photoShapeFromSize(4096, 3072), "landscape");
+  assert.equal(isPanoramicPhoto({ dimensions: "4096 × 1767", shape: "landscape" }), true);
+  assert.equal(isPanoramicPhoto({ dimensions: "4096 × 3072", shape: "landscape" }), false);
+  assert.equal(isPanoramicPhoto({ shape: "wide" }), true);
+});
+
+
+test("photo library search recognizes internal indexes and public numbers", () => {
+  const photo = {
+    id: "007",
+    zh: "雨后的站台",
+    ja: "雨上がりのホーム",
+    en: "Platform after rain",
+    descriptionZh: "夜间街景",
+    tags: ["东京"],
+  };
+
+  for (const query of ["007", "索引 007", "索引7", "index:7", "id：007", "#007"]) {
+    assert.equal(photoMatchesLibraryQuery(photo, "042", query), true, query);
+  }
+  for (const query of ["公开 042", "公開42", "public:42", "雨后的站台", "东京"]) {
+    assert.equal(photoMatchesLibraryQuery(photo, "042", query), true, query);
+  }
+  assert.equal(photoMatchesLibraryQuery(photo, "042", "索引 042"), false);
+  assert.equal(photoMatchesLibraryQuery(photo, "", "公开 042"), false);
+  assert.equal(photoMatchesLibraryQuery(photo, "042", ""), true);
+
+  const higherIndexPhoto = { ...photo, id: "109" };
+  assert.equal(photoMatchesLibraryQuery(higherIndexPhoto, "010", "#10"), false);
+  assert.equal(photoMatchesLibraryQuery(higherIndexPhoto, "010", "索引 10"), false);
+  assert.equal(photoMatchesLibraryQuery(higherIndexPhoto, "010", "公开 10"), true);
+  assert.equal(photoMatchesLibraryQuery(higherIndexPhoto, "010", "#109"), true);
 });

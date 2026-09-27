@@ -396,3 +396,25 @@
     scroll-behavior: auto;
   }
 }
+
+/* Panoramic photographs need enough horizontal room to remain legible. The
+   ordinary editorial rhythm is unchanged; only true wide-screen ratios are
+   promoted when their sequence position would otherwise use a narrow slot. */
+@media (min-width: 1025px) {
+  .collection-page .exhibit--layout-trio .exhibit__grid > .work-card--2.work-card--panoramic,
+  .collection-page .exhibit--layout-editorial .exhibit__grid > .work-card--panoramic:nth-of-type(4n + 2) {
+    grid-column: 5 / span 8;
+  }
+
+  .collection-page .exhibit--layout-editorial .exhibit__grid > .work-card--panoramic:nth-of-type(4n + 3) {
+    grid-column: 1 / span 8;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1024px) {
+  .collection-page .exhibit--layout-trio .exhibit__grid > .work-card--panoramic,
+  .collection-page .exhibit--layout-editorial .exhibit__grid > .work-card--panoramic {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+}

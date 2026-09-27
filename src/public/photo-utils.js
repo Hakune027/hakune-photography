@@ -191,6 +191,13 @@ export function photoIntrinsicSize(photo) {
 
 
 
+export function isPanoramicPhoto(photo) {
+  const { width, height } = photoIntrinsicSize(photo);
+  return width / height >= 1.7;
+}
+
+
+
 export function buildExhibitStoryBlocks(exhibit) {
   const groups = (exhibit.photoGroups || []).filter((group) => Array.isArray(group.photoIds) && group.photoIds.length >= 2);
   const groupByPhotoId = new Map();

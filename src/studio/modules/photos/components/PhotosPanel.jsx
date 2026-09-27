@@ -5,6 +5,7 @@ import { inputDate, prepareStudioPhotoFile, readPhotoMetadataFromFile } from "..
 import { uploadStudioPhoto } from "../../../api.js";
 import {
   chapterKey,
+  photoMatchesLibraryQuery,
   parseChapterKey,
   parsePhotoDate,
   studioPublicNumberLabel,
@@ -39,17 +40,16 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
   }, [chapterKeys, targetChapterKey]);
 
   const visiblePhotos = useMemo(() => {
-    const query = libraryQuery.trim().toLocaleLowerCase();
     const importOrder = new Map(draft.photos.map((photo, index) => [photo.id, index]));
     const importTime = (photo) => {
       const timestamp = Date.parse(photo.importedAt || photo.createdAt || "");
       return Number.isFinite(timestamp) ? timestamp : importOrder.get(photo.id) ?? 0;
     };
-    const filtered = draft.photos.filter((photo) => {
-      if (!query) return true;
-      return [photo.id, photo.ja, photo.zh, photo.en, photo.descriptionJa, photo.descriptionZh, photo.descriptionEn, photo.locationZh, photo.locationJa, photo.locationEn, photo.date, ...(photo.tags || [])]
-        .some((value) => String(value || "").toLocaleLowerCase().includes(query));
-    });
+    const filtered = draft.photos.filter((photo) => photoMatchesLibraryQuery(
+      photo,
+      publicNumberMap.get(photo.id),
+      libraryQuery,
+    ));
 
     return [...filtered].sort((left, right) => {
       if (sortMode === "oldest") return parsePhotoDate(left.date) - parsePhotoDate(right.date) || String(left.id).localeCompare(String(right.id), undefined, { numeric: true });
@@ -273,7 +273,7 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
           </div>
 
           <div className="asset-commandbar__tools">
-            <label className="asset-search"><MagnifyingGlass size={16} /><input value={libraryQuery} onChange={(event) => setLibraryQuery(event.target.value)} placeholder={ui("搜索编号、标题、描述、标签…", "番号・タイトル・説明・タグを検索…")} />{libraryQuery && <button type="button" onClick={() => setLibraryQuery("")} aria-label={ui("清空搜索", "検索をクリア")}><X size={13} /></button>}</label>
+            <label className="asset-search"><MagnifyingGlass size={16} /><input value={libraryQuery} onChange={(event) => setLibraryQuery(event.target.value)} placeholder={ui("搜索索引、公开编号、标题、描述、标签…", "索引・公開番号・タイトル・説明・タグを検索…")} />{libraryQuery && <button type="button" onClick={() => setLibraryQuery("")} aria-label={ui("清空搜索", "検索をクリア")}><X size={13} /></button>}</label>
             <select className="asset-sort" value={sortMode} onChange={(event) => setSortMode(event.target.value)} aria-label={ui("照片排序", "写真の並び順")}>
               <option value="newest">{ui("拍摄时间 · 新到旧", "撮影日時 · 新しい順")}</option>
               <option value="oldest">{ui("拍摄时间 · 旧到新", "撮影日時 · 古い順")}</option>
@@ -407,7 +407,7 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
                         <ReadOnlyMetadataItem label={ui("内部索引", "内部索引")} value={selected.id} />
                         <ReadOnlyMetadataItem label={ui("公开序号", "公開番号")} value={studioPublicNumberLabel(selectedPublicNumber)} />
                         <ReadOnlyMetadataItem label={ui("拍摄日期", "撮影日")} value={selected.date} />
-                        <ReadOnlyMetadataItem label={ui("照片比例", "写真比率")} value={selected.shape === "landscape" ? ui("横幅", "横") : selected.shape === "square" ? ui("近方形", "正方形に近い") : selected.shape === "portrait" ? ui("竖幅", "縦") : selected.shape} />
+                        <ReadOnlyMetadataItem label={ui("照片比例", "写真比率")} value={selected.shape === "wide" ? ui("宽幅", "ワイド") : selected.shape === "landscape" ? ui("横幅", "横") : selected.shape === "square" ? ui("近方形", "正方形に近い") : selected.shape === "portrait" ? ui("竖幅", "縦") : selected.shape} />
                         <ReadOnlyMetadataItem label={ui("拍摄时间", "撮影日時")} value={selected.capturedAt} wide />
                         <ReadOnlyMetadataItem label={ui("相机记录", "カメラ記録")} value={selected.camera} wide />
                         <ReadOnlyMetadataItem label={ui("等效焦距", "35mm換算焦点距離")} value={selected.focal35} />

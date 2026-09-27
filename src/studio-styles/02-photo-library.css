@@ -367,7 +367,10 @@
   max-height: calc(100vh - 144px);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   border: 1px solid var(--studio-rule);
   background: var(--studio-surface);
   box-shadow: 0 12px 30px rgba(37,36,33,.07);
@@ -419,6 +422,9 @@
 .asset-inspector__heading h2 { overflow: hidden; margin: 0; font-family: "Noto Serif JP", serif; font-size: 13px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
 
 .asset-inspector__tabs {
+  position: sticky;
+  z-index: 3;
+  top: 0;
   flex: 0 0 auto;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -440,8 +446,8 @@
 
 .asset-inspector__body {
   min-height: 0;
-  flex: 1;
-  overflow-y: auto;
+  flex: 0 0 auto;
+  overflow: visible;
 }
 .asset-inspector-panel { min-width: 0; padding: 16px 14px 22px; }
 .asset-inspector-panel .studio-language-tabs { margin: -16px -14px 18px; }
@@ -710,4 +716,3 @@
     flex: 1 1 100%;
   }
 }
-

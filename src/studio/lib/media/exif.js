@@ -7,6 +7,17 @@ export const inputDate = (timestamp) => {
 
 
 
+export function photoShapeFromSize(width, height) {
+  const ratio = Number(width) / Number(height);
+  if (!Number.isFinite(ratio) || ratio <= 0) return "square";
+  if (ratio >= 1.7) return "wide";
+  if (ratio > 1.15) return "landscape";
+  if (ratio < 0.86) return "portrait";
+  return "square";
+}
+
+
+
 function trimExifText(value) {
   return String(value || "").replace(/\0+$/g, "").trim();
 }
@@ -63,7 +74,7 @@ export async function readPhotoFileMetadata(file, bitmap) {
     shutter: "",
     iso: "",
     dimensions: `${bitmap.width} × ${bitmap.height}`,
-    shape: bitmap.width / bitmap.height > 1.15 ? "landscape" : bitmap.width / bitmap.height < 0.86 ? "portrait" : "square",
+    shape: photoShapeFromSize(bitmap.width, bitmap.height),
     latitude: "",
     longitude: "",
   };
@@ -167,8 +178,6 @@ export async function readPhotoFileMetadata(file, bitmap) {
     const exposureValue = exif.get(0x829a);
     const isoValue = exif.get(0x8827);
     const focal35Value = exif.get(0xa405);
-    const widthValue = exif.get(0xa002) || ifd0.get(0x0100);
-    const heightValue = exif.get(0xa003) || ifd0.get(0x0101);
     const latitude = exifCoordinate(gps.get(0x0002), gps.get(0x0001));
     const longitude = exifCoordinate(gps.get(0x0004), gps.get(0x0003));
 
@@ -182,7 +191,9 @@ export async function readPhotoFileMetadata(file, bitmap) {
       aperture: apertureValue && Number.isFinite(apertureValue.value) ? `f/${formatExifNumber(apertureValue.value, 1)}` : "",
       shutter: formatExifShutter(exposureValue),
       iso: Number.isFinite(isoValue) && isoValue > 0 ? `ISO ${isoValue}` : "",
-      dimensions: Number.isFinite(widthValue) && Number.isFinite(heightValue) ? `${widthValue} × ${heightValue}` : fallback.dimensions,
+      // The decoded bitmap is authoritative. Some phone editors preserve the
+      // camera's pre-crop EXIF dimensions, which misclassifies panoramic files.
+      dimensions: fallback.dimensions,
       latitude,
       longitude,
     };
@@ -190,4 +201,3 @@ export async function readPhotoFileMetadata(file, bitmap) {
     return fallback;
   }
 }
-
