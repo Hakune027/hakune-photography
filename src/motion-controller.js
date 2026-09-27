@@ -112,6 +112,7 @@ export function createRevealController(root, options = {}) {
   const scheduled = new Set();
   const revealFrames = new Set();
   let observer = null;
+  let footerObserver = null;
   let destroyed = false;
 
   const motionPaused = () => document.documentElement.dataset.pageContentMotion === "paused";
@@ -202,15 +203,40 @@ export function createRevealController(root, options = {}) {
           entries.forEach((entry) => {
             const passedViewport = entry.boundingClientRect.bottom <= 0;
             if (!entry.isIntersecting && !passedViewport) return;
+
             enterViewport(entry.target);
             observer?.unobserve(entry.target);
           });
         },
-        { threshold: 0.01, rootMargin },
+        {
+          threshold: 0.01,
+          rootMargin,
+        },
+      );
+
+      footerObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+
+            enterViewport(entry.target);
+            footerObserver?.unobserve(entry.target);
+          });
+        },
+        {
+          threshold: 0.01,
+          rootMargin: "0px",
+        },
       );
 
       elements.forEach((element) => {
-        if (!element.classList.contains("is-in-viewport")) observer.observe(element);
+        if (element.classList.contains("is-in-viewport")) return;
+
+        if (element.classList.contains("site-footer")) {
+          footerObserver.observe(element);
+        } else {
+          observer.observe(element);
+        }
       });
     }
 
@@ -222,6 +248,7 @@ export function createRevealController(root, options = {}) {
     destroyed = true;
     abortController.abort();
     observer?.disconnect();
+    footerObserver?.disconnect();
     window.removeEventListener(RELEASE_EVENT, handleRelease);
     revealFrames.forEach((cancel) => cancel());
     revealFrames.clear();

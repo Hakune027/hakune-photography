@@ -1003,8 +1003,10 @@ body.lightbox-open {
     align-self: stretch;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: clamp(78px, 13vh, 138px);
+    justify-content: flex-start;
+    gap: 150px;
+
+    padding-top: 30px;
   }
 
   .about-page__lead {

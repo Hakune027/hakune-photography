@@ -1385,12 +1385,12 @@ footer {
 
 .about-page__body > div p { margin: 0; color: color-mix(in srgb, var(--ink) 72%, var(--paper)); }
 footer {
-  min-height: 30vh;
+  min-height: 10vh;
   display: grid;
   grid-template-columns: 1fr 1fr auto;
-  align-items: end;
+  align-items: center;
   gap: 30px;
-  padding: 0 3.2vw 4vh;
+  padding: 20px 3.2vw;
 }
 
 footer a { width: fit-content; }
@@ -2108,15 +2108,6 @@ footer {
   position: relative;
 }
 
-footer::before {
-  content: "";
-  position: absolute;
-  left: 3.2vw;
-  right: 3.2vw;
-  top: 0;
-  height: 1px;
-  background: linear-gradient(to right, transparent, var(--draft-line-mid) 18%, var(--draft-line) 84%, transparent);
-}
 
 @media (max-width: 960px) {
   .collection-overview__copy {
