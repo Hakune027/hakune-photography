@@ -22,7 +22,13 @@ import {
 import { scaledBitmapSize } from "../src/studio/lib/media/canvas.js";
 import { photoShapeFromSize } from "../src/studio/lib/media/exif.js";
 import { photoMatchesLibraryQuery } from "../src/studio/utils.js";
-import { isPanoramicPhoto } from "../src/public/photo-utils.js";
+import { photoFeatureId } from "../src/public/photo-utils.js";
+import { archivePhotoMatchesQuery } from "../src/public/modules/archive/archive-search.js";
+import {
+  createPhotoShareUrl,
+  removePhotoShareParam,
+  sharedPhotoIdFromSearch,
+} from "../src/public/share-utils.js";
 
 
 test("Studio language helpers remain pure and normalize unsupported values", () => {
@@ -81,12 +87,12 @@ test("media utilities calculate dimensions without depending on React", () => {
 });
 
 
-test("panoramic photos are distinguished from ordinary landscape photos", () => {
+test("wide photos expose one stable id feature for every public layout", () => {
   assert.equal(photoShapeFromSize(2126, 917), "wide");
   assert.equal(photoShapeFromSize(4096, 3072), "landscape");
-  assert.equal(isPanoramicPhoto({ dimensions: "4096 × 1767", shape: "landscape" }), true);
-  assert.equal(isPanoramicPhoto({ dimensions: "4096 × 3072", shape: "landscape" }), false);
-  assert.equal(isPanoramicPhoto({ shape: "wide" }), true);
+  assert.equal(photoFeatureId({ id: "127", shape: "wide" }), "127--wide");
+  assert.equal(photoFeatureId({ id: "126", shape: "landscape" }), "126");
+  assert.equal(photoFeatureId({ id: "125", dimensions: "4096 × 1767", shape: "landscape" }), "125");
 });
 
 
@@ -115,4 +121,52 @@ test("photo library search recognizes internal indexes and public numbers", () =
   assert.equal(photoMatchesLibraryQuery(higherIndexPhoto, "010", "索引 10"), false);
   assert.equal(photoMatchesLibraryQuery(higherIndexPhoto, "010", "公开 10"), true);
   assert.equal(photoMatchesLibraryQuery(higherIndexPhoto, "010", "#109"), true);
+});
+
+
+test("public archive search matches stable numbers and multilingual photo metadata", () => {
+  const photo = {
+    ja: "雨上がりのホーム",
+    zh: "雨后的站台",
+    en: "Platform after rain",
+    descriptionZh: "夜间街景",
+    locationZh: "东京 新宿",
+    date: "29.09.2026",
+    camera: "Leica Q3",
+    tags: ["蓝调时刻", "铁路"],
+  };
+
+  for (const query of ["113", "0113", "雨后的站台", "Platform after rain", "东京 新宿", "Leica Q3", "29.09.2026"]) {
+    assert.equal(archivePhotoMatchesQuery(photo, "113", query), true, query);
+  }
+  for (const query of ["13", "雨上がり", "platform", "夜间", "蓝调 铁路", "Leica"]) {
+    assert.equal(archivePhotoMatchesQuery(photo, "113", query), false, `exact: ${query}`);
+    assert.equal(archivePhotoMatchesQuery(photo, "113", query, { partial: true }), true, `partial: ${query}`);
+  }
+  assert.equal(archivePhotoMatchesQuery(photo, "113", "112"), false);
+  assert.equal(archivePhotoMatchesQuery(photo, "113", "112", { partial: true }), false);
+  assert.equal(archivePhotoMatchesQuery(photo, "113", "大阪"), false);
+  assert.equal(archivePhotoMatchesQuery(photo, "113", ""), true);
+});
+
+
+test("photo share links preserve the public hash route and reopen a specific photo", () => {
+  const shareUrl = createPhotoShareUrl(
+    " 052 ",
+    "https://example.com/?studioPreview=1&source=archive#/collection/light-city-distance",
+  );
+  const parsed = new URL(shareUrl);
+
+  assert.equal(parsed.hash, "#/collection/light-city-distance");
+  assert.equal(parsed.searchParams.get("photo"), "052");
+  assert.equal(parsed.searchParams.get("source"), "archive");
+  assert.equal(parsed.searchParams.has("studioPreview"), false);
+  assert.equal(sharedPhotoIdFromSearch(parsed.search), "052");
+  assert.equal(sharedPhotoIdFromSearch("?photo=%20%20"), "");
+  assert.equal(createPhotoShareUrl("", shareUrl), "");
+
+  const cleaned = new URL(removePhotoShareParam(shareUrl));
+  assert.equal(cleaned.searchParams.has("photo"), false);
+  assert.equal(cleaned.searchParams.get("source"), "archive");
+  assert.equal(cleaned.hash, "#/collection/light-city-distance");
 });

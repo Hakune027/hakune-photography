@@ -33,7 +33,7 @@ export function PhotoSocialControls({
       )}
 
       {open && presentation === "modal" && <button type="button" className="lightbox-social__backdrop" onClick={() => onOpenChange(false)} aria-label={language === "zh" ? "关闭评论" : "コメントを閉じる"} />}
-      <aside id={panelId} className={`lightbox-social lightbox-social--${presentation}${open ? " is-open" : ""}`} aria-hidden={!open} inert={open ? undefined : ""} role={presentation === "modal" ? "dialog" : undefined} aria-modal={presentation === "modal" ? "true" : undefined} onTouchStart={(event) => event.stopPropagation()} onTouchMove={(event) => event.stopPropagation()} onTouchEnd={(event) => event.stopPropagation()}>
+      <aside id={panelId} className={`lightbox-social lightbox-social--${presentation}${open ? " is-open" : ""}`} aria-hidden={!open} inert={open ? undefined : true} role={presentation === "modal" ? "dialog" : undefined} aria-modal={presentation === "modal" ? "true" : undefined} onTouchStart={(event) => event.stopPropagation()} onTouchMove={(event) => event.stopPropagation()} onTouchEnd={(event) => event.stopPropagation()}>
         <header className="lightbox-social__header">
           <div className="lightbox-social__title-group">
             <span>COMMENTS</span>

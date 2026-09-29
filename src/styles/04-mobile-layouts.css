@@ -1321,6 +1321,15 @@ body.lightbox-open {
     font-size: 8px;
   }
 
+  .archive-controls .archive-search {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .archive-search__field {
+    width: 100%;
+  }
+
   .archive-controls label {
     min-width: 0;
     display: grid;
@@ -1335,6 +1344,11 @@ body.lightbox-open {
     height: 38px;
     padding-left: 12px;
     font-size: 8.5px;
+  }
+
+  .archive-search input {
+    height: 38px;
+    font-size: 9px;
   }
 
   .archive-density {

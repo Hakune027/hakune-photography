@@ -4,6 +4,16 @@ const heroCoverPresets = new Set(["editorial", "reverse", "centered", "immersive
 
 const relatedGroupLayouts = new Set(relatedLayoutIds);
 
+function normalizedPublicPhotoNumber(value) {
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number > 0 ? number : null;
+}
+
+function publishedCollections(content) {
+  return (content?.collections || [])
+    .filter((collection) => collection.status !== "draft" && (collection.exhibits || []).length > 0);
+}
+
 export function normalizeExhibitPhotoGroups(exhibit) {
   if (!exhibit || !Array.isArray(exhibit.photoGroups)) {
     if (exhibit) delete exhibit.photoGroups;
@@ -84,6 +94,8 @@ export function normalizeContent(content) {
     if (content.site.heroPhotoId && !validPhotoIds.has(content.site.heroPhotoId)) delete content.site.heroPhotoId;
   }
 
+  assignStablePublicPhotoNumbers(content);
+
   return content;
 }
 
@@ -95,8 +107,58 @@ export function publicPhotoIds(content, collections = content?.collections || []
 }
 
 export function createPublicPhotoNumberMap(content, collections = content?.collections || []) {
-  return new Map(publicPhotoIds(content, collections)
-    .map((photoId, index) => [photoId, String(index + 1).padStart(2, "0")]));
+  const photoMap = new Map((content?.photos || []).map((photo) => [photo.id, photo]));
+  const reservedNumbers = new Set((content?.photos || [])
+    .map((photo) => normalizedPublicPhotoNumber(photo.publicNumber))
+    .filter(Boolean));
+  let fallbackNumber = Math.max(0, ...reservedNumbers) + 1;
+
+  return new Map(publicPhotoIds(content, collections).map((photoId) => {
+    const storedNumber = normalizedPublicPhotoNumber(photoMap.get(photoId)?.publicNumber);
+    if (storedNumber) return [photoId, String(storedNumber).padStart(2, "0")];
+    while (reservedNumbers.has(fallbackNumber)) fallbackNumber += 1;
+    const publicNumber = fallbackNumber;
+    reservedNumbers.add(publicNumber);
+    fallbackNumber += 1;
+    return [photoId, String(publicNumber).padStart(2, "0")];
+  }));
+}
+
+export function assignStablePublicPhotoNumbers(content) {
+  if (!content?.site || !Array.isArray(content.photos)) return content;
+
+  const photoMap = new Map(content.photos.map((photo) => [photo.id, photo]));
+  const claimedNumbers = new Set();
+  let maximumNumber = 0;
+
+  for (const photo of content.photos) {
+    const publicNumber = normalizedPublicPhotoNumber(photo.publicNumber);
+    if (!publicNumber || claimedNumbers.has(publicNumber)) {
+      delete photo.publicNumber;
+      continue;
+    }
+    photo.publicNumber = publicNumber;
+    claimedNumbers.add(publicNumber);
+    maximumNumber = Math.max(maximumNumber, publicNumber);
+  }
+
+  let nextNumber = Math.max(
+    normalizedPublicPhotoNumber(content.site.nextPublicPhotoNumber) || 1,
+    maximumNumber + 1,
+  );
+
+  for (const photoId of publicPhotoIds(content, publishedCollections(content))) {
+    const photo = photoMap.get(photoId);
+    if (!photo || normalizedPublicPhotoNumber(photo.publicNumber)) continue;
+    while (claimedNumbers.has(nextNumber)) nextNumber += 1;
+    photo.publicNumber = nextNumber;
+    claimedNumbers.add(nextNumber);
+    maximumNumber = Math.max(maximumNumber, nextNumber);
+    nextNumber += 1;
+  }
+
+  content.site.nextPublicPhotoNumber = Math.max(nextNumber, maximumNumber + 1);
+  return content;
 }
 
 export function validateContentModel(content) {
@@ -112,6 +174,8 @@ export function validateContentModel(content) {
   if (errors.length) return errors;
 
   const photoIds = new Set();
+  const publicPhotoNumbers = new Set();
+  let maximumPublicPhotoNumber = 0;
   for (const photo of content.photos) {
     if (!photo || typeof photo !== "object") {
       errors.push("照片记录必须是对象");
@@ -120,6 +184,16 @@ export function validateContentModel(content) {
     const photoId = String(photo.id || "").trim();
     if (!photoId || photoIds.has(photoId)) errors.push(`照片编号重复或为空：${photoId || "未知"}`);
     else photoIds.add(photoId);
+
+    if (photo.publicNumber !== undefined) {
+      const publicNumber = normalizedPublicPhotoNumber(photo.publicNumber);
+      if (!publicNumber) errors.push(`照片 ${photoId || "未知"} 的公开编号无效`);
+      else if (publicPhotoNumbers.has(publicNumber)) errors.push(`公开编号重复：${publicNumber}`);
+      else {
+        publicPhotoNumbers.add(publicNumber);
+        maximumPublicPhotoNumber = Math.max(maximumPublicPhotoNumber, publicNumber);
+      }
+    }
 
 
     const latitudeValue = String(photo.latitude ?? "").trim();
@@ -245,6 +319,15 @@ export function validateContentModel(content) {
   if (!heroCoverPresets.has(heroCoverPreset)) errors.push(`首页封面样式无效：${heroCoverPreset || "未设置"}`);
   const heroPhotoId = String(content.site?.heroPhotoId || "").trim();
   if (heroPhotoId && !photoIds.has(heroPhotoId)) errors.push(`首页主封面照片不存在：${heroPhotoId}`);
+
+  const nextPublicPhotoNumber = normalizedPublicPhotoNumber(content.site?.nextPublicPhotoNumber);
+  if (!nextPublicPhotoNumber || nextPublicPhotoNumber <= maximumPublicPhotoNumber) {
+    errors.push("下一个公开编号必须大于所有已分配的公开编号");
+  }
+  for (const photoId of publicPhotoIds(content, publishedCollections(content))) {
+    const photo = content.photos.find((item) => item.id === photoId);
+    if (!normalizedPublicPhotoNumber(photo?.publicNumber)) errors.push(`公开照片 ${photoId} 缺少稳定公开编号`);
+  }
 
   return errors;
 }

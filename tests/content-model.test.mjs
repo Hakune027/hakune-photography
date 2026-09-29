@@ -81,9 +81,42 @@ test("public photo numbering is stable and independent from internal photo ids",
   const publicNumbers = createPublicPhotoNumberMap(content, publishedCollections);
 
   assert.equal(publicNumbers.size, orderedIds.length);
-  orderedIds.forEach((photoId, index) => {
-    assert.equal(publicNumbers.get(photoId), String(index + 1).padStart(2, "0"));
+  orderedIds.forEach((photoId) => {
+    const photo = content.photos.find((item) => item.id === photoId);
+    assert.equal(publicNumbers.get(photoId), String(photo.publicNumber).padStart(2, "0"));
   });
+});
+
+test("public photo numbers do not shift or get reused after deletion", () => {
+  const draft = normalizeContent(structuredClone(content));
+  const publishedCollections = draft.collections.filter((collection) => collection.status !== "draft" && collection.exhibits.length > 0);
+  const orderedIds = publicPhotoIds(draft, publishedCollections);
+  const deletedId = orderedIds[1];
+  const followingId = orderedIds[2];
+  const deletedNumber = draft.photos.find((photo) => photo.id === deletedId).publicNumber;
+  const followingNumber = draft.photos.find((photo) => photo.id === followingId).publicNumber;
+  const nextNumber = draft.site.nextPublicPhotoNumber;
+
+  draft.photos = draft.photos.filter((photo) => photo.id !== deletedId);
+  for (const collection of draft.collections) {
+    collection.exhibits.forEach((exhibit) => {
+      exhibit.works = exhibit.works.filter((photoId) => photoId !== deletedId);
+    });
+    if (collection.coverPhotoId === deletedId) collection.coverPhotoId = collection.exhibits.flatMap((exhibit) => exhibit.works)[0];
+  }
+  normalizeContent(draft);
+
+  assert.equal(draft.photos.find((photo) => photo.id === followingId).publicNumber, followingNumber);
+  assert.equal(draft.photos.some((photo) => photo.publicNumber === deletedNumber), false);
+
+  const newPhoto = { ...draft.photos[0], id: "new-photo" };
+  delete newPhoto.publicNumber;
+  draft.photos.push(newPhoto);
+  publishedCollections[0].exhibits[0].works.push(newPhoto.id);
+  normalizeContent(draft);
+
+  assert.equal(newPhoto.publicNumber, nextNumber);
+  assert.ok(newPhoto.publicNumber > deletedNumber);
 });
 
 test("content validation rejects broken defaults, duplicate ids, and missing references", () => {

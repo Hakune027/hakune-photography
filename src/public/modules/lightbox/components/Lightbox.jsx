@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, X } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, ShareNetwork, X } from "@phosphor-icons/react";
+import { copyTextToClipboard } from "../../../clipboard-utils";
 import { localizedPhotoDescription, photoLocation, publicPhotoEnglishTitle, publicPhotoTitle } from "../../../photo-utils";
+import { createPhotoShareUrl } from "../../../share-utils";
 import { DeferredImage } from "../../../shared-components";
 import { PhotoSocialControls } from "../../social/index.js";
 
@@ -12,11 +14,13 @@ export function Lightbox({ index, works, archiveName, onClose, onMove, language,
   const pointerMovedRef = useRef(false);
   const viewportRef = useRef(null);
   const closeTimerRef = useRef(null);
+  const shareFeedbackTimerRef = useRef(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [lightboxState, setLightboxState] = useState("enter");
   const [socialPanelOpen, setSocialPanelOpen] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState("");
 
   const resetZoom = useCallback(() => {
     setZoom(1);
@@ -29,6 +33,7 @@ export function Lightbox({ index, works, archiveName, onClose, onMove, language,
   useEffect(() => {
     resetZoom();
     setSocialPanelOpen(false);
+    setShareFeedback("");
     setLightboxState("enter");
     const frame = window.requestAnimationFrame(() => {
       setLightboxState("entered");
@@ -38,6 +43,7 @@ export function Lightbox({ index, works, archiveName, onClose, onMove, language,
 
   useEffect(() => () => {
     window.clearTimeout(closeTimerRef.current);
+    window.clearTimeout(shareFeedbackTimerRef.current);
   }, []);
 
   const requestClose = useCallback(() => {
@@ -93,6 +99,34 @@ export function Lightbox({ index, works, archiveName, onClose, onMove, language,
   const locationHref = location
     ? `https://uri.amap.com/marker?position=${location.longitude},${location.latitude}&name=${locationName}&src=hknterminal.top&coordinate=wgs84&callnative=0`
     : "";
+
+  const handleShare = async () => {
+    const url = createPhotoShareUrl(work.id, window.location.href);
+    if (!url) return;
+
+    const shareData = {
+      title: `${displayTitle} — ${archiveName}`,
+      text: language === "zh" ? `来自 ${archiveName} 的摄影作品` : `${archiveName} の写真作品`,
+      url,
+    };
+
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share(shareData);
+        setShareFeedback(language === "zh" ? "已发送" : "送信済み");
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+        const copied = await copyTextToClipboard(url);
+        setShareFeedback(copied ? (language === "zh" ? "已复制" : "コピー済み") : (language === "zh" ? "复制失败" : "コピー失敗"));
+      }
+    } else {
+      const copied = await copyTextToClipboard(url);
+      setShareFeedback(copied ? (language === "zh" ? "已复制" : "コピー済み") : (language === "zh" ? "复制失败" : "コピー失敗"));
+    }
+
+    window.clearTimeout(shareFeedbackTimerRef.current);
+    shareFeedbackTimerRef.current = window.setTimeout(() => setShareFeedback(""), 1800);
+  };
 
   const touchDistance = (touches) => {
     if (!touches || touches.length < 2) return 0;
@@ -257,6 +291,10 @@ export function Lightbox({ index, works, archiveName, onClose, onMove, language,
         <span>{String(index + 1).padStart(2, "0")} / {String(works.length).padStart(2, "0")}</span>
         <div className="lightbox__top-actions">
           <PhotoSocialControls photoId={work.id} language={language} open={socialPanelOpen} onOpenChange={setSocialPanelOpen} />
+          <button type="button" className={`lightbox__social-button${shareFeedback ? " is-active" : ""}`} onClick={handleShare} aria-label={language === "zh" ? "发送这张照片" : "この写真を送信"}>
+            <ShareNetwork size={18} weight="thin" />
+            <span className="visually-hidden" aria-live="polite">{shareFeedback}</span>
+          </button>
           <button type="button" className="icon-button" onClick={requestClose} aria-label="关闭全屏查看"><X size={22} weight="thin" /></button>
         </div>
       </div>

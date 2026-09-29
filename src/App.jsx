@@ -25,6 +25,7 @@ import {
   routeFromHash,
   routeFromHashValue,
 } from "./public/route-utils";
+import { removePhotoShareParam, sharedPhotoIdFromSearch } from "./public/share-utils";
 import { AmbientField, LanguageSwitcher, PageTransitionWipe, ThemeModeSwitcher } from "./public/shared-components";
 import { PhotoSocialControls } from "./public/social-components";
 import { normalizeThemeMode, resolveThemeTokens, setDocumentMeta, siteShareDescription } from "./public/theme-utils";
@@ -49,6 +50,8 @@ export function App() {
   const externalSocialCloseTimerRef = useRef(null);
   const activeIndexRef = useRef(null);
   const lightboxHistoryRef = useRef(null);
+  const lightboxSharedEntryRef = useRef(false);
+  const sharedPhotoHandledRef = useRef(false);
   const pendingResumeRef = useRef(null);
   const lastBrowsedPhotoRef = useRef(null);
   const [previewCollectionId, setPreviewCollectionId] = useState(null);
@@ -632,11 +635,36 @@ export function App() {
     setActiveIndex(index);
   }, [isStudioPreview, workIndexMap]);
 
+  useEffect(() => {
+    if (isStudioPreview || sharedPhotoHandledRef.current) return;
+
+    const photoId = sharedPhotoIdFromSearch(window.location.search);
+    if (!photoId) {
+      sharedPhotoHandledRef.current = true;
+      return;
+    }
+
+    const index = workIndexMap.get(photoId);
+    if (index === undefined) return;
+
+    sharedPhotoHandledRef.current = true;
+    lightboxSharedEntryRef.current = true;
+    activeIndexRef.current = index;
+    setActiveIndex(index);
+  }, [isStudioPreview, workIndexMap]);
+
   const closeLightbox = useCallback(() => {
     const marker = lightboxHistoryRef.current;
+    const openedFromSharedLink = lightboxSharedEntryRef.current;
     activeIndexRef.current = null;
     lightboxHistoryRef.current = null;
+    lightboxSharedEntryRef.current = false;
     setActiveIndex(null);
+
+    if (openedFromSharedLink) {
+      window.history.replaceState(window.history.state, "", removePhotoShareParam(window.location.href));
+      return;
+    }
 
     if (marker && window.history.state?.hakuneLightbox === marker) {
       window.history.back();

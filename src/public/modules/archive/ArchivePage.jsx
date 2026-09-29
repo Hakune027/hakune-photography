@@ -9,24 +9,34 @@ import {
   publicPhotoTitle,
 } from "../../photo-utils";
 import { DeferredImage, PhotoDisplayDetails } from "../../shared-components";
+import { archivePhotoMatchesQuery } from "./archive-search";
 
 export function ArchivePage({ collections, works, onOpen, language, publicNumberMap }) {
   const [filterId, setFilterId] = useState("all");
   const [sortMode, setSortMode] = useState("newest");
   const [gridDensity, setGridDensity] = useState("compact");
+  const [searchQuery, setSearchQuery] = useState("");
   const visibleIds = useMemo(() => {
     if (filterId === "all") return null;
     return new Set(collections.find((collection) => collection.id === filterId)?.photoIds || []);
   }, [collections, filterId]);
+  const eligibleWorks = useMemo(
+    () => (visibleIds ? works.filter((work) => visibleIds.has(work.id)) : works),
+    [visibleIds, works],
+  );
   const filteredWorks = useMemo(() => {
-    const filtered = visibleIds ? works.filter((work) => visibleIds.has(work.id)) : works;
+    const filtered = eligibleWorks.filter((work) => archivePhotoMatchesQuery(
+      work,
+      publicNumberMap.get(work.id),
+      searchQuery,
+    ));
     return [...filtered].sort((left, right) => {
       if (sortMode === "oldest") return photoTimestamp(left) - photoTimestamp(right);
       if (sortMode === "number") return Number(publicNumberMap.get(left.id) || 0) - Number(publicNumberMap.get(right.id) || 0);
       if (sortMode === "title") return localizedName(left, language).localeCompare(localizedName(right, language), language === "zh" ? "zh-CN" : "ja");
       return photoTimestamp(right) - photoTimestamp(left);
     });
-  }, [language, publicNumberMap, sortMode, visibleIds, works]);
+  }, [eligibleWorks, language, publicNumberMap, searchQuery, sortMode]);
 
   useEffect(() => {
     if (filterId !== "all" && !collections.some((collection) => collection.id === filterId)) setFilterId("all");
@@ -53,8 +63,27 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
         ))}
       </div>
 
-      <div className="archive-controls archive-index-bar reveal" aria-label={language === "zh" ? "照片排列设置" : "写真の並び設定"}>
-        <span>{language === "zh" ? `${filteredWorks.length} 张照片` : `${filteredWorks.length} 枚`}</span>
+      <div className="archive-controls archive-index-bar reveal" aria-label={language === "zh" ? "照片搜索与排列设置" : "写真の検索と並び設定"}>
+        <span>{searchQuery.trim()
+          ? (language === "zh" ? `${filteredWorks.length} / ${eligibleWorks.length} 张照片` : `${filteredWorks.length} / ${eligibleWorks.length} 枚`)
+          : (language === "zh" ? `${filteredWorks.length} 张照片` : `${filteredWorks.length} 枚`)}</span>
+        <label className="archive-search">
+          <span>{language === "zh" ? "搜索" : "検索"}</span>
+          <span className="archive-search__field">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder={language === "zh" ? "编号、标题、地点或标签" : "番号・題名・場所・タグ"}
+              aria-label={language === "zh" ? "搜索全部照片" : "全写真を検索"}
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => setSearchQuery("")} aria-label={language === "zh" ? "清空搜索" : "検索をクリア"}>
+                ×
+              </button>
+            )}
+          </span>
+        </label>
         <label>
           <span>{language === "zh" ? "排序" : "並び順"}</span>
           <select value={sortMode} onChange={(event) => setSortMode(event.target.value)}>
@@ -71,7 +100,7 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
         </div>
       </div>
 
-      <div className={`archive-grid is-${gridDensity}`} key={`${filterId}-${sortMode}-${gridDensity}`}>
+      {filteredWorks.length > 0 && <div className={`archive-grid is-${gridDensity}`} key={`${filterId}-${sortMode}-${gridDensity}`}>
         {filteredWorks.map((work, index) => {
           const publicNumber = publicNumberMap.get(work.id) || String(index + 1).padStart(2, "0");
           const unnamed = isPubliclyUnnamedPhoto(work);
@@ -110,8 +139,14 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
           </article>
           );
         })}
-      </div>
+      </div>}
+      {filteredWorks.length === 0 && (
+        <div className="archive-empty" role="status">
+          <span>NO MATCHES</span>
+          <p>{language === "zh" ? "没有找到符合条件的照片。" : "条件に一致する写真がありません。"}</p>
+          {searchQuery && <button type="button" onClick={() => setSearchQuery("")}>{language === "zh" ? "清空搜索" : "検索をクリア"}</button>}
+        </div>
+      )}
     </main>
   );
 }
-

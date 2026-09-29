@@ -191,9 +191,10 @@ export function photoIntrinsicSize(photo) {
 
 
 
-export function isPanoramicPhoto(photo) {
-  const { width, height } = photoIntrinsicSize(photo);
-  return width / height >= 1.7;
+export function photoFeatureId(photo) {
+  const photoId = String(photo?.id || "").trim() || "photo";
+  const features = photo?.shape === "wide" ? ["wide"] : [];
+  return [photoId, ...features].join("--");
 }
 
 

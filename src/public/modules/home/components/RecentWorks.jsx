@@ -1,6 +1,7 @@
 import { ArrowDownRight } from "@phosphor-icons/react";
 import {
   asDateTime,
+  photoFeatureId,
   publicPhotoEnglishTitle,
   publicPhotoTitle,
 } from "../../../photo-utils";
@@ -33,6 +34,7 @@ export function RecentWorks({ works, onOpen, language, publicNumberMap }) {
                 <article
                   className={`recent-card recent-card--${work.shape || "portrait"} reveal`}
                   data-photo-id={work.id}
+                  data-photo-feature-id={photoFeatureId(work)}
                   key={work.id}
                 >
                   <button type="button" onClick={() => onOpen(work.id)} aria-label={`全屏查看作品 ${publicNumber}：${displayTitle}`}>
