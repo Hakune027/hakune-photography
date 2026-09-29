@@ -710,9 +710,11 @@ footer {
 
 .recent-row--single { grid-template-columns: 1fr; }
 .recent-row--single .recent-card {
-  width: min(720px, 72%);
   justify-self: center;
 }
+.recent-row--single .recent-card--portrait { width: min(100%, 430px); }
+.recent-row--single .recent-card--square { width: min(100%, 520px); }
+.recent-row--single .recent-card--landscape { width: min(720px, 72%); }
 
 .recent-row:has(> [data-photo-feature-id$="--wide"]) {
   grid-template-columns: 1fr;

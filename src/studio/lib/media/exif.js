@@ -1,20 +1,10 @@
-
+import { photoShapeFromSize } from "../../../shared/photo-shape.js";
+export { photoShapeFromSize } from "../../../shared/photo-shape.js";
 
 export const inputDate = (timestamp) => {
   const value = new Date(timestamp);
   return [value.getDate(), value.getMonth() + 1, value.getFullYear()].map((item, index) => index < 2 ? String(item).padStart(2, "0") : item).join(".");
 };
-
-
-
-export function photoShapeFromSize(width, height) {
-  const ratio = Number(width) / Number(height);
-  if (!Number.isFinite(ratio) || ratio <= 0) return "square";
-  if (ratio >= 1.7) return "wide";
-  if (ratio > 1.15) return "landscape";
-  if (ratio < 0.86) return "portrait";
-  return "square";
-}
 
 
 
