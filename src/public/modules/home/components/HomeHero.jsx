@@ -7,7 +7,7 @@ import {
   publicPhotoTitle,
 } from "../../../photo-utils";
 import { smoothScrollToSection } from "../../../route-utils";
-import { CoverDraftingCorners, DeferredImage } from "../../../shared-components";
+import { CoverDraftingCorners, DeferredImage } from "../../shared/index.js";
 import { resolveHeroCoverPreset } from "../utils/hero-cover.js";
 
 export function HomeHero({ content, collection, heroWork, workCount, onOpen, onResume, resumeTarget, language, publicNumber }) {

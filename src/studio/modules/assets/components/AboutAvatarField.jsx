@@ -1,5 +1,5 @@
 import { useStudioLanguage } from "../../core/index.js";
-import { Field } from "../../forms/FormFields";
+import { Field } from "../../forms/index.js";
 import { LocalImageAssetField } from "./LocalImageAssetField.jsx";
 
 export function AboutAvatarField({ value = "", alt = "", onChange, onAltChange }) {

@@ -1,7 +1,7 @@
 import { ArrowDownRight } from "@phosphor-icons/react";
 import { latestPhotoDate, localizedField, publicPhotoTitle } from "../../../photo-utils";
 import { collectionHref } from "../../../route-utils";
-import { CoverDraftingCorners, DeferredImage, SectionIntro } from "../../../shared-components";
+import { CoverDraftingCorners, DeferredImage, SectionIntro } from "../../shared/index.js";
 
 export function CollectionOverview({ collections, photoMap, language, publicNumberMap }) {
   return (

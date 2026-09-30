@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight } from "@phosphor-icons/react";
 import { localizedAboutLabel } from "../../photo-utils";
-import { DeferredImage } from "../../shared-components";
+import { DeferredImage } from "../shared/index.js";
 import { copyTextToClipboard } from "../../clipboard-utils";
 
 export function AboutPage({ content, language }) {

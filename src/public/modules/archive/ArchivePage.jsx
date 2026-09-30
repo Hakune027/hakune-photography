@@ -8,7 +8,7 @@ import {
   publicPhotoEnglishTitle,
   publicPhotoTitle,
 } from "../../photo-utils";
-import { DeferredImage, PhotoDisplayDetails } from "../../shared-components";
+import { DeferredImage, PhotoDisplayDetails } from "../shared/index.js";
 import { archivePhotoMatchesQuery } from "./archive-search";
 
 export function ArchivePage({ collections, works, onOpen, language, publicNumberMap }) {

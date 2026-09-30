@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createSocialClient, normalizeSocialApiBase, socialRequest } from "../src/social-api.js";
+import { createSocialClient, getSocialVisitorId, normalizeSocialApiBase, socialRequest } from "../src/shared/services/social-client.js";
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -74,4 +74,18 @@ test("social request exposes API error status and details", async () => {
 
 test("social API base normalization removes trailing slashes", () => {
   assert.equal(normalizeSocialApiBase(" https://api.example.test/// "), "https://api.example.test");
+});
+
+
+test("visitor id fallback stays non-empty when Web Crypto is unavailable", () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+  Object.defineProperty(globalThis, "crypto", { value: undefined, configurable: true });
+  try {
+    const visitorId = getSocialVisitorId();
+    assert.ok(visitorId.length >= 16);
+    assert.notEqual(visitorId, "0".repeat(36));
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, "crypto", descriptor);
+    else delete globalThis.crypto;
+  }
 });

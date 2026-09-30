@@ -2,7 +2,7 @@
 
 个人摄影作品站。项目由公开摄影站、本地 Studio 编辑器、互动 Worker 三部分组成；网站内容集中存放在 `content/site.json`。
 
-> 文档更新时间：2026-08-07
+> 文档更新时间：2026-09-30
 
 ## 项目组成
 
@@ -72,7 +72,7 @@ tests/                   内容、模块、Worker 等自动检查
 - `content/site.json` 是网站内容的唯一来源。
 - Studio 只允许在 Vite 开发环境、本机回环地址下写入文件；正式站的 `/studio` 不提供编辑功能。
 - Studio 导入图片后写入 `public/photos/studio/<id>.webp`，缩略图写入 `public/photos/studio/thumbs/<id>.webp`。
-- 照片内部 `id` 与公开页面显示的照片编号是两套概念；公开编号由当前发布画集顺序动态生成。
+- 照片内部 `id` 与公开页面显示的照片编号是两套概念；公开编号保存在照片的 `publicNumber` 中，删除照片不会让后续编号整体前移，新照片会优先补最低空号。
 - 画集中的 `photoIds` 由封面与章节照片同步得到，保存前由 `src/content-model.js` 校验。
 - 点赞评论不写入 `site.json`，而是由 `api.hknterminal.top` 对应的 Cloudflare Worker 写入 D1。
 - API Key、管理 Token、Resend Key、Turnstile Secret 等只放部署平台 Secret，不写入仓库。
@@ -94,6 +94,7 @@ tests/                   内容、模块、Worker 等自动检查
 | `npm run studio` | 本机 Studio 入口 |
 | `npm run build:web` | 仅构建前端到 `dist/client/` |
 | `npm run build` | 前端构建后继续准备 Sites Worker 包 |
-| `npm run test` | 运行项目现有全部自动检查 |
+| `npm run test` | 运行不依赖构建产物的全部自动检查 |
+| `npm run test:package` | 在完成 `npm run build` 后检查 Sites 打包产物 |
 | `npm run social:deploy` | 部署互动 Cloudflare Worker |
 | `npm run social:migrate:remote` | 应用远程 D1 migration |

@@ -8,6 +8,7 @@ import {
 import {
   EMPTY_PHOTO_SOCIAL_SUMMARY,
   normalizePhotoSocialSummary,
+  optimisticLikeSummary,
   resolvedCommentCount,
 } from "../src/public/modules/social/utils/social-model.js";
 import {
@@ -46,6 +47,16 @@ test("photo social model normalizes API values without mutating the shared empty
     liked: true,
   });
   assert.deepEqual(EMPTY_PHOTO_SOCIAL_SUMMARY, { likeCount: 0, commentCount: 0, liked: false });
+  assert.deepEqual(optimisticLikeSummary({ likeCount: 2, commentCount: 1, liked: false }), {
+    likeCount: 3,
+    commentCount: 1,
+    liked: true,
+  });
+  assert.deepEqual(optimisticLikeSummary({ likeCount: 0, commentCount: 1, liked: true }), {
+    likeCount: 0,
+    commentCount: 1,
+    liked: false,
+  });
   assert.equal(resolvedCommentCount(undefined, -2), 0);
   assert.equal(resolvedCommentCount("6", 1), 6);
 });
@@ -139,12 +150,13 @@ test("public archive search matches stable numbers and multilingual photo metada
   for (const query of ["113", "0113", "雨后的站台", "Platform after rain", "东京 新宿", "Leica Q3", "29.09.2026"]) {
     assert.equal(archivePhotoMatchesQuery(photo, "113", query), true, query);
   }
-  for (const query of ["13", "雨上がり", "platform", "夜间", "蓝调 铁路", "Leica"]) {
-    assert.equal(archivePhotoMatchesQuery(photo, "113", query), false, `exact: ${query}`);
-    assert.equal(archivePhotoMatchesQuery(photo, "113", query, { partial: true }), true, `partial: ${query}`);
-  }
+  assert.equal(archivePhotoMatchesQuery(photo, "113", "13"), false);
+  assert.equal(archivePhotoMatchesQuery(photo, "113", "013"), false);
   assert.equal(archivePhotoMatchesQuery(photo, "113", "112"), false);
-  assert.equal(archivePhotoMatchesQuery(photo, "113", "112", { partial: true }), false);
+
+  for (const query of ["雨上がり", "platform", "夜间", "蓝调 铁路", "Leica"]) {
+    assert.equal(archivePhotoMatchesQuery(photo, "113", query), true, query);
+  }
   assert.equal(archivePhotoMatchesQuery(photo, "113", "大阪"), false);
   assert.equal(archivePhotoMatchesQuery(photo, "113", ""), true);
 });

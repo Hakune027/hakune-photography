@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ShareNetwork, X } from "@phosphor-icons/react";
 import { copyTextToClipboard } from "../../../clipboard-utils";
 import { localizedPhotoDescription, photoLocation, publicPhotoEnglishTitle, publicPhotoTitle } from "../../../photo-utils";
 import { createPhotoShareUrl } from "../../../share-utils";
-import { DeferredImage } from "../../../shared-components";
+import { DeferredImage } from "../../shared/index.js";
 import { PhotoSocialControls } from "../../social/index.js";
 
 export function Lightbox({ index, works, archiveName, onClose, onMove, language, publicNumberMap }) {

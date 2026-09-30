@@ -5,7 +5,7 @@ import {
   publicPhotoEnglishTitle,
   publicPhotoTitle,
 } from "../../../photo-utils";
-import { DeferredImage, PhotoDisplayDetails } from "../../../shared-components";
+import { DeferredImage, PhotoDisplayDetails } from "../../shared/index.js";
 import { PhotoSocialQuickActions } from "../../social/index.js";
 
 export function WorkCard({

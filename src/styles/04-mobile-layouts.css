@@ -182,10 +182,6 @@
     font-size: 6px;
   }
 
-  .chapter-nav button b {
-    font-size: 9px;
-  }
-
   .exhibit,
   .density-air .exhibit,
   .density-record .exhibit {
@@ -1264,34 +1260,13 @@ body.lightbox-open {
     padding-bottom: 90px;
   }
 
-  .archive-page__header {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 30px var(--mobile-gutter) 26px;
-    border-bottom: 1px solid var(--soft-rule);
-  }
+  
 
-  .archive-page__header .section-label {
-    margin: 0;
-    font-size: 5.5px;
-    letter-spacing: 0.18em;
-  }
+  
 
-  .archive-page__header h1 {
-    margin: 0;
-    font-size: clamp(28px, 9vw, 38px);
-    line-height: 1.15;
-    letter-spacing: 0.1em;
-  }
+  
 
-  .archive-page__header > p:last-child {
-    max-width: 34em;
-    margin: 0;
-    font-size: 8px;
-    line-height: 1.85;
-    letter-spacing: 0.045em;
-  }
+  
 
   .archive-filter {
     top: var(--mobile-header-height);
@@ -2087,10 +2062,7 @@ body.lightbox-open {
     line-height: 2;
   }
 
-  .collection-page .collection-hero__copy .continue-viewing {
-    width: min(100%, 290px);
-    margin-top: 22px;
-  }
+  
 
   .collection-page .collection-hero__facts {
     order: 3;
@@ -2212,14 +2184,6 @@ body.lightbox-open {
     height: 1px !important;
     transition: opacity 150ms ease !important;
     transform: translateX(-50%) !important;
-  }
-
-  .collection-page .chapter-nav button::before {
-    opacity: 0 !important;
-  }
-
-  .collection-page .chapter-nav button[aria-current="true"]::before {
-    opacity: 1 !important;
   }
 
   /* Chapter sections --------------------------------------------------- */

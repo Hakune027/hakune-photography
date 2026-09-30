@@ -1,5 +1,5 @@
 import { ChatCircle, Heart, X } from "@phosphor-icons/react";
-import { DeferredImage } from "../../../shared-components";
+import { DeferredImage } from "../../shared/index.js";
 import { usePhotoSocial } from "../hooks/usePhotoSocial.js";
 import { CommentComposer } from "./CommentComposer.jsx";
 import { CommentList } from "./CommentList.jsx";

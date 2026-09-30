@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "@phosphor-icons/react";
 import { localizedField } from "../../photo-utils";
 import { collectionHref, normalizeCollectionRouteId, positionRoute } from "../../route-utils";
-import { DeferredImage } from "../../shared-components";
+import { DeferredImage } from "../shared/index.js";
 
 export function ArchiveNavigation({ archiveName, language, route, collections, photoMap }) {
   const [collectionsMenuOpen, setCollectionsMenuOpen] = useState(false);

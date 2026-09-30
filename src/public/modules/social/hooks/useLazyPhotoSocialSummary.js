@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { photoSocialService } from "../services/social-service.js";
+import { optimisticLikeSummary } from "../utils/social-model.js";
 
 export function useLazyPhotoSocialSummary(photoId) {
   const [summary, setSummary] = useState(null);
@@ -61,13 +62,10 @@ export function useLazyPhotoSocialSummary(photoId) {
     const current = summary || await loadSummary();
     if (!current) return;
 
-    const nextLiked = !current.liked;
+    const optimistic = optimisticLikeSummary(current);
+    const nextLiked = optimistic.liked;
     setLikeBusy(true);
-    setSummary({
-      ...current,
-      liked: nextLiked,
-      likeCount: Math.max(0, current.likeCount + (nextLiked ? 1 : -1)),
-    });
+    setSummary(optimistic);
 
     try {
       const result = await photoSocialService.setLiked(photoId, nextLiked);

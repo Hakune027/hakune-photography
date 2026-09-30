@@ -1,6 +1,5 @@
+import { DEFAULT_HERO_COVER_PRESET, isHeroCoverPreset } from "./hero-cover-presets.js";
 import { relatedLayoutIds } from "./related-layouts.js";
-
-const heroCoverPresets = new Set(["editorial", "reverse", "centered", "immersive", "poster"]);
 
 const relatedGroupLayouts = new Set(relatedLayoutIds);
 
@@ -95,7 +94,7 @@ export function normalizeContent(content) {
   removeLegacyCollectionFields(content);
 
   if (content?.site && typeof content.site === "object") {
-    if (!heroCoverPresets.has(content.site.heroCoverPreset)) content.site.heroCoverPreset = "editorial";
+    if (!isHeroCoverPreset(content.site.heroCoverPreset)) content.site.heroCoverPreset = DEFAULT_HERO_COVER_PRESET;
     const validPhotoIds = new Set((content.photos || []).map((photo) => photo.id));
     if (content.site.heroPhotoId && !validPhotoIds.has(content.site.heroPhotoId)) delete content.site.heroPhotoId;
   }
@@ -316,8 +315,8 @@ export function validateContentModel(content) {
     errors.push(`默认分类不存在：${defaultCollectionId || "未设置"}`);
   }
 
-  const heroCoverPreset = String(content.site?.heroCoverPreset || "editorial").trim();
-  if (!heroCoverPresets.has(heroCoverPreset)) errors.push(`首页封面样式无效：${heroCoverPreset || "未设置"}`);
+  const heroCoverPreset = String(content.site?.heroCoverPreset || DEFAULT_HERO_COVER_PRESET).trim();
+  if (!isHeroCoverPreset(heroCoverPreset)) errors.push(`首页封面样式无效：${heroCoverPreset || "未设置"}`);
   const heroPhotoId = String(content.site?.heroPhotoId || "").trim();
   if (heroPhotoId && !photoIds.has(heroPhotoId)) errors.push(`首页主封面照片不存在：${heroPhotoId}`);
 

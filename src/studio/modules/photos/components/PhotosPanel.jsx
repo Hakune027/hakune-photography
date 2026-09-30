@@ -11,8 +11,8 @@ import {
   studioPublicNumberLabel,
   studioPublicNumberMap,
 } from "../../../utils";
-import { Field, ReadOnlyMetadataItem } from "../../forms/FormFields";
-import { LanguageTabs, PanelHeading } from "../../layout/PanelPrimitives";
+import { Field, ReadOnlyMetadataItem } from "../../forms/index.js";
+import { LanguageTabs, PanelHeading } from "../../layout/index.js";
 import { useStudioLanguage } from "../../core/index.js";
 
 export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate, onPhotoUploaded, onUploadStateChange }) {

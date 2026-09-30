@@ -2,9 +2,9 @@ import { useMemo, useState } from "react";
 import { CaretDown, Layout, Plus, Trash } from "@phosphor-icons/react";
 import { chapterPhotoIds } from "../../../../content-model";
 import { studioPublicNumberLabel, studioPublicNumberMap } from "../../../utils";
-import { CoverPhotoPicker } from "../../covers/CoverTools";
-import { Field, SelectField } from "../../forms/FormFields";
-import { LanguageTabs, PanelHeading, StatusPill, StudioCard } from "../../layout/PanelPrimitives";
+import { CoverPhotoPicker } from "../../covers/index.js";
+import { Field, SelectField } from "../../forms/index.js";
+import { LanguageTabs, PanelHeading, StatusPill, StudioCard } from "../../layout/index.js";
 import { useStudioLanguage } from "../../core/index.js";
 
 export function CollectionPanel({ draft, selectedId, mutate, setView, setSelectedExhibitId }) {

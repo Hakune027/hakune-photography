@@ -25,7 +25,8 @@ import { ChapterPanel } from "./studio/modules/chapters/index.js";
 import { CollectionPanel } from "./studio/modules/collections/index.js";
 import { PhotosPanel } from "./studio/modules/photos/index.js";
 import { SitePanel } from "./studio/modules/site/index.js";
-import { StatusPill, StudioLanguageProvider } from "./studio/ui";
+import { StudioLanguageProvider } from "./studio/modules/core/index.js";
+import { StatusPill } from "./studio/modules/layout/index.js";
 import { clone } from "./studio/utils";
 import { discardStudioUploads, loadStudioContent, saveStudioContent } from "./studio/api.js";
 import {

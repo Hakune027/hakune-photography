@@ -9,6 +9,7 @@ import { photoSocialService, TURNSTILE_SITE_KEY } from "../services/social-servi
 import {
   EMPTY_PHOTO_SOCIAL_SUMMARY,
   normalizePhotoSocialSummary,
+  optimisticLikeSummary,
   resolvedCommentCount,
 } from "../utils/social-model.js";
 
@@ -91,14 +92,11 @@ export function usePhotoSocial({ photoId, language, commentsOpen }) {
   const toggleLike = useCallback(async () => {
     if (likeBusy) return;
     const current = summary;
-    const nextLiked = !current.liked;
+    const optimistic = optimisticLikeSummary(current);
+    const nextLiked = optimistic.liked;
     setLikeBusy(true);
     setError("");
-    setSummary({
-      ...current,
-      liked: nextLiked,
-      likeCount: Math.max(0, current.likeCount + (nextLiked ? 1 : -1)),
-    });
+    setSummary(optimistic);
 
     try {
       const result = await photoSocialService.setLiked(photoId, nextLiked);

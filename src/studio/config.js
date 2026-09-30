@@ -1,4 +1,5 @@
 import { ChatCenteredDots, ImageSquare, SlidersHorizontal } from "@phosphor-icons/react";
+import { normalizeHeroCoverPreset as normalizeSharedHeroCoverPreset } from "../hero-cover-presets.js";
 
 
 
@@ -70,13 +71,8 @@ export const heroCoverPresets = {
 };
 
 
-
-const heroCoverPresetIds = new Set(heroCoverPresets.zh.map((preset) => preset.id));
-
-
-
 export function normalizeHeroCoverPreset(value) {
-  return heroCoverPresetIds.has(value) ? value : "editorial";
+  return normalizeSharedHeroCoverPreset(value);
 }
 
 

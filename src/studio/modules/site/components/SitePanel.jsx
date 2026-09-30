@@ -4,9 +4,9 @@ import { defaultSiteIcon } from "../../../../site-assets";
 import { heroCoverPresets, normalizeHeroCoverPreset } from "../../../config";
 import { studioPublicNumberLabel, studioPublicNumberMap } from "../../../utils";
 import { AboutAvatarField, LocalImageAssetField } from "../../assets/index.js";
-import { HeroCoverPresetPreview, CoverPhotoPicker } from "../../covers/CoverTools";
-import { Field, SelectField } from "../../forms/FormFields";
-import { LanguageTabs, PanelHeading, StudioCard } from "../../layout/PanelPrimitives";
+import { HeroCoverPresetPreview, CoverPhotoPicker } from "../../covers/index.js";
+import { Field, SelectField } from "../../forms/index.js";
+import { LanguageTabs, PanelHeading, StudioCard } from "../../layout/index.js";
 import { useStudioLanguage } from "../../core/index.js";
 
 export function SitePanel({ draft, mutate }) {

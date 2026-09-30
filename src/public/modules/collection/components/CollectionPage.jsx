@@ -7,7 +7,7 @@ import {
   localizedName,
   publicPhotoTitle,
 } from "../../../photo-utils";
-import { CoverDraftingCorners, DeferredImage } from "../../../shared-components";
+import { CoverDraftingCorners, DeferredImage } from "../../shared/index.js";
 import { ChapterNavigation } from "./ChapterNavigation.jsx";
 import { ExhibitNote } from "./ExhibitNote.jsx";
 import { RelatedPhotoGroup } from "./RelatedPhotoGroup.jsx";

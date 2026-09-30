@@ -4,18 +4,13 @@ import portfolioContent from "../content/site.json";
 import { createPublicPhotoNumberMap, publicPhotoIds } from "./content-model";
 import { createRevealController, notifyContentMotionReleased } from "./motion-controller";
 import { setDocumentFavicon } from "./site-assets";
+import { AboutPage } from "./public/modules/about/index.js";
+import { ArchivePage } from "./public/modules/archive/index.js";
+import { CollectionPage } from "./public/modules/collection/index.js";
+import { CollectionOverview, CollectionsPage } from "./public/modules/collections/index.js";
+import { HomeAbout, HomeHero, RecentWorks } from "./public/modules/home/index.js";
 import { Lightbox } from "./public/modules/lightbox/index.js";
-import {
-  AboutPage,
-  ArchiveNavigation,
-  ArchivePage,
-  CollectionOverview,
-  CollectionPage,
-  CollectionsPage,
-  HomeAbout,
-  HomeHero,
-  RecentWorks,
-} from "./public/pages";
+import { ArchiveNavigation } from "./public/modules/navigation/index.js";
 import { findActiveCollection, photoTimestamp, publicPhotoTitle } from "./public/photo-utils";
 import { copyTextToClipboard } from "./public/clipboard-utils";
 import {
@@ -26,8 +21,8 @@ import {
   routeFromHashValue,
 } from "./public/route-utils";
 import { removePhotoShareParam, sharedPhotoIdFromSearch } from "./public/share-utils";
-import { AmbientField, LanguageSwitcher, PageTransitionWipe, ThemeModeSwitcher } from "./public/shared-components";
-import { PhotoSocialControls } from "./public/social-components";
+import { AmbientField, LanguageSwitcher, PageTransitionWipe, ThemeModeSwitcher } from "./public/modules/shared/index.js";
+import { PhotoSocialControls } from "./public/modules/social/index.js";
 import { normalizeThemeMode, resolveThemeTokens, setDocumentMeta, siteShareDescription } from "./public/theme-utils";
 import { loadStudioContent } from "./studio/api.js";
 import {

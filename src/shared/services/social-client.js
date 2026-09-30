@@ -12,9 +12,12 @@ export const TURNSTILE_SITE_KEY = String(runtimeEnvironment.VITE_TURNSTILE_SITE_
 
 function randomVisitorId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
-  const bytes = new Uint8Array(18);
-  globalThis.crypto?.getRandomValues?.(bytes);
-  return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("") || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  if (globalThis.crypto?.getRandomValues) {
+    const bytes = new Uint8Array(18);
+    globalThis.crypto.getRandomValues(bytes);
+    return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 export function getSocialVisitorId() {

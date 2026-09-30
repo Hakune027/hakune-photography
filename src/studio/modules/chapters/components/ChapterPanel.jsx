@@ -16,8 +16,8 @@ import {
 import { getStudioExhibitType } from "../../../../exhibit-layout";
 import { exhibitTypeDescriptions, exhibitTypes, relatedLayoutPresets } from "../../../config";
 import { studioPublicNumberLabel, studioPublicNumberMap } from "../../../utils";
-import { Field, SelectField } from "../../forms/FormFields";
-import { LanguageTabs, PanelHeading, StudioCard } from "../../layout/PanelPrimitives";
+import { Field, SelectField } from "../../forms/index.js";
+import { LanguageTabs, PanelHeading, StudioCard } from "../../layout/index.js";
 import { useStudioLanguage } from "../../core/index.js";
 import { RelatedLayoutPreview } from "./RelatedLayoutPreview.jsx";
 

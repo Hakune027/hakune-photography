@@ -80,6 +80,8 @@ collections[]
 
 如果修改 `site.json` 的结构，优先检查这里以及对应 tests。
 
+首页封面 preset 的有效 ID 集中在 `src/hero-cover-presets.js`；公开站、内容模型和 Studio 都复用这份规则，避免三处各自维护。
+
 ### `src/App.jsx`
 
 公开站最上层状态与页面编排，包括：
@@ -136,6 +138,8 @@ POST /__studio/upload    写入正图与缩略图
 | `modules/social/` | 点赞、评论、Turnstile 及相关 hooks/services |
 | `modules/shared/` | 多页面共用的图片、切换器、环境装饰等 |
 
+近期作品的宽图独占行、普通照片重新配对与两列比例计算集中在 `modules/home/utils/recent-layout.js`，组件只负责渲染。
+
 ### 路由
 
 公开站使用 hash 路由，核心规则在 `src/public/route-utils.js`：
@@ -162,6 +166,7 @@ POST /__studio/upload    写入正图与缩略图
 05-theme-lightbox.css
 06-typography-alignment.css
 07-cover-social.css
+08-photo-exhibition.css
 ```
 
 动画公共逻辑还涉及：
@@ -173,7 +178,7 @@ POST /__studio/upload    写入正图与缩略图
 
 ## 4. `src/studio/`：本地编辑器
 
-`src/Studio.jsx` 负责 Studio 总状态、选中项、预览、保存、撤销/重做等；具体区域继续拆在 `src/studio/modules/` 和 `src/studio/panels/`。
+`src/Studio.jsx` 负责 Studio 总状态、选中项、预览、保存、撤销/重做等；具体区域统一拆在 `src/studio/modules/`。旧的 `src/studio/panels/` 兼容转发层已经移除。
 
 主要模块：
 
@@ -233,7 +238,7 @@ POST /__studio/upload
    └─ public/photos/studio/thumbs/<id>.webp
 ```
 
-删除照片记录时，项目设计上只删除 `site.json` 中的引用，不自动删除磁盘图片，避免误删原始资源。
+删除照片记录并保存后，会清理 `public/photos/studio/` 与 `public/photos/studio/thumbs/` 中不再被 `site.json` 引用的 Studio WebP；电脑上的原始照片不会删除。清理逻辑集中在 `scripts/studio-assets.mjs`。
 
 ---
 
@@ -243,7 +248,9 @@ POST /__studio/upload
 
 - `photo.id` 是内部稳定 ID，也是图片文件名的一部分；
 - 公开页面的 `01 / 02 / 03 ...` **不是** `photo.id`；
-- 公开编号由当前发布画集顺序通过 `createPublicPhotoNumberMap()` 动态生成。
+- 稳定公开编号保存在 `photo.publicNumber`；
+- `createPublicPhotoNumberMap()` 读取这些稳定编号生成页面映射；
+- 删除照片后其他照片编号不会整体前移，新照片会优先补当前最低空号。
 
 因此不要为了调整公开编号去改照片 ID。
 

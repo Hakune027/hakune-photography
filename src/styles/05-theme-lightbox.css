@@ -336,8 +336,7 @@ footer.site-footer {
   }
 
   .recent-row,
-  .recent-row--reverse,
-  .recent-row--single {
+  .recent-row--single{
     grid-template-columns: minmax(0, 1fr) !important;
     gap: 46px;
   }
@@ -971,30 +970,14 @@ footer.site-footer {
 /* Archive title alignment: center the whole title block instead of faking
    optical balance with a text indent. This keeps the main CJK title visually
    upright while the English subtitle still stays left-aligned inside the block. */
-.archive-page__header > div {
-  justify-self: center;
-  width: fit-content;
-  max-width: 100%;
-}
 
-.archive-page__header h1 {
-  justify-self: start;
-  text-align: left;
-  text-indent: 0;
-  line-height: 1.08;
-  white-space: nowrap;
-}
+
+
 
 @media (max-width: 960px) {
-  .archive-page__header > div {
-    justify-self: start;
-    width: 100%;
-  }
+  
 
-  .archive-page__header h1 {
-    justify-self: stretch;
-    text-align: left;
-  }
+  
 }
 
 @media (max-width: 640px) {
@@ -1185,8 +1168,7 @@ footer.site-footer {
   transition: none !important;
 }
 
-/* v175: correct target for the archive heading.
-   ArchivePage uses .archive-page__intro, not the legacy .archive-page__header. */
+/* Archive heading desktop alignment. */
 @media (min-width: 961px) {
   .archive-page__intro {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);

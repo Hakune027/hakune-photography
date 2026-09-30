@@ -1,5 +1,5 @@
-const HERO_COVER_PRESETS = new Set(["editorial", "reverse", "centered", "immersive", "poster"]);
+import { normalizeHeroCoverPreset } from "../../../../hero-cover-presets.js";
 
 export function resolveHeroCoverPreset(value) {
-  return HERO_COVER_PRESETS.has(value) ? value : "editorial";
+  return normalizeHeroCoverPreset(value);
 }

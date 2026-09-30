@@ -38,13 +38,12 @@ footer {
 .collection-hero__facts dd,
 .exhibit__note span:first-child,
 .photo-display-details,
-.archive-page__header > p:last-child,
 .archive-controls select,
 .archive-density button,
 .archive-card__topline time,
 .archive-card__title b,
 .lightbox__description,
-.lightbox__metadata dd {
+.lightbox__metadata dd{
   font-size: 10px;
 }
 
@@ -56,10 +55,9 @@ footer {
 }
 
 .about-page__body > div p,
-.archive-page__header > p:last-child,
 .collection-overview__description,
 .collection-hero__intro,
-.lightbox__description {
+.lightbox__description{
   line-height: 1.95;
 }
 
@@ -90,10 +88,9 @@ footer {
     font-size: 10px;
   }
 
-  .archive-page__header > p:last-child,
   .archive-card__title b,
   .collection-overview__description,
-  .collection-hero__intro {
+  .collection-hero__intro{
     font-size: 11px;
   }
 }
@@ -596,19 +593,9 @@ button {
   letter-spacing: 0.1em;
 }
 
-.archive-page__header h1 {
-  font-family: var(--serif);
-  font-size: clamp(50px, 7vw, 108px);
-  font-weight: 400;
-  letter-spacing: 0.12em;
-}
 
-.archive-page__header > p:last-child {
-  font-family: var(--serif);
-  font-size: 11px;
-  line-height: 2.1;
-  letter-spacing: 0.06em;
-}
+
+
 
 .archive-filter button {
   font-family: var(--serif);
@@ -767,9 +754,7 @@ footer a {
     line-height: 2.1;
   }
 
-  .archive-page__header h1 {
-    font-size: clamp(44px, 9vw, 80px);
-  }
+  
 }
 
 @media (max-width: 640px) {
@@ -820,13 +805,9 @@ footer a {
     font-size: clamp(42px, 14vw, 66px);
   }
 
-  .archive-page__header h1 {
-    font-size: 50px;
-  }
+  
 
-  .archive-page__header > p:last-child {
-    font-size: 10px;
-  }
+  
 
   .archive-card__title b {
     font-size: 10px;
@@ -1318,22 +1299,11 @@ footer a {
 }
 
 @media (max-width: 640px) {
-  .archive-page__header .section-label {
-    font-size: 5.5px;
-    letter-spacing: 0.18em;
-  }
+  
 
-  .archive-page__header h1 {
-    font-size: clamp(28px, 9vw, 38px);
-    line-height: 1.15;
-    letter-spacing: 0.1em;
-  }
+  
 
-  .archive-page__header > p:last-child {
-    font-size: 8px;
-    line-height: 1.85;
-    letter-spacing: 0.045em;
-  }
+  
 
   .archive-filter button {
     font-size: 8.5px;

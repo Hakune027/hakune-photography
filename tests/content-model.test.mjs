@@ -9,7 +9,52 @@ import {
 } from "../src/content-model.js";
 import { getStudioExhibitType, resolveExhibitLayout, resolveRelatedGroupLayout } from "../src/exhibit-layout.js";
 
-const content = JSON.parse(await readFile(new URL("../content/site.json", import.meta.url), "utf8"));
+function createContentFixture() {
+  return {
+    schemaVersion: 1,
+    site: {
+      archiveName: "ARCHIVE",
+      defaultCollectionId: "main",
+      heroCoverPreset: "editorial",
+      heroPhotoId: "101",
+      nextPublicPhotoNumber: 5,
+    },
+    theme: { paper: "#f4f1e8" },
+    photos: [
+      { id: "101", publicNumber: 1, zh: "照片一" },
+      { id: "102", publicNumber: 2, zh: "照片二" },
+      { id: "103", publicNumber: 3, zh: "照片三" },
+      { id: "104", publicNumber: 4, zh: "照片四" },
+    ],
+    collections: [
+      {
+        id: "main",
+        status: "published",
+        coverPhotoId: "101",
+        photoIds: ["101", "102", "103", "104"],
+        exhibits: [
+          {
+            id: "chapter-1",
+            type: "auto",
+            works: ["102", "103", "104"],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+async function readRepositoryContent() {
+  try {
+    return JSON.parse(await readFile(new URL("../content/site.json", import.meta.url), "utf8"));
+  } catch (error) {
+    if (error?.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+const content = createContentFixture();
+const repositoryContent = await readRepositoryContent();
 
 test("exhibition presets survive Studio save normalization and public resolution", () => {
   for (const layout of ["aperture", "horizon", "scroll", "echo", "spread", "salon", "rhythm", "screening"]) {
@@ -27,7 +72,7 @@ test("exhibition presets survive Studio save normalization and public resolution
   }
 });
 
-test("portfolio content has the required top-level structure", () => {
+test("content fixture has the required top-level structure", () => {
   assert.equal(content.schemaVersion, 1);
   assert.ok(content.site?.archiveName);
   assert.ok(content.theme?.paper);
@@ -36,7 +81,7 @@ test("portfolio content has the required top-level structure", () => {
   assert.ok(content.collections.length > 0);
 });
 
-test("the current content model passes the same validation used by Studio saves", () => {
+test("content normalization passes the same validation used by Studio saves", () => {
   const normalized = normalizeContent(structuredClone(content));
   assert.deepEqual(validateContentModel(normalized), []);
 });
@@ -160,4 +205,31 @@ test("legacy layout names still migrate to conflict-free current layouts", () =>
   assert.equal(getStudioExhibitType("diptych"), "auto");
   assert.equal(resolveExhibitLayout({ type: "diptych", align: "right", works: ["01", "02", "03", "04"] }), "editorial");
   assert.equal(resolveExhibitLayout({ type: "grid", align: "left", works: Array(12).fill("01") }), "grid");
+});
+
+test("repository content passes the content model when content/site.json is present", {
+  skip: repositoryContent ? false : "content/site.json is not included in this source package",
+}, () => {
+  assert.equal(repositoryContent.schemaVersion, 1);
+  assert.ok(repositoryContent.site?.archiveName);
+  assert.ok(repositoryContent.theme?.paper);
+  assert.ok(Array.isArray(repositoryContent.photos));
+  assert.ok(Array.isArray(repositoryContent.collections));
+  assert.equal(new Set(repositoryContent.photos.map((photo) => photo.id)).size, repositoryContent.photos.length);
+  assert.equal(new Set(repositoryContent.collections.map((collection) => collection.id)).size, repositoryContent.collections.length);
+
+  const photoIds = new Set(repositoryContent.photos.map((photo) => photo.id));
+  for (const collection of repositoryContent.collections) {
+    assert.equal("slug" in collection, false, `${collection.id} does not keep the removed slug field`);
+    assert.equal(new Set(collection.exhibits.map((exhibit) => exhibit.id)).size, collection.exhibits.length);
+    assert.ok(photoIds.has(collection.coverPhotoId), `${collection.id} has a valid cover`);
+    for (const photoId of collection.photoIds) assert.ok(photoIds.has(photoId), `${collection.id} includes ${photoId}`);
+    for (const exhibit of collection.exhibits) {
+      assert.equal("groupBy" in exhibit, false, `${exhibit.id} does not keep the removed groupBy field`);
+      for (const photoId of exhibit.works) assert.ok(photoIds.has(photoId), `${exhibit.id} resolves ${photoId}`);
+    }
+  }
+
+  const normalized = normalizeContent(structuredClone(repositoryContent));
+  assert.deepEqual(validateContentModel(normalized), []);
 });
