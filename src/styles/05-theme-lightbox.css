@@ -338,6 +338,7 @@ footer.site-footer {
   .recent-row,
   .recent-row--reverse,
   .recent-row--single {
+    grid-template-columns: minmax(0, 1fr) !important;
     gap: 46px;
   }
 
