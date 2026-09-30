@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowCounterClockwise,
   ArrowsIn,
   ArrowsOut,
   Check,
@@ -26,7 +27,7 @@ import { PhotosPanel } from "./studio/modules/photos/index.js";
 import { SitePanel } from "./studio/modules/site/index.js";
 import { StatusPill, StudioLanguageProvider } from "./studio/ui";
 import { clone } from "./studio/utils";
-import { loadStudioContent, saveStudioContent } from "./studio/api.js";
+import { discardStudioUploads, loadStudioContent, saveStudioContent } from "./studio/api.js";
 import {
   STUDIO_LANGUAGE_STORAGE_KEY,
   STUDIO_THEME_STORAGE_KEY,
@@ -47,6 +48,8 @@ export function Studio() {
   const [selectedCollectionId, setSelectedCollectionId] = useState("");
   const [selectedExhibitId, setSelectedExhibitId] = useState("");
   const [saveState, setSaveState] = useState("saved");
+  const [discarding, setDiscarding] = useState(false);
+  const [photoUploadActive, setPhotoUploadActive] = useState(false);
   const [previewRevision, setPreviewRevision] = useState(() => Date.now());
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewExpanded, setPreviewExpanded] = useState(false);
@@ -56,6 +59,8 @@ export function Studio() {
   const previewCanvasRef = useRef(null);
   const editorRef = useRef(null);
   const historyRef = useRef({ past: [], future: [] });
+  const savedDraftRef = useRef(null);
+  const pendingUploadIdsRef = useRef(new Set());
   const draftRevisionRef = useRef(0);
   const savingRef = useRef(false);
   const saveActionRef = useRef(null);
@@ -70,6 +75,8 @@ export function Studio() {
         fallbackMessage: ui("请确认 Studio 是通过 npm run studio 启动的。", "Studio が npm run studio で起動されているか確認してください。"),
       }));
       const collectionId = content.site.defaultCollectionId || content.collections[0]?.id || "";
+      savedDraftRef.current = clone(content);
+      pendingUploadIdsRef.current.clear();
       setDraft(content);
       setSelectedPhotoId(content.photos[0]?.id || "");
       setSelectedCollectionId(collectionId);
@@ -192,16 +199,63 @@ export function Studio() {
     setSaveState("dirty");
   };
 
+  const discardAllChanges = async () => {
+    if (!draft || !savedDraftRef.current || savingRef.current || discarding || photoUploadActive || saveState === "saved") return;
+    if (!window.confirm(ui(
+      "取消所有未保存的修改？\n\n编辑器将恢复到最近一次成功保存的内容，并删除本次保存后新上传的图片文件。此操作无法撤销。",
+      "未保存の変更をすべて破棄しますか？\n\n直近に保存された内容へ戻し、保存後に新しくアップロードした画像ファイルを削除します。この操作は元に戻せません。",
+    ))) return;
+
+    setDiscarding(true);
+    try {
+      const pendingUploadIds = [...pendingUploadIdsRef.current];
+      const cleanupResult = pendingUploadIds.length ? await discardStudioUploads(pendingUploadIds) : null;
+
+      const restored = cleanupResult?.protectedIds?.length
+        ? normalizeContent(await loadStudioContent({ cache: "no-store" }))
+        : clone(savedDraftRef.current);
+      savedDraftRef.current = clone(restored);
+      const restoredCollection = restored.collections.find((item) => item.id === selectedCollectionId)
+        || restored.collections.find((item) => item.id === restored.site.defaultCollectionId)
+        || restored.collections[0];
+      const restoredExhibit = restoredCollection?.exhibits.find((item) => item.id === selectedExhibitId)
+        || restoredCollection?.exhibits[0];
+      const restoredPhotoId = restored.photos.some((photo) => photo.id === selectedPhotoId)
+        ? selectedPhotoId
+        : restored.photos[0]?.id || "";
+
+      pendingUploadIdsRef.current.clear();
+      historyRef.current = { past: [], future: [] };
+      draftRevisionRef.current += 1;
+      setDraft(restored);
+      setSelectedCollectionId(restoredCollection?.id || "");
+      setSelectedExhibitId(restoredExhibit?.id || "");
+      setSelectedPhotoId(restoredPhotoId);
+      setPreviewRevision(Date.now());
+      setSaveState("saved");
+    } catch (discardError) {
+      window.alert(ui(
+        `取消修改失败，当前草稿已保留：${discardError.message}`,
+        `変更の破棄に失敗したため、現在の下書きを保持しました：${discardError.message}`,
+      ));
+    } finally {
+      setDiscarding(false);
+    }
+  };
+
   const save = async () => {
-    if (!draft || savingRef.current) return;
+    if (!draft || savingRef.current || discarding || photoUploadActive) return;
 
     const saveRevision = draftRevisionRef.current;
     const contentToSave = normalizeContent(clone(draft));
+    const pendingUploadsAtSave = new Set(pendingUploadIdsRef.current);
     savingRef.current = true;
     setSaveState("saving");
 
     try {
       const saveResult = await saveStudioContent(contentToSave);
+      savedDraftRef.current = clone(contentToSave);
+      for (const photoId of pendingUploadsAtSave) pendingUploadIdsRef.current.delete(photoId);
 
       const hasNewerChanges = draftRevisionRef.current !== saveRevision;
       setSaveState(hasNewerChanges ? "dirty" : "saved");
@@ -346,11 +400,11 @@ export function Studio() {
               <i>/</i>
               <button type="button" aria-pressed={uiTheme === "dark"} onClick={() => setUiTheme("dark")}><Moon size={14} /><em>{ui("暗色", "ダーク")}</em></button>
             </div>
-            <div className="studio-history-actions"><button type="button" onClick={undo} disabled={!historyRef.current.past.length} title={ui("撤销 Ctrl+Z", "元に戻す Ctrl+Z")}><ArrowLeft size={15} /></button><button type="button" onClick={redo} disabled={!historyRef.current.future.length} title={ui("重做 Ctrl+Shift+Z", "やり直す Ctrl+Shift+Z")}><ArrowRight size={15} /></button></div>
+            <div className="studio-history-actions"><button type="button" onClick={undo} disabled={!historyRef.current.past.length} title={ui("撤销 Ctrl+Z", "元に戻す Ctrl+Z")} aria-label={ui("撤销", "元に戻す")}><ArrowLeft size={15} /></button><button type="button" onClick={redo} disabled={!historyRef.current.future.length} title={ui("重做 Ctrl+Shift+Z", "やり直す Ctrl+Shift+Z")} aria-label={ui("重做", "やり直す")}><ArrowRight size={15} /></button><button type="button" onClick={discardAllChanges} disabled={saveState === "saved" || saveState === "saving" || discarding || photoUploadActive} title={ui("取消所有修改", "すべての変更を破棄")} aria-label={ui("取消所有修改", "すべての変更を破棄")}><ArrowCounterClockwise size={15} /></button></div>
             <span className={`studio-save-state is-${saveState}`}>{saveState === "saved" && <Check size={14} />}{saveState === "dirty" ? ui("尚未保存", "未保存") : saveState === "saving" ? ui("保存中…", "保存中…") : saveState === "error" ? ui("保存失败", "保存失敗") : ui("已保存", "保存済み")}</span>
             <button className={`studio-button studio-button--ghost ${previewOpen ? "is-active" : ""}`} type="button" onClick={() => setPreviewOpen((value) => !value)}><Eye size={16} /> {previewOpen ? ui("关闭预览", "プレビューを閉じる") : ui("打开预览", "プレビューを開く")}</button>
             <a className="studio-button studio-button--ghost" href="/" target="_blank" rel="noreferrer"><ArrowsOut size={16} /> {ui("打开网站", "サイトを開く")}</a>
-            <button className="studio-button studio-button--primary" type="button" onClick={save} disabled={saveState === "saving" || saveState === "saved"}><FloppyDisk size={16} /> {ui("保存", "保存")}</button>
+            <button className="studio-button studio-button--primary" type="button" onClick={save} disabled={saveState === "saving" || saveState === "saved" || discarding || photoUploadActive}><FloppyDisk size={16} /> {ui("保存", "保存")}</button>
           </div>
         </header>
 
@@ -360,7 +414,7 @@ export function Studio() {
               {view === "site" && <SitePanel draft={draft} mutate={mutate} />}
               {view === "collection" && <CollectionPanel draft={draft} selectedId={activeCollection.id} mutate={mutate} setView={setView} setSelectedExhibitId={setSelectedExhibitId} />}
               {view === "chapter" && <ChapterPanel draft={draft} selectedCollectionId={activeCollection.id} selectedExhibitId={activeExhibit?.id || ""} setSelectedExhibitId={setSelectedExhibitId} setSelectedPhotoId={setSelectedPhotoId} setView={setView} mutate={mutate} />}
-              {view === "photos" && <PhotosPanel draft={draft} selectedPhotoId={selectedPhotoId} setSelectedPhotoId={setSelectedPhotoId} mutate={mutate} />}
+              {view === "photos" && <PhotosPanel draft={draft} selectedPhotoId={selectedPhotoId} setSelectedPhotoId={setSelectedPhotoId} mutate={mutate} onPhotoUploaded={(photoId) => pendingUploadIdsRef.current.add(photoId)} onUploadStateChange={setPhotoUploadActive} />}
               {view === "social" && <SocialAdminPanel draft={draft} language={uiLanguage} ui={ui} />}
             </div>
           </section>

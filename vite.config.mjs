@@ -141,6 +141,34 @@ async function cleanupUnreferencedStudioPhotos(content, photoDirectory, thumbnai
   return { displayFiles, thumbnailFiles };
 }
 
+export async function discardUnreferencedStudioUploads(ids, content, photoDirectory, thumbnailDirectory) {
+  const { displayIds, thumbnailIds } = referencedStudioAssetIds(content);
+  const referencedIds = new Set([...displayIds, ...thumbnailIds]);
+  const removedIds = [];
+  const protectedIds = [];
+
+  for (const id of ids) {
+    if (referencedIds.has(id)) {
+      protectedIds.push(id);
+      continue;
+    }
+
+    await Promise.all([
+      path.join(photoDirectory, `${id}.webp`),
+      path.join(thumbnailDirectory, `${id}.webp`),
+    ].map(async (filePath) => {
+      try {
+        await fs.unlink(filePath);
+      } catch (error) {
+        if (error?.code !== "ENOENT") throw error;
+      }
+    }));
+    removedIds.push(id);
+  }
+
+  return { removedIds, protectedIds };
+}
+
 function studioApi() {
   return {
     name: "hakune-local-studio",
@@ -205,6 +233,22 @@ function studioApi() {
               src: `/photos/studio/${storedId}.webp`,
               thumbSrc: `/photos/studio/thumbs/${storedId}.webp`,
             });
+          }
+
+          if (pathname === "/__studio/uploads" && request.method === "DELETE") {
+            const body = await readJsonBody(request);
+            if (!Array.isArray(body.ids) || body.ids.length > 1000) {
+              return jsonResponse(response, 400, { error: "待取消的照片编号格式不正确" });
+            }
+
+            const ids = [...new Set(body.ids)];
+            if (!ids.every((id) => typeof id === "string" && /^\d{2,5}$/.test(id))) {
+              return jsonResponse(response, 400, { error: "待取消的照片编号格式不正确" });
+            }
+
+            const savedContent = JSON.parse(await fs.readFile(contentPath, "utf8"));
+            const cleanup = await discardUnreferencedStudioUploads(ids, savedContent, photoDirectory, thumbnailDirectory);
+            return jsonResponse(response, 200, { ok: true, ...cleanup });
           }
 
           return jsonResponse(response, 404, { error: "未知的 Studio 操作" });

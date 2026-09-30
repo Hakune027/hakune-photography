@@ -9,6 +9,12 @@ function normalizedPublicPhotoNumber(value) {
   return Number.isSafeInteger(number) && number > 0 ? number : null;
 }
 
+function firstAvailablePublicPhotoNumber(claimedNumbers) {
+  let number = 1;
+  while (claimedNumbers.has(number)) number += 1;
+  return number;
+}
+
 function publishedCollections(content) {
   return (content?.collections || [])
     .filter((collection) => collection.status !== "draft" && (collection.exhibits || []).length > 0);
@@ -111,15 +117,12 @@ export function createPublicPhotoNumberMap(content, collections = content?.colle
   const reservedNumbers = new Set((content?.photos || [])
     .map((photo) => normalizedPublicPhotoNumber(photo.publicNumber))
     .filter(Boolean));
-  let fallbackNumber = Math.max(0, ...reservedNumbers) + 1;
 
   return new Map(publicPhotoIds(content, collections).map((photoId) => {
     const storedNumber = normalizedPublicPhotoNumber(photoMap.get(photoId)?.publicNumber);
     if (storedNumber) return [photoId, String(storedNumber).padStart(2, "0")];
-    while (reservedNumbers.has(fallbackNumber)) fallbackNumber += 1;
-    const publicNumber = fallbackNumber;
+    const publicNumber = firstAvailablePublicPhotoNumber(reservedNumbers);
     reservedNumbers.add(publicNumber);
-    fallbackNumber += 1;
     return [photoId, String(publicNumber).padStart(2, "0")];
   }));
 }
@@ -127,7 +130,6 @@ export function createPublicPhotoNumberMap(content, collections = content?.colle
 export function assignStablePublicPhotoNumbers(content) {
   if (!content?.site || !Array.isArray(content.photos)) return content;
 
-  const photoMap = new Map(content.photos.map((photo) => [photo.id, photo]));
   const claimedNumbers = new Set();
   let maximumNumber = 0;
 
@@ -147,14 +149,13 @@ export function assignStablePublicPhotoNumbers(content) {
     maximumNumber + 1,
   );
 
-  for (const photoId of publicPhotoIds(content, publishedCollections(content))) {
-    const photo = photoMap.get(photoId);
-    if (!photo || normalizedPublicPhotoNumber(photo.publicNumber)) continue;
-    while (claimedNumbers.has(nextNumber)) nextNumber += 1;
-    photo.publicNumber = nextNumber;
-    claimedNumbers.add(nextNumber);
-    maximumNumber = Math.max(maximumNumber, nextNumber);
-    nextNumber += 1;
+  for (const photo of content.photos) {
+    if (normalizedPublicPhotoNumber(photo.publicNumber)) continue;
+    const availableNumber = firstAvailablePublicPhotoNumber(claimedNumbers);
+    photo.publicNumber = availableNumber;
+    claimedNumbers.add(availableNumber);
+    maximumNumber = Math.max(maximumNumber, availableNumber);
+    if (availableNumber >= nextNumber) nextNumber = availableNumber + 1;
   }
 
   content.site.nextPublicPhotoNumber = Math.max(nextNumber, maximumNumber + 1);

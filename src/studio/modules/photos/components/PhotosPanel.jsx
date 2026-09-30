@@ -15,7 +15,7 @@ import { Field, ReadOnlyMetadataItem } from "../../forms/FormFields";
 import { LanguageTabs, PanelHeading } from "../../layout/PanelPrimitives";
 import { useStudioLanguage } from "../../core/index.js";
 
-export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate }) {
+export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate, onPhotoUploaded, onUploadStateChange }) {
   const { ui } = useStudioLanguage();
   const [uploading, setUploading] = useState(false);
   const [libraryQuery, setLibraryQuery] = useState("");
@@ -172,6 +172,7 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
     const imageFiles = files.filter((file) => file.type.startsWith("image/"));
     if (!imageFiles.length || uploading) return;
     setUploading(true);
+    onUploadStateChange?.(true);
 
     const additions = [];
     const failures = [];
@@ -184,6 +185,7 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
           const prepared = await prepareStudioPhotoFile(file);
           const fileMetadata = prepared.metadata;
           const stored = await uploadStudioPhoto({ id, display: prepared.display.data, thumbnail: prepared.thumbnail.data });
+          onPhotoUploaded?.(stored.id);
           const date = fileMetadata.date || inputDate(file.lastModified);
           additions.push({
             id: stored.id,
@@ -237,6 +239,7 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
       }
     } finally {
       setUploading(false);
+      onUploadStateChange?.(false);
       setDragActive(false);
     }
   };

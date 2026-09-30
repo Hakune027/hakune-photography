@@ -87,7 +87,7 @@ test("public photo numbering is stable and independent from internal photo ids",
   });
 });
 
-test("public photo numbers do not shift or get reused after deletion", () => {
+test("public photo numbers do not shift after deletion and newly added photos fill the lowest gap", () => {
   const draft = normalizeContent(structuredClone(content));
   const publishedCollections = draft.collections.filter((collection) => collection.status !== "draft" && collection.exhibits.length > 0);
   const orderedIds = publicPhotoIds(draft, publishedCollections);
@@ -112,11 +112,10 @@ test("public photo numbers do not shift or get reused after deletion", () => {
   const newPhoto = { ...draft.photos[0], id: "new-photo" };
   delete newPhoto.publicNumber;
   draft.photos.push(newPhoto);
-  publishedCollections[0].exhibits[0].works.push(newPhoto.id);
   normalizeContent(draft);
 
-  assert.equal(newPhoto.publicNumber, nextNumber);
-  assert.ok(newPhoto.publicNumber > deletedNumber);
+  assert.equal(newPhoto.publicNumber, deletedNumber);
+  assert.equal(draft.site.nextPublicPhotoNumber, nextNumber);
 });
 
 test("content validation rejects broken defaults, duplicate ids, and missing references", () => {

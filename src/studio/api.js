@@ -49,3 +49,11 @@ export function uploadStudioPhoto(payload, options = {}) {
     body: payload,
   });
 }
+
+export function discardStudioUploads(ids, options = {}) {
+  return requestStudioJson("/__studio/uploads", {
+    ...options,
+    method: "DELETE",
+    body: { ids },
+  });
+}

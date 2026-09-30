@@ -1903,3 +1903,11 @@ html[lang^="ja"] :where(.site-shell, .lightbox) {
     font-size: 8.5px;
   }
 }
+
+/* Keep the original home-about composition, with a balanced desktop offset. */
+@media (min-width: 961px) {
+  .about-preview__copy {
+    margin-right: auto;
+    margin-left: clamp(120px, 18vw, 420px);
+  }
+}
