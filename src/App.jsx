@@ -720,17 +720,16 @@ export function App() {
 
   const resumeViewing = useCallback(() => {
     if (!resumeTarget) return;
-    const target = { collectionId: resumeTarget.collection.id, photoId: resumeTarget.photo.id, mode: resumeTarget.mode };
+    const target = { collectionId: resumeTarget.collection.id, photoId: resumeTarget.photo.id };
     const currentRoute = routeRef.current;
     if (currentRoute.page === "collection" && currentRoute.id === target.collectionId) {
       document.querySelector(`[data-photo-id="${CSS.escape(target.photoId)}"]`)?.scrollIntoView({ behavior: "auto", block: "center" });
-      if (target.mode === "lightbox") openWork(target.photoId);
       return;
     }
 
     pendingResumeRef.current = target;
     window.location.hash = `/collection/${encodeURIComponent(target.collectionId)}`;
-  }, [openWork, resumeTarget]);
+  }, [resumeTarget]);
 
   useEffect(() => {
     const pending = pendingResumeRef.current;
@@ -738,11 +737,10 @@ export function App() {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timer = window.setTimeout(() => {
       document.querySelector(`[data-photo-id="${CSS.escape(pending.photoId)}"]`)?.scrollIntoView({ behavior: "auto", block: "center" });
-      if (pending.mode === "lightbox") openWork(pending.photoId);
       pendingResumeRef.current = null;
     }, reducedMotion ? 0 : 460);
     return () => window.clearTimeout(timer);
-  }, [openWork, route.id, route.page]);
+  }, [route.id, route.page]);
 
   if (!defaultCollection || !heroWork) return <main className="empty-archive">当前没有可展示的摄影分类。</main>;
 
