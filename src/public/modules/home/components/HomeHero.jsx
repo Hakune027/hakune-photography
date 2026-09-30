@@ -46,7 +46,7 @@ export function HomeHero({ content, collection, heroWork, workCount, onOpen, onR
         </div>
       </div>
 
-      <div className="hero__image cover-drafting-frame reveal">
+      <div className="hero__image cover-drafting-frame reveal" data-photo-id={heroWork.id}>
         <CoverDraftingCorners />
         <button
           type="button"

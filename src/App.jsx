@@ -647,11 +647,44 @@ export function App() {
     const index = workIndexMap.get(photoId);
     if (index === undefined) return;
 
-    sharedPhotoHandledRef.current = true;
-    lightboxSharedEntryRef.current = true;
-    activeIndexRef.current = index;
-    setActiveIndex(index);
-  }, [isStudioPreview, workIndexMap]);
+    const selector = `[data-photo-id="${CSS.escape(photoId)}"]`;
+    const target = document.querySelector(selector);
+    if (!target) {
+      const owner = visibleCollections.find((collection) => (
+        collection.exhibits.some((exhibit) => exhibit.works.includes(photoId))
+        || collection.photoIds.includes(photoId)
+      ));
+      const ownerIsCurrentRoute = owner
+        && route.page === "collection"
+        && route.id === owner.id;
+
+      if (owner && !ownerIsCurrentRoute) {
+        window.location.hash = `/collection/${encodeURIComponent(owner.id)}`;
+        return;
+      }
+    }
+
+    let focusFrame = null;
+    let settleFrame = null;
+    let openFrame = null;
+    focusFrame = window.requestAnimationFrame(() => {
+      settleFrame = window.requestAnimationFrame(() => {
+        openFrame = window.requestAnimationFrame(() => {
+          document.querySelector(selector)?.scrollIntoView({ behavior: "auto", block: "center" });
+          sharedPhotoHandledRef.current = true;
+          lightboxSharedEntryRef.current = true;
+          activeIndexRef.current = index;
+          setActiveIndex(index);
+        });
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      window.cancelAnimationFrame(settleFrame);
+      window.cancelAnimationFrame(openFrame);
+    };
+  }, [isStudioPreview, route.id, route.page, visibleCollections, workIndexMap]);
 
   const closeLightbox = useCallback(() => {
     const marker = lightboxHistoryRef.current;

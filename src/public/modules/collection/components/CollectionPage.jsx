@@ -40,7 +40,7 @@ export function CollectionPage({ collection, collectionIndex, collectionCount, p
         </div>
 
         {cover && (
-          <div className="collection-hero__image cover-drafting-frame reveal">
+          <div className="collection-hero__image cover-drafting-frame reveal" data-photo-id={cover.id}>
             <CoverDraftingCorners />
             <button
               type="button"
