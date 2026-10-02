@@ -482,6 +482,9 @@ export function App() {
     }
 
     window.addEventListener("message", handlePreview);
+    if (isStudioPreview && window.parent !== window) {
+      window.parent.postMessage({ type: "hakune-preview-ready" }, window.location.origin);
+    }
     return () => {
       window.removeEventListener("message", handlePreview);
       previewTimers.forEach((timer) => window.clearTimeout(timer));

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -159,10 +159,24 @@ export function Studio() {
   const previewFocusCategoryId = ["collection", "chapter"].includes(view) ? activeCollection?.id : null;
   const previewCollectionId = ["collection", "chapter"].includes(view) ? activeCollection?.id : null;
 
-  useEffect(() => {
+  const sendPreview = useCallback(() => {
     if (!draft || !previewOpen || !previewRef.current?.contentWindow) return;
     previewRef.current.contentWindow.postMessage({ type: "hakune-preview", content: draft, focusPhotoId: previewFocusPhotoId, focusCategoryId: previewFocusCategoryId, previewCollectionId }, window.location.origin);
-  }, [draft, previewOpen, view, selectedPhotoId, selectedCollectionId, selectedExhibitId]);
+  }, [draft, previewOpen, previewFocusPhotoId, previewFocusCategoryId, previewCollectionId]);
+
+  useEffect(() => {
+    sendPreview();
+  }, [sendPreview]);
+
+  useEffect(() => {
+    if (!previewOpen) return undefined;
+    const handlePreviewReady = (event) => {
+      if (event.origin !== window.location.origin || event.source !== previewRef.current?.contentWindow) return;
+      if (event.data?.type === "hakune-preview-ready") sendPreview();
+    };
+    window.addEventListener("message", handlePreviewReady);
+    return () => window.removeEventListener("message", handlePreviewReady);
+  }, [previewOpen, sendPreview]);
 
   const mutate = (recipe) => {
     setDraft((current) => {

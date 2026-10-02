@@ -182,9 +182,7 @@
     font-size: 6px;
   }
 
-  .exhibit,
-  .density-air .exhibit,
-  .density-record .exhibit {
+  .exhibit {
     display: block;
     padding: 64px var(--mobile-gutter) 82px;
   }
@@ -517,9 +515,7 @@
     grid-column: 2;
   }
 
-  .exhibit,
-  .density-air .exhibit,
-  .density-record .exhibit {
+  .exhibit {
     padding-right: clamp(12px, 3.7vw, 16px);
     padding-left: clamp(12px, 3.7vw, 16px);
     scroll-margin-top: calc(var(--mobile-header-height) + 6px);
@@ -806,9 +802,7 @@
     min-width: 0;
   }
 
-  .exhibit,
-  .density-air .exhibit,
-  .density-record .exhibit {
+  .exhibit {
     padding-right: var(--mobile-gutter);
     padding-left: var(--mobile-gutter);
     scroll-margin-top: calc(var(--mobile-header-height) + var(--mobile-chapter-height) + 4px);
@@ -1998,6 +1992,20 @@ body.lightbox-open {
   .collection-page {
     --mobile-chapter-height: 38px;
     --mobile-card-space: clamp(66px, 18vw, 88px);
+    --mobile-card-width: 94%;
+    --mobile-image-max-height: 74svh;
+  }
+
+  .collection-page.density-air {
+    --mobile-card-space: clamp(88px, 24vw, 116px);
+    --mobile-card-width: 86%;
+    --mobile-image-max-height: 64svh;
+  }
+
+  .collection-page.density-record {
+    --mobile-card-space: clamp(46px, 12vw, 60px);
+    --mobile-card-width: 100%;
+    --mobile-image-max-height: 82svh;
   }
 
   /* Collection cover / introduction ----------------------------------- */
@@ -2191,12 +2199,32 @@ body.lightbox-open {
     width: 100%;
   }
 
-  .collection-page .exhibit,
-  .collection-page .density-air .exhibit,
-  .collection-page .density-record .exhibit {
+  .collection-page .exhibit {
     display: block;
     padding: 54px var(--mobile-gutter) 74px;
     scroll-margin-top: calc(var(--mobile-header-height) + var(--mobile-chapter-height) + 4px);
+  }
+
+  .collection-page.density-air .exhibit {
+    display: block;
+    padding: 78px var(--mobile-gutter) 104px;
+  }
+
+  .collection-page.density-record .exhibit {
+    display: block;
+    padding: 40px var(--mobile-gutter) 56px;
+  }
+
+  .collection-page.density-air .collection-story .exhibit:first-child {
+    padding-top: 78px;
+  }
+
+  .collection-page.density-standard .collection-story .exhibit:first-child {
+    padding-top: 54px;
+  }
+
+  .collection-page.density-record .collection-story .exhibit:first-child {
+    padding-top: 40px;
   }
 
   .collection-page .exhibit__heading {
@@ -2208,6 +2236,9 @@ body.lightbox-open {
     border-top: 0;
     border-bottom: 1px solid var(--soft-rule);
   }
+
+  .collection-page.density-air .exhibit__heading { margin-bottom: 48px; }
+  .collection-page.density-record .exhibit__heading { margin-bottom: 28px; }
 
   .collection-page .exhibit__sequence {
     padding-top: 5px;
@@ -2265,6 +2296,11 @@ body.lightbox-open {
     margin: 0;
   }
 
+  .collection-page .exhibit__grid > .work-card {
+    width: var(--mobile-card-width);
+    margin-inline: auto;
+  }
+
   .collection-page .work-card + .work-card {
     margin-top: var(--mobile-card-space) !important;
   }
@@ -2275,7 +2311,7 @@ body.lightbox-open {
 
   .collection-page .work-card__image img {
     width: 100%;
-    max-height: min(74svh, 680px);
+    max-height: min(var(--mobile-image-max-height), 760px);
     object-fit: contain;
   }
 

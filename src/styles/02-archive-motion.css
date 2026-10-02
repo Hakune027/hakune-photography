@@ -1474,16 +1474,44 @@
 .collection-page {
   --story-width: min(1000px, calc(100vw - 390px));
   --work-max-height: 62vh;
+  --exhibit-space: clamp(110px, 15vh, 180px);
+  --first-exhibit-space: clamp(92px, 12vh, 148px);
+  --exhibit-heading-space: clamp(72px, 10vh, 120px);
+  --exhibit-photo-space: clamp(74px, 10vh, 126px);
 }
 
 .collection-page.density-air {
-  --story-width: min(920px, calc(100vw - 420px));
-  --work-max-height: 58vh;
+  --story-width: min(900px, calc(100vw - 420px));
+  --work-max-height: 54vh;
+  --exhibit-space: clamp(160px, 21vh, 250px);
+  --first-exhibit-space: clamp(132px, 17vh, 200px);
+  --exhibit-heading-space: clamp(96px, 13vh, 156px);
+  --exhibit-photo-space: clamp(104px, 14vh, 168px);
 }
 
 .collection-page.density-record {
   --story-width: min(1060px, calc(100vw - 370px));
-  --work-max-height: 66vh;
+  --work-max-height: 70vh;
+  --exhibit-space: clamp(72px, 9vh, 108px);
+  --first-exhibit-space: clamp(62px, 8vh, 92px);
+  --exhibit-heading-space: clamp(48px, 6.5vh, 78px);
+  --exhibit-photo-space: clamp(48px, 6.5vh, 80px);
+}
+
+.collection-page .exhibit {
+  padding-block: var(--exhibit-space);
+}
+
+.collection-page .collection-story .exhibit:first-child {
+  padding-top: var(--first-exhibit-space);
+}
+
+.collection-page .exhibit__heading {
+  margin-bottom: var(--exhibit-heading-space);
+}
+
+.collection-page .exhibit__grid {
+  row-gap: var(--exhibit-photo-space);
 }
 
 .exhibit__grid {
@@ -1576,9 +1604,7 @@
 .exhibit--layout-sequence .exhibit__grid > .work-card:nth-of-type(even) { grid-column: 5 / span 8; }
 
 @media (max-width: 1024px) {
-  .collection-page,
-  .collection-page.density-air,
-  .collection-page.density-record {
+  .collection-page {
     --story-width: min(100%, 900px);
   }
 }
@@ -1730,7 +1756,7 @@
  */
 .exhibit--has-related-groups .exhibit__grid {
   grid-auto-flow: row dense;
-  row-gap: clamp(64px, 8.5vh, 104px);
+  row-gap: var(--exhibit-photo-space);
 }
 
 .related-photo-group {
@@ -1795,27 +1821,28 @@
   display: none;
 }
 
-/* In a grouped chapter, layout phases are based on visible story blocks.
-   A related set therefore consumes one phase, letting the next two ordinary
-   photographs share a row instead of being separated by the old source index. */
-.exhibit--has-related-groups .exhibit__grid > .work-card.story-block {
+/* In a grouped editorial chapter, layout phases are based on visible story
+   blocks. A related set therefore consumes one phase. Keep this correction
+   scoped to the editorial preset: grid, sequence, pair and trio must retain
+   their own deliberately different placement rules. */
+.exhibit--layout-editorial.exhibit--has-related-groups .exhibit__grid > .work-card.story-block {
   margin-top: 0 !important;
 }
 
-.exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-1 {
+.exhibit--layout-editorial.exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-1 {
   grid-column: 1 / span 7;
 }
 
-.exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-2 {
+.exhibit--layout-editorial.exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-2 {
   grid-column: 8 / span 5;
   margin-top: clamp(22px, 3.5vh, 44px) !important;
 }
 
-.exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-3 {
+.exhibit--layout-editorial.exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-3 {
   grid-column: 1 / span 5;
 }
 
-.exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-4 {
+.exhibit--layout-editorial.exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-4 {
   grid-column: 6 / span 7;
 }
 
@@ -1829,13 +1856,13 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-1,
-  .exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-3 {
+  .exhibit--layout-editorial.exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-1,
+  .exhibit--layout-editorial.exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-3 {
     grid-column: 1 / span 3;
   }
 
-  .exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-2,
-  .exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-4 {
+  .exhibit--layout-editorial.exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-2,
+  .exhibit--layout-editorial.exhibit--has-related-groups .exhibit__grid > .work-card.story-block--flow-4 {
     grid-column: 4 / span 3;
   }
 }
@@ -1858,9 +1885,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .exhibit--has-related-groups .exhibit__grid > .work-card.story-block {
-    width: 100%;
-    margin: 76px 0 0 !important;
+  .exhibit--layout-editorial.exhibit--has-related-groups .exhibit__grid > .work-card.story-block {
+    width: var(--mobile-card-width, 100%);
+    margin: var(--mobile-card-space, 76px) auto 0 !important;
   }
 }
 

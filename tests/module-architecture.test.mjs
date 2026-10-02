@@ -78,8 +78,8 @@ test("Studio social dashboard models tolerate incomplete API responses", () => {
 
 test("collection module keeps layout and anchor calculations outside React components", () => {
   assert.equal(chapterAnchorId("night", "chapter-1"), "exhibit-anchor-night-chapter-1");
-  assert.equal(collectionWorkMaxHeight("air"), 58);
-  assert.equal(collectionWorkMaxHeight("record"), 66);
+  assert.equal(collectionWorkMaxHeight("air"), 54);
+  assert.equal(collectionWorkMaxHeight("record"), 70);
   assert.equal(collectionWorkMaxHeight("unknown"), 62);
 
   const photoMap = new Map([["a", {}], ["b", {}], ["c", {}]]);

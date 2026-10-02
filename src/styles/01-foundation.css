@@ -858,21 +858,6 @@ footer {
 .collection-hero__facts dt { color: var(--muted); }
 .collection-hero__facts dd { margin: 0; }
 
-.collection-page {
-  --story-width: min(1080px, calc(100vw - 360px));
-  --work-max-height: 68vh;
-}
-
-.collection-page.density-air {
-  --story-width: min(980px, calc(100vw - 390px));
-  --work-max-height: 62vh;
-}
-
-.collection-page.density-record {
-  --story-width: min(1160px, calc(100vw - 330px));
-  --work-max-height: 72vh;
-}
-
 .collection-body {
   width: min(1380px, calc(100vw - 96px));
   margin: 0 auto;
@@ -1001,9 +986,6 @@ footer {
   border-bottom: 1px solid var(--rule);
   scroll-margin-top: 100px;
 }
-
-.density-air .exhibit { padding-block: clamp(140px, 19vh, 230px); }
-.density-record .exhibit { padding-block: clamp(80px, 11vh, 135px); }
 
 .exhibit__heading {
   grid-column: 1 / -1;

@@ -5,8 +5,8 @@ export function chapterAnchorId(collectionId, exhibitId) {
 }
 
 export function collectionWorkMaxHeight(density) {
-  if (density === "air") return 58;
-  if (density === "record") return 66;
+  if (density === "air") return 54;
+  if (density === "record") return 70;
   return 62;
 }
 
