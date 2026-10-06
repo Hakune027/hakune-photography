@@ -262,13 +262,14 @@ export function Studio() {
     if (!draft || savingRef.current || discarding || photoUploadActive) return;
 
     const saveRevision = draftRevisionRef.current;
-    const contentToSave = normalizeContent(clone(draft));
+    let contentToSave = normalizeContent(clone(draft));
     const pendingUploadsAtSave = new Set(pendingUploadIdsRef.current);
     savingRef.current = true;
     setSaveState("saving");
 
     try {
       const saveResult = await saveStudioContent(contentToSave);
+      contentToSave = normalizeContent(saveResult?.content || contentToSave);
       savedDraftRef.current = clone(contentToSave);
       for (const photoId of pendingUploadsAtSave) pendingUploadIdsRef.current.delete(photoId);
 

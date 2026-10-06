@@ -4,7 +4,38 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { discardStudioUploads, loadStudioContent, saveStudioContent, uploadStudioPhoto } from "../src/studio/api.js";
-import { cleanupUnreferencedStudioPhotos, discardUnreferencedStudioUploads } from "../scripts/studio-assets.mjs";
+import { cleanupUnreferencedStudioPhotos, discardUnreferencedStudioUploads, saveStudioPhotoContent } from "../scripts/studio-assets.mjs";
+
+test("replacement save retains the photo filename, versions URLs, and rolls back failed content writes", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "hakune-replacement-"));
+  const thumbs = path.join(root, "thumbs");
+  await fs.mkdir(thumbs);
+  try {
+    for (const directory of [root, thumbs]) {
+      await fs.writeFile(path.join(directory, "89.webp"), "original");
+      await fs.writeFile(path.join(directory, "140.webp"), "replacement");
+    }
+    const content = { photos: [{ id: "89", publicNumber: 7, src: "/photos/studio/140.webp", thumbSrc: "/photos/studio/thumbs/140.webp" }] };
+    await assert.rejects(saveStudioPhotoContent(content, root, thumbs, async () => { throw new Error("save failed"); }), /save failed/);
+    for (const directory of [root, thumbs]) assert.equal(await fs.readFile(path.join(directory, "89.webp"), "utf8"), "original");
+    let persisted;
+    const saved = await saveStudioPhotoContent(content, root, thumbs, async (value) => { persisted = value; });
+    assert.equal(saved, persisted);
+    assert.equal(saved.photos[0].id, "89");
+    assert.equal(saved.photos[0].publicNumber, 7);
+    assert.match(saved.photos[0].src, /^\/photos\/studio\/89\.webp\?v=[a-f0-9]{16}$/);
+    assert.match(saved.photos[0].thumbSrc, /^\/photos\/studio\/thumbs\/89\.webp\?v=[a-f0-9]{16}$/);
+    assert.equal(content.photos[0].src, "/photos/studio/140.webp");
+    for (const directory of [root, thumbs]) assert.equal(await fs.readFile(path.join(directory, "89.webp"), "utf8"), "replacement");
+    await cleanupUnreferencedStudioPhotos(saved, root, thumbs);
+    for (const directory of [root, thumbs]) {
+      await fs.access(path.join(directory, "89.webp"));
+      await assert.rejects(fs.access(path.join(directory, "140.webp")), { code: "ENOENT" });
+    }
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
 
 function jsonResponse(payload, status = 200, statusText = "") {
   return new Response(JSON.stringify(payload), {
@@ -71,7 +102,7 @@ test("discarding uploads removes only unsaved display and thumbnail files", asyn
     ]);
 
     const result = await discardUnreferencedStudioUploads(["90", "91"], {
-      photos: [{ src: "/photos/studio/90.webp", thumbSrc: "/photos/studio/thumbs/90.webp" }],
+      photos: [{ id: "07", src: "/photos/studio/90.webp", thumbSrc: "/photos/studio/thumbs/90.webp" }],
     }, photoDirectory, thumbnailDirectory);
 
     assert.deepEqual(result, { removedIds: ["91"], protectedIds: ["90"] });
@@ -103,7 +134,7 @@ test("saving content removes only unreferenced Studio WebP assets", async () => 
     ]);
 
     const result = await cleanupUnreferencedStudioPhotos({
-      photos: [{ src: "/photos/studio/90.webp", thumbSrc: "/photos/studio/thumbs/90.webp" }],
+      photos: [{ id: "07", src: "/photos/studio/90.webp", thumbSrc: "/photos/studio/thumbs/90.webp" }],
     }, photoDirectory, thumbnailDirectory);
 
     assert.deepEqual(result, { displayFiles: ["91.webp"], thumbnailFiles: ["92.webp"] });

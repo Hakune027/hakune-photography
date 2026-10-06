@@ -23,6 +23,7 @@ import {
 import { scaledBitmapSize } from "../src/studio/lib/media/canvas.js";
 import { photoShapeFromSize } from "../src/studio/lib/media/exif.js";
 import { photoMatchesLibraryQuery } from "../src/studio/utils.js";
+import { photoReplacementPatch } from "../src/studio/modules/photos/photo-replacement.js";
 import { photoFeatureId } from "../src/public/photo-utils.js";
 import { archivePhotoMatchesQuery } from "../src/public/modules/archive/archive-search.js";
 import {
@@ -95,6 +96,25 @@ test("collection module keeps layout and anchor calculations outside React compo
 test("media utilities calculate dimensions without depending on React", () => {
   assert.deepEqual(scaledBitmapSize({ width: 4000, height: 2000 }, 1000), { width: 1000, height: 500 });
   assert.deepEqual(scaledBitmapSize({ width: 640, height: 480 }, 1200), { width: 640, height: 480 });
+});
+
+test("photo replacement updates file metadata while retaining the record identity and editorial content", () => {
+  const original = { id: "07", publicNumber: 42, zh: "保留标题", tags: ["东京"], importedAt: "2026-01-01", camera: "Old camera", latitude: 35, longitude: 139 };
+  const before = structuredClone(original);
+  const patch = photoReplacementPatch({ lastModified: 0 }, {
+    metadata: { date: "06.10.2026", shape: "portrait", dimensions: "1000 × 1500", camera: "New camera" },
+  }, { id: "99", src: "/photos/studio/99.webp", thumbSrc: "/photos/studio/thumbs/99.webp" });
+  const replaced = { ...original, ...patch };
+  assert.deepEqual(original, before);
+  for (const key of ["id", "publicNumber", "zh", "tags", "importedAt"]) assert.deepEqual(replaced[key], original[key]);
+  assert.equal(replaced.src, "/photos/studio/99.webp");
+  assert.equal(replaced.thumbSrc, "/photos/studio/thumbs/99.webp");
+  assert.equal(replaced.camera, "New camera");
+  assert.equal(replaced.date, "06.10.2026");
+  assert.equal(replaced.shape, "portrait");
+  assert.equal(replaced.latitude, "");
+  assert.equal(replaced.longitude, "");
+  assert.equal(replaced.iso, "");
 });
 
 

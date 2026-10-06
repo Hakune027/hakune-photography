@@ -3,7 +3,7 @@ import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { validateContentModel } from "./src/content-model.js";
-import { cleanupUnreferencedStudioPhotos, discardUnreferencedStudioUploads } from "./scripts/studio-assets.mjs";
+import { cleanupUnreferencedStudioPhotos, discardUnreferencedStudioUploads, saveStudioPhotoContent } from "./scripts/studio-assets.mjs";
 
 const MAX_BODY_BYTES = 64 * 1024 * 1024;
 
@@ -124,12 +124,13 @@ function studioApi() {
           }
 
           if (pathname === "/__studio/content" && request.method === "PUT") {
-            const content = await readJsonBody(request);
+            let content = await readJsonBody(request);
             const errors = validateContentModel(content);
             if (errors.length) return jsonResponse(response, 400, { error: "内容校验失败", details: errors });
 
             await fs.mkdir(path.dirname(contentPath), { recursive: true });
-            await writeFileAtomically(contentPath, `${JSON.stringify(content, null, 2)}\n`);
+            content = await saveStudioPhotoContent(content, photoDirectory, thumbnailDirectory,
+              (saved) => writeFileAtomically(contentPath, `${JSON.stringify(saved, null, 2)}\n`));
 
             let cleanup = { displayFiles: [], thumbnailFiles: [] };
             let cleanupWarning = "";
@@ -142,6 +143,7 @@ function studioApi() {
 
             return jsonResponse(response, 200, {
               ok: true,
+              content,
               savedAt: new Date().toISOString(),
               cleanup,
               cleanupWarning,

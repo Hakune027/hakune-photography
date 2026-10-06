@@ -1,5 +1,47 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
+
+// Keep uploaded versions separate until save, then publish under the record ID.
+// Read every source before writing so shared assets and swaps remain safe.
+export async function saveStudioPhotoContent(content, photoDirectory, thumbnailDirectory, writeContent) {
+  const saved = structuredClone(content);
+  const operations = [];
+  for (const photo of saved.photos || []) {
+    if (!/^\d{2,5}$/.test(photo.id || "")) continue;
+    for (const [key, directory, prefix] of [
+      ["src", photoDirectory, "/photos/studio/"],
+      ["thumbSrc", thumbnailDirectory, "/photos/studio/thumbs/"],
+    ]) {
+      const match = /^([\d]{2,5})\.webp(?:[?#].*)?$/.exec(String(photo[key] || "").slice(prefix.length));
+      if (!String(photo[key] || "").startsWith(prefix) || !match || match[1] === photo.id) continue;
+      const data = await fs.readFile(path.join(directory, `${match[1]}.webp`));
+      const target = path.join(directory, `${photo.id}.webp`);
+      let previous;
+      try { previous = await fs.readFile(target); }
+      catch (error) { if (error.code !== "ENOENT") throw error; }
+      operations.push({ target, data, previous });
+      // A stable filename needs a content version to bypass cached images.
+      photo[key] = `${prefix}${photo.id}.webp?v=${createHash("sha256").update(data).digest("hex").slice(0, 16)}`;
+    }
+  }
+
+  const written = [];
+  try {
+    for (const operation of operations) {
+      written.push(operation);
+      await fs.writeFile(operation.target, operation.data);
+    }
+    await writeContent(saved);
+    return saved;
+  } catch (error) {
+    for (const { target, previous } of written.reverse()) {
+      if (previous === undefined) await fs.unlink(target);
+      else await fs.writeFile(target, previous);
+    }
+    throw error;
+  }
+}
 
 function referencedStudioAssetIds(content) {
   const displayIds = new Set();

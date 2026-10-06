@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check, ImageSquare, MagnifyingGlass, Trash, Uplo
 import { chapterPhotoIds } from "../../../../content-model";
 import { inputDate, prepareStudioPhotoFile, readPhotoMetadataFromFile } from "../../../lib/media/index.js";
 import { uploadStudioPhoto } from "../../../api.js";
+import { photoReplacementPatch } from "../photo-replacement.js";
 import {
   chapterKey,
   photoMatchesLibraryQuery,
@@ -27,6 +28,7 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
   const [editLanguage, setEditLanguage] = useState("zh");
   const [dragActive, setDragActive] = useState(false);
   const [metadataReading, setMetadataReading] = useState(false);
+  const [replacingPhotoId, setReplacingPhotoId] = useState(null);
 
   const selected = draft.photos.find((photo) => photo.id === selectedPhotoId) || draft.photos[0] || null;
   const publicNumberMap = useMemo(() => studioPublicNumberMap(draft), [draft.collections, draft.photos]);
@@ -150,7 +152,7 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
   };
 
   const refreshSelectedMetadata = async (file) => {
-    if (!selected || !file) return;
+    if (!selected || !file || uploading || metadataReading) return;
     setMetadataReading(true);
     try {
       const metadata = await readPhotoMetadataFromFile(file);
@@ -165,6 +167,31 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
       window.alert(ui(`读取照片信息失败：${error.message}`, `写真情報の読み取りに失敗しました：${error.message}`));
     } finally {
       setMetadataReading(false);
+    }
+  };
+
+  const replaceSelectedPhoto = async (file) => {
+    if (!selected || !file || uploading || metadataReading) return;
+    const photoId = selected.id;
+    setReplacingPhotoId(photoId);
+    setUploading(true);
+    onUploadStateChange?.(true);
+    try {
+      const prepared = await prepareStudioPhotoFile(file);
+      const assetId = String(Math.max(0, ...draft.photos.map((photo) => Number(photo.id)).filter(Number.isFinite)) + 1).padStart(2, "0");
+      const stored = await uploadStudioPhoto({ id: assetId, display: prepared.display.data, thumbnail: prepared.thumbnail.data });
+      onPhotoUploaded?.(stored.id);
+      const patch = photoReplacementPatch(file, prepared, stored);
+      mutate((next) => {
+        const photo = next.photos.find((item) => item.id === photoId);
+        if (photo) Object.assign(photo, patch);
+      });
+    } catch (error) {
+      window.alert(ui(`替换照片失败：${error.message}`, `写真の置き換えに失敗しました：${error.message}`));
+    } finally {
+      setReplacingPhotoId(null);
+      setUploading(false);
+      onUploadStateChange?.(false);
     }
   };
 
@@ -359,6 +386,13 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
                 </div>
 
                 <div className="asset-inspector__body">
+                  <div className="asset-metadata-refresh">
+                    <div><strong>{ui("替换照片文件", "写真ファイルを置き換える")}</strong><p>{ui("保留编号、文案和全部引用，更新图片与拍摄信息。支持撤销，保存后生效。", "番号・テキスト・すべての参照を保持し、画像と撮影情報を更新します。元に戻すことができ、保存後に反映されます。")}</p></div>
+                    <label className={`studio-button studio-button--secondary ${uploading || metadataReading ? "is-disabled" : ""}`}>
+                      <UploadSimple size={17} /> {replacingPhotoId === selected.id ? ui("正在替换…", "置き換え中…") : ui("替换照片", "写真を置き換える")}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={uploading || metadataReading} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void replaceSelectedPhoto(file); }} />
+                    </label>
+                  </div>
                   {inspectorTab === "content" && (
                     <section className="asset-inspector-panel">
                       <LanguageTabs value={editLanguage} onChange={setEditLanguage} />
@@ -402,7 +436,7 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
                         <div><strong>{ui("已有照片显示“未读取”？", "既存写真が「未取得」と表示されますか？")}</strong><p>{ui("旧版本导入时没有保存 EXIF。重新选择这张照片的原始 JPEG，即可补回参数，不会替换当前图片。", "旧バージョンではEXIFが保存されていません。元のJPEGを選び直すと、現在の画像を置き換えずに情報を補完できます。")}</p></div>
                         <label className={`studio-button studio-button--secondary ${metadataReading ? "is-disabled" : ""}`}>
                           {metadataReading ? ui("正在读取…", "読み取り中…") : ui("从原图读取信息", "元画像から情報を取得")}
-                          <input type="file" accept="image/jpeg" hidden disabled={metadataReading} onChange={(event) => { const file = event.target.files?.[0]; if (file) refreshSelectedMetadata(file); event.target.value = ""; }} />
+                          <input type="file" accept="image/jpeg" hidden disabled={metadataReading || uploading} onChange={(event) => { const file = event.target.files?.[0]; if (file) refreshSelectedMetadata(file); event.target.value = ""; }} />
                         </label>
                       </div>
 
