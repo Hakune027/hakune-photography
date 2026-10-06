@@ -1,5 +1,10 @@
 # Hakune Photography — Current Project Constraints
 
+## Documentation
+
+- Use `README.md` as the documentation entry point. Maintain implementation details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), deployment boundaries in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), social/email setup in [docs/SOCIAL.md](docs/SOCIAL.md), and verification procedures in [docs/QA.md](docs/QA.md).
+- Keep this file focused on constraints. Update the relevant detailed document instead of copying full explanations across README, this file and QA.
+
 ## Preserve the current product
 
 - Do not change the current public layout, typography, line system, motion timing, hover behavior, responsive breakpoints, or Studio workflow unless the user explicitly requests a visual or interaction change.
@@ -7,13 +12,22 @@
 - Keep the current cover brackets, ambient background geometry, route transition, chapter index, image reveal / drafting-placeholder behavior, archive density controls, full-screen lightbox, and lightbox social interactions.
 - Motion must remain quiet and respect `prefers-reduced-motion`.
 
+## Interaction sound
+
+- Use operation sounds only: click for controls and chapter navigation, shutter for deliberate photo opening, and friction for route transitions and lightbox movement. Do not add background music.
+- Closing a photo is silent and must cancel pending or active sound, including browser-back closure. Comment exits must not play the shutter. Clicking the already-rendered main navigation route must not replay transition sound.
+- Keep the visitor mute toggle in the header only, defaulting to sound on. Persist each change in localStorage and restore it after browser restarts, just like language and theme. The title, navigation, language, theme and sound controls share the header's entrance animation from directly above.
+- Studio provides separate click, shutter and friction volumes and explicit audition buttons. Preserve the 50% original audible baseline and saved settings; do not reset them to defaults.
+- Volume edits follow Studio's draft, undo/redo and explicit-save workflow. The embedded public preview remains silent.
+- Do not restore superseded audio samples or the removed controller master-volume API. Asset, gain and content migration details are maintained in [the sound implementation section](docs/ARCHITECTURE.md#交互音效).
+
 ## Content and routes
 
 - `content/site.json` is the single source of truth for site copy, theme tokens, photos, collections, covers, chapters, related-photo groups, public ordering, and photo placement.
 - Public routes are hash routes: `#/`, `#/collections`, `#/archive`, `#/about`, and `#/collection/<collection-id>`.
 - In the data model, a public 分类 / 作品集 is a `collection`; its chapters are stored in `collection.exhibits`. Do not introduce a separate category-ownership layer.
 - Photos live in one global library. Any chapter may use any photo; photos do not need to belong to a category before they can be placed in a chapter.
-- Public photo numbers are derived from the currently visible published collections and are separate from internal photo IDs.
+- Public photo numbers are separate from internal photo IDs and persist in `photo.publicNumber`. Visible published collections determine which photos appear publicly, not their stored number values. Deleting a photo must not renumber the remaining photos; new photos fill the lowest available number.
 - Default visitor language is Simplified Chinese. Japanese is selectable and persisted locally. English remains secondary metadata.
 
 ## Studio
@@ -23,7 +37,7 @@
 - Studio does not auto-save. Do not reintroduce automatic saving unless explicitly requested.
 - There is no AI naming or translation feature. Do not restore Gemini, Translator, API-key UI, or related endpoints unless explicitly requested.
 - New images are processed in the browser, uploaded as WebP files, and stored under `public/photos/studio/`; thumbnails are stored under `public/photos/studio/thumbs/`.
-- Deleting a photo record removes it from the global library and all collection/chapter references, but must never delete the image files from disk.
+- Deleting a photo record removes it from the global library and all collection/chapter references. Never delete the user's original input files. After an explicit save successfully writes `content/site.json`, clean up generated Studio WebP images and thumbnails that the saved photo library no longer references; do not retain unused uploads. A library photo remains in use even when it is not placed in a published collection.
 - A save writes `content/site.json`. Successful uploads must be added to the current draft even if another file in the same import batch fails, so successfully written files do not become orphaned from the draft.
 
 ## Data integrity
@@ -51,7 +65,7 @@ npm run test
 npm run build:web
 ```
 
-For changes limited to a specific subsystem, at minimum run its corresponding test command (for example `test:content`, `test:social`, `test:modules`, or `test:structure`) plus any build needed by that subsystem.
+For changes limited to a specific subsystem, at minimum run its corresponding test command (for example `test:content`, `test:social`, `test:modules`, `test:sound`, or `test:structure`) plus any build needed by that subsystem.
 
 The active frontend build should produce:
 

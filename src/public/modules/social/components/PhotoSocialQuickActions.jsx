@@ -12,6 +12,7 @@ export function PhotoSocialQuickActions({ photoId, language, onOpenComments, cla
   return (
     <div
       ref={social.targetRef}
+      data-ui-sound="select"
       className={`photo-social-quick${className ? ` ${className}` : ""}`}
       onClick={(event) => event.stopPropagation()}
     >

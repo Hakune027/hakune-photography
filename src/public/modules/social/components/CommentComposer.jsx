@@ -16,7 +16,7 @@ export function CommentComposer({
   onSubmit,
 }) {
   return (
-    <form className="lightbox-social__form" onSubmit={onSubmit}>
+    <form className="lightbox-social__form" data-ui-sound="select" onSubmit={onSubmit}>
       <div className="lightbox-social__form-header">
         <div>
           <span>{language === "zh" ? "LEAVE A NOTE" : "LEAVE A NOTE"}</span>

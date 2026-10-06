@@ -4,7 +4,7 @@ import { localizedField } from "../../photo-utils";
 import { collectionHref, normalizeCollectionRouteId, positionRoute } from "../../route-utils";
 import { DeferredImage } from "../shared/index.js";
 
-export function ArchiveNavigation({ archiveName, language, route, collections, photoMap }) {
+export function ArchiveNavigation({ archiveName, language, route, collections, photoMap, children }) {
   const [collectionsMenuOpen, setCollectionsMenuOpen] = useState(false);
   const collectionsMenuOpenTimerRef = useRef(null);
   const collectionsMenuCloseTimerRef = useRef(null);
@@ -116,7 +116,7 @@ export function ArchiveNavigation({ archiveName, language, route, collections, p
           <span>{language === "zh" ? "关于" : "紹介"}</span><small>ABOUT</small>
         </a>
       </nav>
-
+      {children}
       </header>
 
       {collectionsMenuEnabled && <div
@@ -179,4 +179,3 @@ export function ArchiveNavigation({ archiveName, language, route, collections, p
     </>
   );
 }
-

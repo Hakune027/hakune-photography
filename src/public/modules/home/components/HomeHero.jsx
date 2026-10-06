@@ -31,7 +31,7 @@ export function HomeHero({ content, collection, heroWork, workCount, onOpen, onR
             <ArrowDownRight size={22} weight="thin" />
           </a>
           {resumeTarget && (
-            <button type="button" className="hero__action hero__action--resume" onClick={onResume}>
+            <button type="button" data-ui-sound="navigate" className="hero__action hero__action--resume" onClick={onResume}>
               <span>
                 <b>{language === "zh" ? "继续观看" : "続きを見る"}</b>
                 <small>

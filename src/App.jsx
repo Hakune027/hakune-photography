@@ -21,7 +21,7 @@ import {
   routeFromHashValue,
 } from "./public/route-utils";
 import { removePhotoShareParam, sharedPhotoIdFromSearch } from "./public/share-utils";
-import { AmbientField, LanguageSwitcher, PageTransitionWipe, ThemeModeSwitcher } from "./public/modules/shared/index.js";
+import { AmbientField, LanguageSwitcher, PageTransitionWipe, SoundSwitcher, ThemeModeSwitcher, useInteractionSound } from "./public/modules/shared/index.js";
 import { PhotoSocialControls } from "./public/modules/social/index.js";
 import { normalizeThemeMode, resolveThemeTokens, setDocumentMeta, siteShareDescription } from "./public/theme-utils";
 import { loadStudioContent } from "./studio/api.js";
@@ -58,6 +58,7 @@ export function App() {
   const motionRootRef = useRef(null);
   const languageTransitionRef = useRef({ active: false, animations: [] });
   const isStudioPreview = useMemo(() => new URLSearchParams(window.location.search).has("studioPreview"), []);
+  const { soundEnabled, toggleSound, playSound, stopSound, playTransitionSound, handleSoundClick, handleSoundChange } = useInteractionSound({ preview: isStudioPreview, volumes: content.site.soundVolumes, legacyVolume: content.site.soundVolume });
   const resolvedTheme = useMemo(() => resolveThemeTokens(content.theme, themeMode), [content.theme, themeMode]);
 
   const visibleCollections = useMemo(() => {
@@ -244,12 +245,14 @@ export function App() {
 
       if (!canAnimate) {
         clearTransitionState();
+        if (!samePage) playTransitionSound(pageTransitionDirection(currentRoute, nextRoute), false);
         commitRoute(nextRoute);
         return;
       }
 
       clearTransitionState({ releaseMotion: false });
       beginTransitionState(pageTransitionDirection(currentRoute, nextRoute));
+      playTransitionSound(pageTransitionDirection(currentRoute, nextRoute), true);
 
       // 先让红线穿过旧页面。此时 React 路由尚未改变。
       await wait(320);
@@ -280,7 +283,7 @@ export function App() {
       window.removeEventListener("hashchange", handleHashChange);
       clearTransitionState({ immediate: true });
     };
-  }, [isStudioPreview]);
+  }, [isStudioPreview, playTransitionSound]);
 
   useEffect(() => {
     writeStoredValue(PUBLIC_LANGUAGE_STORAGE_KEY, language);
@@ -524,6 +527,7 @@ export function App() {
   useEffect(() => {
     const handleLightboxPopState = () => {
       if (activeIndexRef.current === null || !lightboxHistoryRef.current) return;
+      stopSound();
       activeIndexRef.current = null;
       lightboxHistoryRef.current = null;
       setActiveIndex(null);
@@ -531,7 +535,7 @@ export function App() {
 
     window.addEventListener("popstate", handleLightboxPopState);
     return () => window.removeEventListener("popstate", handleLightboxPopState);
-  }, []);
+  }, [stopSound]);
 
   const openExternalSocial = useCallback((photoId) => {
     if (!photoId) return;
@@ -622,6 +626,7 @@ export function App() {
     setExternalSocialPhotoId(null);
     const index = workIndexMap.get(photoId);
     if (index === undefined) return;
+    playSound("open");
 
     if (activeIndexRef.current === null && !isStudioPreview) {
       const marker = `hakune-lightbox-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -631,7 +636,7 @@ export function App() {
 
     activeIndexRef.current = index;
     setActiveIndex(index);
-  }, [isStudioPreview, workIndexMap]);
+  }, [isStudioPreview, playSound, workIndexMap]);
 
   useEffect(() => {
     if (isStudioPreview || sharedPhotoHandledRef.current) return;
@@ -703,13 +708,14 @@ export function App() {
   }, []);
 
   const moveLightbox = useCallback((direction) => {
-    if (!lightboxWorks.length) return;
+    if (lightboxWorks.length < 2 || activeIndexRef.current === null) return;
+    playSound("navigate");
     setActiveIndex((current) => {
       const next = (current + direction + lightboxWorks.length) % lightboxWorks.length;
       activeIndexRef.current = next;
       return next;
     });
-  }, [lightboxWorks.length]);
+  }, [lightboxWorks.length, playSound]);
 
   useEffect(() => {
     if (activeIndex === null) return;
@@ -753,7 +759,10 @@ export function App() {
   };
 
   return (
-    <div className="site-shell" style={themeStyle} data-theme-mode={themeMode} onClickCapture={handleInternalRouteClick}>
+    <div className="site-shell" style={themeStyle} data-theme-mode={themeMode} onClickCapture={(event) => {
+      handleSoundClick(event, routeRef.current);
+      handleInternalRouteClick(event);
+    }} onChangeCapture={handleSoundChange}>
       <div className="reading-progress" aria-hidden="true" />
       <AmbientField />
       <PageTransitionWipe />
@@ -763,11 +772,13 @@ export function App() {
         route={route}
         collections={visibleCollections}
         photoMap={photoMap}
-      />
-      <div className="site-preference-controls">
-        <LanguageSwitcher language={language} onChange={changeLanguage} />
-        {!isStudioPreview && <ThemeModeSwitcher mode={themeMode} onChange={setThemeMode} language={language} />}
-      </div>
+      >
+        <div className="site-preference-controls">
+          <LanguageSwitcher language={language} onChange={changeLanguage} />
+          {!isStudioPreview && <ThemeModeSwitcher mode={themeMode} onChange={setThemeMode} language={language} />}
+          {!isStudioPreview && <SoundSwitcher enabled={soundEnabled} onToggle={toggleSound} labels={(content.site.soundLabels || portfolioContent.site.soundLabels)[language]} />}
+        </div>
+      </ArchiveNavigation>
 
       <div ref={motionRootRef} className={`page-transition-layer page-transition-layer--${route.page} motion-root`} key={`${route.page}-${route.id || ""}`}>
         {route.page === "home" && (
@@ -820,6 +831,7 @@ export function App() {
           {contactEmail && (
             <button
               className={`site-footer__contact${footerEmailCopied ? " is-copied" : ""}`}
+              data-ui-sound="select"
               type="button"
               onClick={async () => {
                 const copied = await copyTextToClipboard(contactEmail);
@@ -855,7 +867,7 @@ export function App() {
           contextTitle={publicPhotoTitle(photoMap.get(externalSocialPhotoId), language, publicNumberMap.get(externalSocialPhotoId))}
         />
       )}
-      {activeIndex !== null && <Lightbox index={activeIndex} works={lightboxWorks} archiveName={content.site.archiveName} onClose={closeLightbox} onMove={moveLightbox} language={language} publicNumberMap={lightboxNumberMap} />}
+      {activeIndex !== null && <Lightbox index={activeIndex} works={lightboxWorks} archiveName={content.site.archiveName} onClose={closeLightbox} onCloseStart={stopSound} onMove={moveLightbox} language={language} publicNumberMap={lightboxNumberMap} />}
     </div>
   );
 }

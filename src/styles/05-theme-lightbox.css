@@ -115,7 +115,7 @@ body,
 }
 
 .site-preference-controls {
-  position: fixed;
+  position: absolute;
   z-index: 84;
   top: 17px;
   right: 3.2vw;

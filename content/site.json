@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "site": {
     "archiveName": "HAKUNE ARCHIVE",
+    "soundVolumes": {
+      "click": 0.7,
+      "shutter": 0.25,
+      "friction": 0.45
+    },
     "heroEyebrow": "写真作品集",
     "heroEyebrowZh": "摄影作品集",
     "heroTitleJa": "空白の記憶",
@@ -27,7 +32,17 @@
     "shareDescription": "時よ止まれ、お前はあまりにも美しい",
     "heroCoverPreset": "editorial",
     "heroPhotoId": "16",
-    "nextPublicPhotoNumber": 134
+    "nextPublicPhotoNumber": 134,
+    "soundLabels": {
+      "zh": {
+        "enable": "开启操作音效",
+        "disable": "关闭操作音效"
+      },
+      "ja": {
+        "enable": "操作音をオンにする",
+        "disable": "操作音をオフにする"
+      }
+    }
   },
   "theme": {
     "paper": "#f7f5f0",

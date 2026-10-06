@@ -426,14 +426,6 @@
   animation: archive-chrome-in 760ms 80ms var(--motion-ease) both;
 }
 
-.language-switcher {
-  animation: archive-language-in 720ms 180ms var(--motion-ease) both;
-}
-
-.theme-switcher {
-  animation: archive-language-in 720ms 180ms var(--motion-ease) both;
-}
-
 .archive-nav__brand {
   transition: letter-spacing 520ms var(--motion-ease), opacity 260ms ease;
 }
@@ -714,7 +706,8 @@
   transform: translate3d(4px, 3px, 0);
 }
 
-.back-link:hover svg {
+.back-link:hover svg,
+.text-link--back:hover svg {
   transform: translateX(-4px);
 }
 
@@ -830,11 +823,6 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes archive-language-in {
-  from { opacity: 0; transform: translate3d(8px, -8px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
 @keyframes archive-copy-rise {
   from { opacity: 0; transform: translate3d(0, 12px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
@@ -891,9 +879,7 @@
 }
 
 @media (max-width: 760px) {
-  .archive-nav,
-  .language-switcher,
-  .theme-switcher {
+  .archive-nav {
     animation-duration: 560ms;
   }
 

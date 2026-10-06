@@ -17,7 +17,8 @@
     "social:migrate:local": "npx wrangler d1 migrations apply hakune-social --local --config social-worker/wrangler.jsonc",
     "social:migrate:remote": "npx wrangler d1 migrations apply hakune-social --remote --config social-worker/wrangler.jsonc",
     "test:shared": "node --test tests/preferences.test.mjs tests/localization.test.mjs tests/social-client.test.mjs tests/studio-api.test.mjs",
-    "test": "npm run test:content && npm run test:sites && npm run test:social && npm run test:shared && npm run test:modules && npm run test:structure",
+    "test": "npm run test:content && npm run test:sites && npm run test:social && npm run test:shared && npm run test:modules && npm run test:sound && npm run test:structure",
+    "test:sound": "node --test tests/interaction-audio.test.mjs",
     "test:modules": "node --test tests/module-architecture.test.mjs tests/recent-layout.test.mjs",
     "test:structure": "node scripts/check-module-structure.mjs",
     "test:package": "node --test tests/sites-package.test.mjs"

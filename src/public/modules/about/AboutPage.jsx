@@ -73,7 +73,7 @@ export function AboutPage({ content, language }) {
           <b>nav.hknterminal.top</b>
           <ArrowUpRight size={16} weight="thin" aria-hidden="true" />
         </a>
-        <a className="text-link" href="#/collections"><ArrowLeft size={17} weight="thin" /><span>{language === "zh" ? "返回作品集" : "作品集へ戻る"}</span></a>
+        <a className="text-link text-link--back" href="#/collections"><ArrowLeft size={17} weight="thin" /><span>{language === "zh" ? "返回作品集" : "作品集へ戻る"}</span></a>
       </div>
     </main>
   );

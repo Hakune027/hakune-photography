@@ -44,7 +44,7 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
 
 
   return (
-    <main className="archive-page">
+    <main className="archive-page" data-ui-sound="select">
       <header className="section-intro archive-page__intro reveal">
         <p className="section-label">ARCHIVE / {language === "zh" ? "全部照片" : "全写真"}</p>
         <div>
@@ -113,7 +113,7 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
             style={{ "--archive-delay": `${Math.min(index, 8) * 34}ms` }}
             key={work.id}
           >
-            <button type="button" onClick={() => onOpen(work.id)} aria-label={`全屏查看作品 ${publicNumber}：${displayTitle}`}>
+            <button type="button" data-ui-sound="none" onClick={() => onOpen(work.id)} aria-label={`全屏查看作品 ${publicNumber}：${displayTitle}`}>
               <DeferredImage
                 src={work.thumbSrc || work.src}
                 alt={work.alt || displayTitle}

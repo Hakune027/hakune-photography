@@ -369,6 +369,13 @@
   gap: 16px;
 }
 
+.studio-sound-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
 @media (max-width: 1280px) {
   .studio-site-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .studio-site-sidebar > .studio-card:first-child,
@@ -388,4 +395,3 @@
     grid-template-columns: 1fr;
   }
 }
-

@@ -6,7 +6,7 @@ import { createPhotoShareUrl } from "../../../share-utils";
 import { DeferredImage } from "../../shared/index.js";
 import { PhotoSocialControls } from "../../social/index.js";
 
-export function Lightbox({ index, works, archiveName, onClose, onMove, language, publicNumberMap }) {
+export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onMove, language, publicNumberMap }) {
   const work = works[index];
   const touchStart = useRef(null);
   const pinchState = useRef(null);
@@ -48,12 +48,13 @@ export function Lightbox({ index, works, archiveName, onClose, onMove, language,
 
   const requestClose = useCallback(() => {
     if (lightboxState === "closing") return;
+    onCloseStart();
     setLightboxState("closing");
     window.clearTimeout(closeTimerRef.current);
     closeTimerRef.current = window.setTimeout(() => {
       onClose();
     }, 280);
-  }, [lightboxState, onClose]);
+  }, [lightboxState, onClose, onCloseStart]);
 
   useEffect(() => {
     document.documentElement.classList.add("lightbox-open");
@@ -291,11 +292,11 @@ export function Lightbox({ index, works, archiveName, onClose, onMove, language,
         <span>{String(index + 1).padStart(2, "0")} / {String(works.length).padStart(2, "0")}</span>
         <div className="lightbox__top-actions">
           <PhotoSocialControls photoId={work.id} language={language} open={socialPanelOpen} onOpenChange={setSocialPanelOpen} />
-          <button type="button" className={`lightbox__social-button${shareFeedback ? " is-active" : ""}`} onClick={handleShare} aria-label={language === "zh" ? "发送这张照片" : "この写真を送信"}>
+          <button type="button" data-ui-sound="select" className={`lightbox__social-button${shareFeedback ? " is-active" : ""}`} onClick={handleShare} aria-label={language === "zh" ? "发送这张照片" : "この写真を送信"}>
             <ShareNetwork size={18} weight="thin" />
             <span className="visually-hidden" aria-live="polite">{shareFeedback}</span>
           </button>
-          <button type="button" className="icon-button" onClick={requestClose} aria-label="关闭全屏查看"><X size={22} weight="thin" /></button>
+          <button type="button" data-ui-sound="none" className="icon-button" onClick={requestClose} aria-label="关闭全屏查看"><X size={22} weight="thin" /></button>
         </div>
       </div>
       <div className="lightbox__stage">

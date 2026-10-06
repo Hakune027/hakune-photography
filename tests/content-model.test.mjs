@@ -56,6 +56,33 @@ async function readRepositoryContent() {
 const content = createContentFixture();
 const repositoryContent = await readRepositoryContent();
 
+test("independent sound volumes survive saving and migrate the former shared volume", () => {
+  const independent = structuredClone(content);
+  independent.site.soundVolumes = { click: 0.2, shutter: 0.65, friction: 0 };
+  const roundTrip = JSON.parse(JSON.stringify(normalizeContent(independent)));
+  assert.deepEqual(roundTrip.site.soundVolumes, independent.site.soundVolumes);
+  assert.deepEqual(validateContentModel(roundTrip), []);
+  for (const volume of [0, 0.35, 1]) {
+    const draft = structuredClone(content);
+    draft.site.soundVolume = volume;
+    const saved = JSON.parse(JSON.stringify(normalizeContent(draft)));
+    assert.deepEqual(saved.site.soundVolumes, { click: volume / 2, shutter: volume / 2, friction: volume / 2 });
+    assert.equal(saved.site.soundVolume, undefined);
+    assert.deepEqual(validateContentModel(saved), []);
+  }
+  assert.deepEqual(normalizeContent(structuredClone(content)).site.soundVolumes, { click: 0.5, shutter: 0.5, friction: 0.5 });
+  for (const volume of [-1, 2, "0.5", null, NaN]) {
+    const invalid = structuredClone(content);
+    invalid.site.soundVolume = volume;
+    assert.ok(validateContentModel(invalid).some((error) => error.includes("音效音量")));
+    for (const key of ["click", "shutter", "friction"]) {
+      delete invalid.site.soundVolume;
+      invalid.site.soundVolumes = { [key]: volume };
+      assert.ok(validateContentModel(invalid).some((error) => error.includes("音效音量")));
+    }
+  }
+});
+
 test("exhibition presets survive Studio save normalization and public resolution", () => {
   for (const layout of ["aperture", "horizon", "scroll", "echo", "spread", "salon", "rhythm", "screening"]) {
     const draft = structuredClone(content);

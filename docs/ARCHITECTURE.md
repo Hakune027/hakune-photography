@@ -2,6 +2,8 @@
 
 > 这份文档只解释 HAKUNE 项目本身，不解释 React、Vite、Cloudflare 等通用用法。
 
+本文维护内容模型、代码职责和交互实现。域名与构建见[部署](DEPLOYMENT.md)，Worker / Resend 配置见[互动后端配置](SOCIAL.md)，验证方法见[验收清单](QA.md)。
+
 ## 1. 总体结构
 
 HAKUNE 不是传统“前端 + CMS 后台”结构，而是：
@@ -47,7 +49,7 @@ social-worker/src/index.js
 ```text
 schemaVersion
 site
-  └─ 网站名称、首页、About、页脚、favicon、分享信息等
+  └─ 网站名称、首页、About、页脚、favicon、分享信息、音效音量等
 theme
   └─ 纸色、文字色、强调色、环境动画参数等
 photos[]
@@ -90,6 +92,7 @@ collections[]
 - 当前公开路由；
 - 中文 / 日文；
 - 明暗主题；
+- 访客静音选择和音效生命周期；
 - 页面切换；
 - 灯箱状态；
 - Studio 预览；
@@ -167,6 +170,7 @@ POST /__studio/upload    写入正图与缩略图
 06-typography-alignment.css
 07-cover-social.css
 08-photo-exhibition.css
+09-interaction-sound.css
 ```
 
 动画公共逻辑还涉及：
@@ -174,17 +178,44 @@ POST /__studio/upload    写入正图与缩略图
 - `src/motion-controller.js`
 - `src/motion.css`
 
+页头的标题、导航和 `.site-preference-controls` 共用 `.archive-nav` 的 `archive-chrome-in` 入场动画，起点为正上方。语言、主题、静音控件不再各自运行入场动画；响应式位置和减少动态效果规则仍由现有样式管理。
+
+### 交互音效
+
+音效是操作反馈，由 Web Audio 按交互触发，不在页面加载时自动播放，也不提供背景音乐。
+
+| 播放类型 | 音量组 | 用途 / 来源 |
+| --- | --- | --- |
+| `select` | `click` | 短促点击声，由程序合成；主题、语言、章节导航和常规控件 |
+| `open` | `shutter` | 主动打开照片；使用当前 MP3 快门素材 |
+| `sweep` / `navigate` | `friction` | 程序合成擦划声；页面红线过渡、灯箱切图及指定页内导航 |
+
+主要职责：
+
+- `src/public/interaction-audio.js`：音效合成、MP3 加载与解码、播放取消、分组增益和控件分类。
+- `src/public/modules/shared/hooks/useInteractionSound.js`：公开站生命周期、访客静音持久化、点击/选择事件和过渡回调；Studio 内嵌预览不触发声音。
+- `src/public/modules/shared/components/SoundSwitcher.jsx`：页头静音开关，灯箱不另设开关；存储键由 `src/shared/preferences.js` 定义为 `hakune-interaction-sound-v1`。与语言和主题一样使用 `localStorage`，切换时立即保存，关闭浏览器后重新访问同一网站时恢复上次选择。
+- `src/shared/interaction-sound-settings.js`：公开站、Studio 和内容模型共用的三类音量标准化与增益换算。
+- `src/public/audio/camera-shutter-v2.mp3`：唯一在用的快门素材，来自用户提供的 `DM_20261006113257_001_(1).mp3`，通过 Vite 导入打包；旧快门和翻页素材已移除。
+- `src/styles/09-interaction-sound.css`：静音开关样式；页头统一入场动画位于 `02-archive-motion.css`。
+
+`site.soundVolumes` 包含 `click`、`shutter`、`friction` 三个 0–1 数值。未配置时各组默认为 0.5；50% 对应原有音量，增益按 `值 × 2` 计算，100% 是基准的两倍。旧 `site.soundVolume` 按旧值除以 2 迁移到缺失的组，标准化后移除旧字段；保留的是内容兼容逻辑，控制器不再提供总音量 `setVolume()` API。当前实现未额外限制高音量峰值。
+
+AudioContext 在首次有效交互后才建立。MP3 的成功结果和进行中的请求会复用；网络、HTTP 或解码失败不永久缓存，下一次主动打开照片可以重新尝试。失败或迟到的请求不会在原操作结束后补放声音。静音、关闭灯箱（含浏览器返回）、隐藏页面及卸载都会取消待播放或正在播放的音效。
+
+点击当前已呈现页面的主导航保持静音。快门仅用于主动打开照片；关闭照片不播快门或擦划声。评论关闭按钮使用点击声，背景或 Escape 关闭保持静音。
+
 ---
 
 ## 4. `src/studio/`：本地编辑器
 
-`src/Studio.jsx` 负责 Studio 总状态、选中项、预览、保存、撤销/重做等；具体区域统一拆在 `src/studio/modules/`。旧的 `src/studio/panels/` 兼容转发层已经移除。
+`src/Studio.jsx` 负责 Studio 总状态、选中项、预览、保存、撤销/重做等；具体区域统一拆在 `src/studio/modules/`。
 
 主要模块：
 
 | 位置 | 职责 |
 | --- | --- |
-| `modules/site/` | 网站基础设置 |
+| `modules/site/` | 网站基础设置、三类交互音效音量与试听 |
 | `modules/photos/` | 照片资料库 |
 | `modules/collections/` | 画集设置 |
 | `modules/chapters/` | 章节内容和关联影像布局 |
@@ -217,6 +248,8 @@ validateContentModel()
 原子 rename → content/site.json
 ```
 
+网站设置中的 `modules/site/components/InteractionSoundSettings.jsx` 分别调节点击、快门和擦划音量，并复用公开站音频控制器提供显式试听。0% 时禁用对应试听按钮。音量修改进入 draft，支持撤销/重做；保存使用同一内容校验与原子写入流程，不自动保存。页面隐藏或组件卸载时停止试听。
+
 ### 照片导入流程
 
 ```text
@@ -238,7 +271,7 @@ POST /__studio/upload
    └─ public/photos/studio/thumbs/<id>.webp
 ```
 
-删除照片记录并保存后，会清理 `public/photos/studio/` 与 `public/photos/studio/thumbs/` 中不再被 `site.json` 引用的 Studio WebP；电脑上的原始照片不会删除。清理逻辑集中在 `scripts/studio-assets.mjs`。
+上传用的原图始终保留。显式保存成功、`content/site.json` 完成原子写入后，清理 `public/photos/studio/` 与 `public/photos/studio/thumbs/` 中不再被已保存照片资料库引用的网站生成 WebP 正图和缩略图，不保留无用上传。判断依据是照片记录的 `src` / `thumbSrc`，而不是是否放入公开画集；仍在资料库中的照片继续保留。清理逻辑集中在 `scripts/studio-assets.mjs`，保存时由 `vite.config.mjs` 调用。
 
 ---
 
@@ -249,6 +282,7 @@ POST /__studio/upload
 - `photo.id` 是内部稳定 ID，也是图片文件名的一部分；
 - 公开页面的 `01 / 02 / 03 ...` **不是** `photo.id`；
 - 稳定公开编号保存在 `photo.publicNumber`；
+- 当前可见已发布画集决定公开展示的照片范围，不重新生成已存储的编号数值；
 - `createPublicPhotoNumberMap()` 读取这些稳定编号生成页面映射；
 - 删除照片后其他照片编号不会整体前移，新照片会优先补当前最低空号。
 
@@ -296,7 +330,7 @@ Worker 使用 D1 保存：
 4. 通过 Resend 发送汇总邮件；
 5. 使用幂等键避免同一批次重复发送。
 
-专项配置见根目录 `EMAIL_NOTIFY_SETUP.md`。
+配置步骤、邮件合并参数和缩略图地址见[邮件通知配置](SOCIAL.md#邮件通知配置)。
 
 ---
 
@@ -310,6 +344,9 @@ Worker 使用 D1 保存：
 | 全部照片 | `src/public/modules/archive/` |
 | About | `src/public/modules/about/` |
 | 灯箱 / GPS | `src/public/modules/lightbox/` |
+| 交互音效 / 快门素材 | `src/public/interaction-audio.js` + `src/public/audio/` |
+| 访客静音 / 音效事件 | `src/public/modules/shared/hooks/useInteractionSound.js` |
+| Studio 独立音量 / 试听 | `src/studio/modules/site/components/InteractionSoundSettings.jsx` |
 | 图片占位 / 图片加载 | `src/public/modules/shared/components/DeferredImage.jsx` |
 | 点赞评论前端 | `src/public/modules/social/` |
 | Studio 照片导入 / EXIF | `src/studio/lib/media/` |

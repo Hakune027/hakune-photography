@@ -124,6 +124,7 @@ export function ChapterNavigation({ collection, language }) {
         {collection.exhibits.map((exhibit, index) => (
           <li key={exhibit.id}>
             <button
+              data-ui-sound="select"
               type="button"
               aria-current={activeExhibitId === exhibit.id ? "true" : undefined}
               data-exhibit-nav-id={exhibit.id}

@@ -8,6 +8,7 @@ import { HeroCoverPresetPreview, CoverPhotoPicker } from "../../covers/index.js"
 import { Field, SelectField } from "../../forms/index.js";
 import { LanguageTabs, PanelHeading, StudioCard } from "../../layout/index.js";
 import { useStudioLanguage } from "../../core/index.js";
+import { InteractionSoundSettings } from "./InteractionSoundSettings.jsx";
 
 export function SitePanel({ draft, mutate }) {
   const { language: uiLanguage, ui } = useStudioLanguage();
@@ -92,6 +93,8 @@ export function SitePanel({ draft, mutate }) {
               onAltChange={(value) => updateSite("aboutAvatarAlt", value)}
             />
           </StudioCard>
+
+          <InteractionSoundSettings volumes={draft.site.soundVolumes} legacyVolume={draft.site.soundVolume} onChange={(value) => updateSite("soundVolumes", value)} />
 
           <StudioCard eyebrow="APPEARANCE" title={ui("视觉参数", "表示設定")} description={ui("低频设置集中在这里。", "変更頻度の低い表示設定をまとめています。")}>
             <div className="studio-color-grid">

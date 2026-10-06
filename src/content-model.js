@@ -1,5 +1,6 @@
 import { DEFAULT_HERO_COVER_PRESET, isHeroCoverPreset } from "./hero-cover-presets.js";
 import { relatedLayoutIds } from "./related-layouts.js";
+import { normalizeSoundVolumes, SOUND_VOLUME_KEYS } from "./shared/interaction-sound-settings.js";
 
 const relatedGroupLayouts = new Set(relatedLayoutIds);
 
@@ -94,6 +95,8 @@ export function normalizeContent(content) {
   removeLegacyCollectionFields(content);
 
   if (content?.site && typeof content.site === "object") {
+    content.site.soundVolumes = normalizeSoundVolumes(content.site.soundVolumes, content.site.soundVolume);
+    delete content.site.soundVolume;
     if (!isHeroCoverPreset(content.site.heroCoverPreset)) content.site.heroCoverPreset = DEFAULT_HERO_COVER_PRESET;
     const validPhotoIds = new Set((content.photos || []).map((photo) => photo.id));
     if (content.site.heroPhotoId && !validPhotoIds.has(content.site.heroPhotoId)) delete content.site.heroPhotoId;
@@ -172,6 +175,19 @@ export function validateContentModel(content) {
   if (!Array.isArray(content.photos)) errors.push("照片资料必须是数组");
   if (!Array.isArray(content.collections)) errors.push("分类资料必须是数组");
   if (errors.length) return errors;
+
+  if (content.site.soundVolume !== undefined && (typeof content.site.soundVolume !== "number"
+    || !Number.isFinite(content.site.soundVolume) || content.site.soundVolume < 0 || content.site.soundVolume > 1)) {
+    errors.push("音效音量必须是 0 到 1 之间的数值");
+  }
+  if (content.site.soundVolumes !== undefined) {
+    const volumes = content.site.soundVolumes;
+    if (!volumes || typeof volumes !== "object" || Array.isArray(volumes)) errors.push("独立音效音量必须是对象");
+    else for (const key of SOUND_VOLUME_KEYS) {
+      if (volumes[key] !== undefined && (typeof volumes[key] !== "number" || !Number.isFinite(volumes[key])
+        || volumes[key] < 0 || volumes[key] > 1)) errors.push(`音效音量 ${key} 必须是 0 到 1 之间的数值`);
+    }
+  }
 
   const photoIds = new Set();
   const publicPhotoNumbers = new Set();
