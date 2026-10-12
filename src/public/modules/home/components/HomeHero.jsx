@@ -13,6 +13,8 @@ import { resolveHeroCoverPreset } from "../utils/hero-cover.js";
 export function HomeHero({ content, collection, heroWork, workCount, onOpen, onResume, resumeTarget, language, publicNumber }) {
   const displayTitle = publicPhotoTitle(heroWork, language, publicNumber);
   const displayEnglish = publicPhotoEnglishTitle(heroWork);
+  const updatedDate = new Date(Math.max(Date.parse(content.site.updatedAt) || 0, import.meta.env.SITE_BUILT_AT))
+    .toLocaleDateString("en-GB", { timeZone: "Asia/Shanghai" }).replaceAll("/", ".");
 
   return (
     <section className={`hero hero--${resolveHeroCoverPreset(content.site.heroCoverPreset)}`} id="top" aria-labelledby="hero-title">
@@ -66,7 +68,7 @@ export function HomeHero({ content, collection, heroWork, workCount, onOpen, onR
 
       <dl className="hero__facts reveal">
         <div><dt>ARCHIVE</dt><dd>{localizedField(collection, "statusLabel", language)}</dd></div>
-        <div><dt>UPDATED</dt><dd>{heroWork.date || "—"}</dd></div>
+        <div><dt>UPDATED</dt><dd>{updatedDate}</dd></div>
         <div><dt>WORKS</dt><dd>{String(workCount).padStart(2, "0")} PHOTOGRAPHS</dd></div>
       </dl>
     </section>

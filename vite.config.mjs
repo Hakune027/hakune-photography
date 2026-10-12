@@ -1,4 +1,4 @@
-import { promises as fs } from "node:fs";
+import { promises as fs, statSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -129,6 +129,7 @@ function studioApi() {
             if (errors.length) return jsonResponse(response, 400, { error: "内容校验失败", details: errors });
 
             await fs.mkdir(path.dirname(contentPath), { recursive: true });
+            content.site.updatedAt = new Date().toISOString();
             content = await saveStudioPhotoContent(content, photoDirectory, thumbnailDirectory,
               (saved) => writeFileAtomically(contentPath, `${JSON.stringify(saved, null, 2)}\n`));
 
@@ -144,7 +145,7 @@ function studioApi() {
             return jsonResponse(response, 200, {
               ok: true,
               content,
-              savedAt: new Date().toISOString(),
+              savedAt: content.site.updatedAt,
               cleanup,
               cleanupWarning,
             });
@@ -192,7 +193,12 @@ function studioApi() {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  define: {
+    "import.meta.env.SITE_BUILT_AT": JSON.stringify(command === "build"
+      ? Date.now()
+      : statSync(new URL("./content/site.json", import.meta.url)).mtimeMs),
+  },
   build: {
     outDir: "dist/client",
   },
@@ -207,4 +213,4 @@ export default defineConfig({
     },
   },
   plugins: [react(), studioApi()],
-});
+}));
