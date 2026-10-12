@@ -4361,6 +4361,60 @@
       ]
     },
     {
+      "id": "collection-1791805501214",
+      "status": "published",
+      "coverPhotoId": "147",
+      "eyebrow": "",
+      "titleJa": "臨安に",
+      "titleZh": "在临安",
+      "titleEn": "In Lin'an",
+      "statusLabelJa": "継続更新",
+      "statusLabelZh": "持续更新",
+      "statusLabelEn": "ONGOING ARCHIVE",
+      "focus": "Life",
+      "introJa": "臨安にいたあの頃",
+      "introZh": "在临安的那些日子",
+      "density": "standard",
+      "photoIds": [
+        "147",
+        "117",
+        "118",
+        "121",
+        "122",
+        "123",
+        "124",
+        "126",
+        "146",
+        "148",
+        "149"
+      ],
+      "exhibits": [
+        {
+          "id": "chapter-1791805790147",
+          "type": "auto",
+          "ja": "",
+          "zh": "",
+          "en": "",
+          "works": [
+            "117",
+            "118",
+            "121",
+            "122",
+            "123",
+            "124",
+            "126",
+            "146",
+            "148",
+            "149"
+          ],
+          "mark": "square",
+          "noteJa": "",
+          "noteZh": "",
+          "noteEn": ""
+        }
+      ]
+    },
+    {
       "id": "collection-1785752172882",
       "status": "published",
       "coverPhotoId": "35",
@@ -4595,60 +4649,6 @@
           "works": [
             "49",
             "50"
-          ],
-          "mark": "square",
-          "noteJa": "",
-          "noteZh": "",
-          "noteEn": ""
-        }
-      ]
-    },
-    {
-      "id": "collection-1791805501214",
-      "status": "published",
-      "coverPhotoId": "147",
-      "eyebrow": "",
-      "titleJa": "臨安に",
-      "titleZh": "在临安",
-      "titleEn": "In Lin'an",
-      "statusLabelJa": "継続更新",
-      "statusLabelZh": "持续更新",
-      "statusLabelEn": "ONGOING ARCHIVE",
-      "focus": "Life",
-      "introJa": "臨安にいたあの頃",
-      "introZh": "在临安的那些日子",
-      "density": "standard",
-      "photoIds": [
-        "147",
-        "117",
-        "118",
-        "121",
-        "122",
-        "123",
-        "124",
-        "126",
-        "146",
-        "148",
-        "149"
-      ],
-      "exhibits": [
-        {
-          "id": "chapter-1791805790147",
-          "type": "auto",
-          "ja": "",
-          "zh": "",
-          "en": "",
-          "works": [
-            "117",
-            "118",
-            "121",
-            "122",
-            "123",
-            "124",
-            "126",
-            "146",
-            "148",
-            "149"
           ],
           "mark": "square",
           "noteJa": "",

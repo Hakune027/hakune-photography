@@ -227,6 +227,8 @@ AudioContext 在首次有效交互后才建立。MP3 的成功结果和进行中
 
 Studio 样式入口为 `src/studio.css`，拆分文件位于 `src/studio-styles/`。
 
+左侧作品集树由 `modules/collections/components/CollectionTree.jsx` 渲染。拖动作品集封面或名称到另一作品集，或使用上移 / 下移按钮，直接调整 draft 中 `collections[]` 的顺序；当前选中的作品集与章节按 ID 保留。排序复用撤销 / 重做和显式保存流程，不自动保存。公开作品集入口和导航按保存后的数组顺序展示，草稿作品集仍按原有发布规则过滤。
+
 ### 保存流程
 
 ```text

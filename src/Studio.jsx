@@ -10,23 +10,21 @@ import {
   DeviceMobile,
   Eye,
   FloppyDisk,
-  FolderOpen,
   Moon,
   Plus,
   SunDim,
 } from "@phosphor-icons/react";
 import "./studio.css";
-import { chapterPhotoIds, normalizeContent } from "./content-model";
+import { normalizeContent } from "./content-model";
 import { setDocumentFavicon } from "./site-assets";
 import { SocialAdminPanel } from "./studio/modules/social/index.js";
 import { previewDevices, primaryViews } from "./studio/config";
 import { LoadingScreen } from "./studio/LoadingScreen";
 import { ChapterPanel } from "./studio/modules/chapters/index.js";
-import { CollectionPanel } from "./studio/modules/collections/index.js";
+import { CollectionPanel, CollectionTree } from "./studio/modules/collections/index.js";
 import { PhotosPanel } from "./studio/modules/photos/index.js";
 import { SitePanel } from "./studio/modules/site/index.js";
 import { StudioLanguageProvider } from "./studio/modules/core/index.js";
-import { StatusPill } from "./studio/modules/layout/index.js";
 import { clone } from "./studio/utils";
 import { discardStudioUploads, loadStudioContent, saveStudioContent } from "./studio/api.js";
 import {
@@ -378,25 +376,7 @@ export function Studio() {
         </nav>
 
         <div className="studio-tree-heading"><span>COLLECTIONS</span><button type="button" onClick={addCollection} aria-label={ui("新建分类", "作品集を追加")}><Plus size={15} /></button></div>
-        <div className="studio-collection-tree">
-          {draft.collections.map((collection) => {
-            const isActive = collection.id === activeCollection.id;
-            const cover = draft.photos.find((photo) => photo.id === collection.coverPhotoId) || draft.photos[0];
-            return (
-              <section className={isActive ? "is-active" : ""} key={collection.id}>
-                <button className="studio-tree-collection" type="button" onClick={() => selectCollection(collection.id)}>
-                  <img src={cover?.thumbSrc || cover?.src} alt="" /><span><b>{(uiLanguage === "ja" ? collection.titleJa : collection.titleZh || collection.titleJa).replace(/\n/g, " ")}</b><small>{chapterPhotoIds(collection).length} {ui("张使用", "枚使用")} · {collection.exhibits.length} {ui("章", "章")}</small></span><StatusPill status={collection.status} />
-                </button>
-                {isActive && (
-                  <div className="studio-tree-children">
-                    <button className={view === "collection" ? "is-current" : ""} type="button" onClick={() => setView("collection")}><FolderOpen size={14} /> {ui("分类概览", "作品集概要")}</button>
-                    {collection.exhibits.map((exhibit, index) => <button className={view === "chapter" && exhibit.id === activeExhibit?.id ? "is-current" : ""} type="button" onClick={() => { setSelectedExhibitId(exhibit.id); setView("chapter"); }} key={exhibit.id}><span>{String(index + 1).padStart(2, "0")}</span>{uiLanguage === "ja" ? exhibit.ja : exhibit.zh || exhibit.ja}<small>{exhibit.works.length}</small></button>)}
-                  </div>
-                )}
-              </section>
-            );
-          })}
-        </div>
+        <CollectionTree draft={draft} activeCollectionId={activeCollection.id} activeExhibitId={activeExhibit?.id} view={view} selectCollection={selectCollection} setView={setView} setSelectedExhibitId={setSelectedExhibitId} mutate={mutate} />
         <div className="studio-sidebar__footer"><span>LOCAL ONLY</span><small>Ctrl+S {ui("保存", "保存")} · Ctrl+Z {ui("撤销", "元に戻す")}</small></div>
       </aside>
 
