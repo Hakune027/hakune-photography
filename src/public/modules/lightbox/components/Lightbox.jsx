@@ -11,6 +11,7 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
   const touchStart = useRef(null);
   const pinchState = useRef(null);
   const dragState = useRef(null);
+  const pointerStartRef = useRef(null);
   const pointerMovedRef = useRef(false);
   const viewportRef = useRef(null);
   const closeTimerRef = useRef(null);
@@ -146,6 +147,7 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
 
   const handleTouchStart = (event) => {
     if (event.touches.length >= 2) {
+      pointerMovedRef.current = true;
       const distance = touchDistance(event.touches);
       const midpoint = touchMidpoint(event.touches);
       const viewportRect = viewportRef.current?.getBoundingClientRect();
@@ -219,7 +221,10 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
       return;
     }
     const distance = event.changedTouches[0].clientX - touchStart.current;
-    if (Math.abs(distance) > 48) onMove(distance > 0 ? -1 : 1);
+    if (Math.abs(distance) > 48) {
+      pointerMovedRef.current = true;
+      onMove(distance > 0 ? -1 : 1);
+    }
     touchStart.current = null;
   };
 
@@ -244,7 +249,6 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
   };
 
   const handlePointerDown = (event) => {
-    pointerMovedRef.current = false;
     if (zoom <= 1 || event.button !== 0) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     dragState.current = {
@@ -273,7 +277,35 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
     setIsDragging(false);
   };
 
+  const handleBackdropPointerDown = (event) => {
+    pointerStartRef.current = { x: event.clientX, y: event.clientY };
+    pointerMovedRef.current = false;
+  };
 
+  const handleBackdropPointerMove = (event) => {
+    const start = pointerStartRef.current;
+    if (start && (Math.abs(event.clientX - start.x) > 3 || Math.abs(event.clientY - start.y) > 3)) {
+      pointerMovedRef.current = true;
+    }
+  };
+
+  const handleBackdropClick = (event) => {
+    if (event.button !== 0 || pointerMovedRef.current || socialPanelOpen) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target || target.closest("img, button, a, input, textarea, select, .lightbox-social")) return;
+    // Text boxes can stretch across a grid column. Protect the actual text,
+    // while allowing the empty space within those boxes to dismiss the dialog.
+    const range = document.createRange();
+    for (const node of target.childNodes) {
+      if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+      range.selectNodeContents(node);
+      for (const rect of range.getClientRects()) {
+        if (event.clientX >= rect.left && event.clientX <= rect.right
+          && event.clientY >= rect.top && event.clientY <= rect.bottom) return;
+      }
+    }
+    requestClose();
+  };
 
   return (
     <div
@@ -281,6 +313,9 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
       role="dialog"
       aria-modal="true"
       aria-label={`${displayTitle} — ${displayEnglish}`}
+      onClick={handleBackdropClick}
+      onPointerDownCapture={handleBackdropPointerDown}
+      onPointerMoveCapture={handleBackdropPointerMove}
       onWheelCapture={handleLightboxWheelCapture}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
@@ -300,7 +335,7 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
         </div>
       </div>
       <div className="lightbox__stage">
-        <button type="button" className="icon-button lightbox__previous" onClick={() => onMove(-1)} aria-label="上一张作品" disabled={zoom > 1}><ArrowLeft size={24} weight="thin" /></button>
+        <button type="button" data-ui-sound="none" className="icon-button lightbox__previous" onClick={() => onMove(-1)} aria-label="上一张作品" disabled={zoom > 1}><ArrowLeft size={24} weight="thin" /></button>
         <div
           ref={viewportRef}
           className={`lightbox__image-viewport${isDragging ? " is-dragging" : ""}`}
@@ -326,7 +361,7 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
             <span className="lightbox__zoom-status" aria-hidden="true">{Math.round(zoom * 100)}%</span>
           )}
         </div>
-        <button type="button" className="icon-button lightbox__next" onClick={() => onMove(1)} aria-label="下一张作品" disabled={zoom > 1}><ArrowRight size={24} weight="thin" /></button>
+        <button type="button" data-ui-sound="none" className="icon-button lightbox__next" onClick={() => onMove(1)} aria-label="下一张作品" disabled={zoom > 1}><ArrowRight size={24} weight="thin" /></button>
       </div>
       <div className="lightbox__caption has-location">
         <div className="lightbox__identity">

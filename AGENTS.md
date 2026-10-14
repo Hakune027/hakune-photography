@@ -14,7 +14,7 @@
 
 ## Interaction sound
 
-- Use operation sounds only: click for controls and chapter navigation, shutter for deliberate photo opening, and friction for route transitions and lightbox movement. Do not add background music.
+- Use operation sounds only: click for controls and chapter navigation, shutter for deliberate photo opening, and friction for route transitions. Lightbox image changes are silent. Do not add background music.
 - Closing a photo is silent and must cancel pending or active sound, including browser-back closure. Comment exits must not play the shutter. Clicking the already-rendered main navigation route must not replay transition sound.
 - Keep the visitor mute toggle in the header only, defaulting to sound on. Persist each change in localStorage and restore it after browser restarts, just like language and theme. The title, navigation, language, theme and sound controls share the header's entrance animation from directly above.
 - Studio provides separate click, shutter and friction volumes and explicit audition buttons. Preserve the 50% original audible baseline and saved settings; do not reset them to defaults.

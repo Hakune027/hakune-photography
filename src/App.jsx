@@ -709,13 +709,13 @@ export function App() {
 
   const moveLightbox = useCallback((direction) => {
     if (lightboxWorks.length < 2 || activeIndexRef.current === null) return;
-    playSound("navigate");
+    stopSound();
     setActiveIndex((current) => {
       const next = (current + direction + lightboxWorks.length) % lightboxWorks.length;
       activeIndexRef.current = next;
       return next;
     });
-  }, [lightboxWorks.length, playSound]);
+  }, [lightboxWorks.length, stopSound]);
 
   useEffect(() => {
     if (activeIndex === null) return;
