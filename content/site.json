@@ -32,7 +32,7 @@
     "shareDescription": "時よ止まれ、お前はあまりにも美しい",
     "heroCoverPreset": "editorial",
     "heroPhotoId": "16",
-    "nextPublicPhotoNumber": 141,
+    "nextPublicPhotoNumber": 142,
     "soundLabels": {
       "zh": {
         "enable": "开启操作音效",
@@ -42,7 +42,8 @@
         "enable": "操作音をオンにする",
         "disable": "操作音をオフにする"
       }
-    }
+    },
+    "updatedAt": "2026-10-14T09:25:03.800Z"
   },
   "theme": {
     "paper": "#f7f5f0",
@@ -4068,6 +4069,36 @@
       "tags": [],
       "importedAt": "2026-10-12T11:37:45.810Z",
       "publicNumber": 140
+    },
+    {
+      "id": "150",
+      "src": "/photos/studio/150.webp",
+      "thumbSrc": "/photos/studio/thumbs/150.webp",
+      "ja": "IMG_20261014_155910",
+      "zh": "IMG_20261014_155910",
+      "en": "",
+      "descriptionJa": "",
+      "descriptionZh": "",
+      "descriptionEn": "",
+      "date": "14.10.2026",
+      "shape": "portrait",
+      "alt": "",
+      "capturedAt": "14.10.2026 / 15:57",
+      "camera": "OPPO Find X8 Ultra",
+      "focal35": "70 mm",
+      "focal": "16.53 mm",
+      "aperture": "f/2.1",
+      "shutter": "1/140 s",
+      "iso": "ISO 200",
+      "dimensions": "5586 × 7412",
+      "latitude": 30.261078,
+      "longitude": 119.717653,
+      "locationZh": "",
+      "locationJa": "",
+      "locationEn": "",
+      "tags": [],
+      "importedAt": "2026-10-14T09:23:32.345Z",
+      "publicNumber": 141
     }
   ],
   "collections": [
@@ -4386,7 +4417,8 @@
         "126",
         "146",
         "148",
-        "149"
+        "149",
+        "150"
       ],
       "exhibits": [
         {
@@ -4405,7 +4437,8 @@
             "126",
             "146",
             "148",
-            "149"
+            "149",
+            "150"
           ],
           "mark": "square",
           "noteJa": "",
