@@ -530,7 +530,7 @@ footer {
   grid-column: 7 / span 5;
   grid-row: 2;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: 24px;
   padding-top: 12px;
@@ -538,7 +538,7 @@ footer {
   color: var(--muted);
 }
 
-.hero__caption span:nth-child(2) {
+.hero__caption span:first-child {
   min-width: 0;
   overflow: hidden;
   color: var(--ink);
@@ -621,7 +621,7 @@ footer {
 }
 
 .collection-overview__copy h3 {
-  margin: 0;
+  margin: 12px 0 0;
 }
 
 .collection-overview__english {
@@ -1671,7 +1671,7 @@ footer p { margin: 0; }
   .hero__title-en { margin-top: 14px; }
   .hero__actions { width: 100%; margin-top: 44px; gap: 18px; }
   .hero__caption { order: 3; width: 100%; display: flex; justify-content: space-between; }
-  .hero__caption span:nth-child(2) { max-width: 62%; }
+  .hero__caption span:first-child { max-width: 62%; }
   .hero__facts { order: 4; width: 100%; grid-template-columns: 1fr 1fr; margin-top: 34px; }
   .hero__facts div:last-child { grid-column: 1 / -1; }
 

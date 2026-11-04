@@ -14,7 +14,7 @@ import { RelatedPhotoGroup } from "./RelatedPhotoGroup.jsx";
 import { WorkCard } from "./WorkCard.jsx";
 import { chapterAnchorId, collectionWorkMaxHeight } from "../utils/collection-model.js";
 
-export function CollectionPage({ collection, collectionIndex, collectionCount, photoMap, onOpen, onSocialOpen, language, publicNumberMap }) {
+export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, language, publicNumberMap }) {
   const workMaxHeightVh = collectionWorkMaxHeight(collection.density);
   const cover = photoMap.get(collection.coverPhotoId) || photoMap.get(collection.photoIds[0]);
   const coverPublicNumber = cover ? publicNumberMap.get(cover.id) || "—" : "—";
@@ -28,7 +28,6 @@ export function CollectionPage({ collection, collectionIndex, collectionCount, p
       <header className="collection-hero" id={categoryId} data-category-id={collection.id} aria-labelledby={`${categoryId}-title`}>
         <div className="collection-hero__copy reveal">
           <a className="back-link" href="#/collections"><ArrowLeft size={17} weight="thin" /><span>{language === "zh" ? "返回作品集" : "作品集へ戻る"}</span></a>
-          <p className="collection-hero__ordinal">COLLECTION {String(collectionIndex + 1).padStart(2, "0")} / {String(collectionCount).padStart(2, "0")}</p>
           <p className="collection-hero__eyebrow">{collection.eyebrow}</p>
           <h1 id={`${categoryId}-title`} lang={language === "zh" ? "zh-CN" : "ja"}>
             {titleLines.map((line, index) => <span key={`${line}-${index}`}>{line}{index < titleLines.length - 1 && <br />}</span>)}

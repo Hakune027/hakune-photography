@@ -119,7 +119,6 @@ export function ChapterNavigation({ collection, language }) {
 
   return (
     <nav className="chapter-nav" aria-label={language === "zh" ? "子分类导航" : "小分類ナビゲーション"}>
-      <span>{language === "zh" ? "章节" : "章"}</span>
       <ol ref={chapterNavListRef}>
         {collection.exhibits.map((exhibit, index) => (
           <li key={exhibit.id}>

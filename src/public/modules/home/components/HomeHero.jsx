@@ -61,7 +61,6 @@ export function HomeHero({ content, collection, heroWork, workCount, onOpen, onR
       </div>
 
       <div className="hero__caption reveal">
-        <span>FRAME {publicNumber}</span>
         <span>{displayTitle}{displayEnglish ? ` / ${displayEnglish}` : ""}</span>
         <time dateTime={asDateTime(heroWork.date)}>{heroWork.date}</time>
       </div>

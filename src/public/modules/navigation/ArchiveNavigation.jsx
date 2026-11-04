@@ -132,7 +132,7 @@ export function ArchiveNavigation({ archiveName, language, route, collections, p
           <small>COLLECTION INDEX</small>
         </div>
         <div className="archive-nav__collections-list">
-          {collections.map((collection, index) => {
+          {collections.map((collection) => {
             const cover = photoMap.get(collection.coverPhotoId);
             const title = localizedField(collection, "title", language).replace(/\s*\n\s*/g, " ");
             const currentCollectionId = route.page === "collection"
@@ -155,9 +155,6 @@ export function ArchiveNavigation({ archiveName, language, route, collections, p
                 <span className="archive-nav__collection-copy">
                   <b lang={language === "zh" ? "zh-CN" : "ja"}>{title}</b>
                   <small>{collection.titleEn || collection.focus || "PHOTOGRAPHIC COLLECTION"}</small>
-                </span>
-                <span className="archive-nav__collection-state">
-                  <span className="archive-nav__collection-number">{String(index + 1).padStart(2, "0")}</span>
                 </span>
               </a>
             );

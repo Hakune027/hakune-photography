@@ -333,7 +333,8 @@ button {
 }
 
 .hero__title-en {
-  font-size: 8px;
+  padding-left: 8px;
+  font-size: 12px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
 }
@@ -381,14 +382,14 @@ button {
 }
 
 .collection-overview__english {
-  font-size: 7px;
+  font-size: 12px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 
 .collection-overview__description {
   font-family: var(--serif);
-  font-size: 11px;
+  font-size: 16px;
   line-height: 2.15;
   letter-spacing: 0.07em;
 }
@@ -465,15 +466,20 @@ button {
   letter-spacing: 0.11em;
 }
 
+.collection-hero__english,
+.collection-hero__intro {
+  padding-left: 8px;
+}
+
 .collection-hero__english {
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 0.21em;
   text-transform: uppercase;
 }
 
 .collection-hero__intro {
   font-family: var(--serif);
-  font-size: 12px;
+  font-size: 16px;
   line-height: 2.3;
   letter-spacing: 0.08em;
 }
@@ -741,7 +747,7 @@ footer a {
   }
 
   .collection-overview__description {
-    font-size: 10px;
+    font-size: 14px;
     line-height: 2;
   }
 
@@ -750,7 +756,7 @@ footer a {
   }
 
   .collection-hero__intro {
-    font-size: 10px;
+    font-size: 14px;
     line-height: 2.1;
   }
 
@@ -782,7 +788,7 @@ footer a {
   }
 
   .collection-overview__description {
-    font-size: 11px;
+    font-size: 14px;
   }
 
   .recent-card__meta > p b {
@@ -997,12 +1003,12 @@ footer a {
   }
 
   .collection-hero__english {
-    font-size: 7px;
+    font-size: 10px;
     line-height: 1.7;
   }
 
   .collection-hero__intro {
-    font-size: 11px;
+    font-size: 14px;
     line-height: 2.05;
   }
 
@@ -1370,7 +1376,7 @@ footer a {
   }
 
   .collection-overview__description {
-    font-size: 10px;
+    font-size: 14px;
     line-height: 1.92;
   }
 }
@@ -1478,12 +1484,12 @@ html {
 }
 
 .about-page__contact span {
-  font-size: 7px;
+  font-size: 10px;
   letter-spacing: .18em;
 }
 
 .about-page__contact b {
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 400;
   letter-spacing: .08em;
 }
@@ -1495,7 +1501,7 @@ html {
 
 @media (max-width: 900px) {
   .about-page__contact b {
-    font-size: 9px;
+    font-size: 12px;
   }
 }
 
@@ -1781,18 +1787,18 @@ html {
 }
 
 .about-page__index-link span {
-  font-size: 7px;
+  font-size: 10px;
   letter-spacing: .18em;
 }
 
 .about-page__index-link b {
-  font-size: 10px;
+  font-size: 13px;
   letter-spacing: .08em;
 }
 
 @media (max-width: 900px) {
   .about-page__index-link b {
-    font-size: 9px;
+    font-size: 12px;
   }
 }
 

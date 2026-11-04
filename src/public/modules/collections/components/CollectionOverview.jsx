@@ -30,7 +30,6 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
                 </a>
               </div>
               <div className="collection-overview__copy">
-                <p className="collection-overview__number">{String(index + 1).padStart(2, "0")} / {String(collections.length).padStart(2, "0")}</p>
                 <h3 lang={language === "zh" ? "zh-CN" : "ja"}>{localizedField(collection, "title", language).replace(/\n/g, " ")}</h3>
                 <p className="collection-overview__english">{collection.titleEn}</p>
                 <p className="collection-overview__description" lang={language === "zh" ? "zh-CN" : "ja"}>{localizedField(collection, "intro", language).replace(/\n/g, " ")}</p>

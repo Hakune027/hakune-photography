@@ -35,7 +35,6 @@ export function AboutPage({ content, language }) {
         <p className="about-page__lead" lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.aboutLeadZh || content.site.aboutLead : content.site.aboutLead}</p>
       </div>
       <div className="about-page__body reveal">
-        <p>PHOTOGRAPHER / ARCHIVE KEEPER</p>
         <section className={`about-page__identity${avatarSrc ? " has-avatar" : ""}`}>
           {avatarSrc && (
             <figure className="about-page__portrait">

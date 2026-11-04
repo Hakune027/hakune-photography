@@ -1760,7 +1760,7 @@ body.lightbox-open {
 
   .collection-overview__description {
     margin-top: 22px;
-    font-size: 10px;
+    font-size: 14px;
     line-height: 1.92;
   }
 
@@ -2066,7 +2066,7 @@ body.lightbox-open {
   .collection-page .collection-hero__intro {
     max-width: 29em;
     margin-top: 24px;
-    font-size: 10.5px;
+    font-size: 14px;
     line-height: 2;
   }
 
