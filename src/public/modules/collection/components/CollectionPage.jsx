@@ -66,7 +66,12 @@ export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, lan
         <div className="collection-story">
           {collection.exhibits.map((exhibit, exhibitIndex) => {
             const resolvedLayout = resolveExhibitLayout(exhibit);
-            const storyBlocks = buildExhibitStoryBlocks(exhibit);
+            const displayExhibit = exhibit.reverseDisplay ? {
+              ...exhibit,
+              works: [...exhibit.works].reverse(),
+              photoGroups: (exhibit.photoGroups || []).map((group) => ({ ...group, photoIds: [...group.photoIds].reverse() })),
+            } : exhibit;
+            const storyBlocks = buildExhibitStoryBlocks(displayExhibit);
             const hasRelatedGroups = storyBlocks.some((block) => block.type === "group");
             return (
               <section

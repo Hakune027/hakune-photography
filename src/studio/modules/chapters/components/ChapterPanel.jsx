@@ -107,11 +107,7 @@ export function ChapterPanel({ draft, selectedCollectionId, selectedExhibitId, s
     setSelectedExhibitId(fallback?.id || "");
   };
 
-  const movePhoto = (from, to) => {
-    if (to < 0 || to >= exhibit.works.length || from === to) return;
-    const nextWorks = [...exhibit.works];
-    const [moved] = nextWorks.splice(from, 1);
-    nextWorks.splice(to, 0, moved);
+  const reorderPhotos = (nextWorks) => {
     mutate((next) => {
       const target = next.collections.find((item) => item.id === collection.id).exhibits.find((item) => item.id === exhibit.id);
       target.works = nextWorks;
@@ -119,6 +115,14 @@ export function ChapterPanel({ draft, selectedCollectionId, selectedExhibitId, s
         group.photoIds.sort((left, right) => nextWorks.indexOf(left) - nextWorks.indexOf(right));
       }
     });
+  };
+
+  const movePhoto = (from, to) => {
+    if (to < 0 || to >= exhibit.works.length || from === to) return;
+    const nextWorks = [...exhibit.works];
+    const [moved] = nextWorks.splice(from, 1);
+    nextWorks.splice(to, 0, moved);
+    reorderPhotos(nextWorks);
   };
 
   const availablePhotos = draft.photos
@@ -228,7 +232,7 @@ export function ChapterPanel({ draft, selectedCollectionId, selectedExhibitId, s
         </StudioCard>
       </div>
 
-      <StudioCard eyebrow="SEQUENCE" title={ui("当前照片顺序", "現在の写真順序")} description={ui("拖动卡片，或用左右按钮调整顺序。", "カードをドラッグするか、左右ボタンで順序を調整します。")} className="studio-card--full">
+      <StudioCard eyebrow="SEQUENCE" title={ui("当前照片顺序", "現在の写真順序")} description={ui("拖动卡片或用左右按钮调整原始顺序；倒序仅影响本章展示。", "ドラッグや左右ボタンで元の順序を調整します。逆順表示はこの章にのみ適用されます。")} action={<button type="button" aria-pressed={Boolean(exhibit.reverseDisplay)} disabled={exhibit.works.length < 2} onClick={() => updateExhibit("reverseDisplay", !exhibit.reverseDisplay)}>{exhibit.reverseDisplay ? ui("恢复正序显示", "通常順に戻す") : ui("倒序显示", "逆順に表示")}</button>} className="studio-card--full">
         <div className="studio-sequence-list">
           {exhibit.works.map((photoId, index) => {
             const photo = draft.photos.find((item) => item.id === photoId);
