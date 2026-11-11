@@ -43,7 +43,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-11-04T04:49:14.347Z"
+    "updatedAt": "2026-11-11T07:20:30.566Z"
   },
   "theme": {
     "paper": "#f7f5f0",
@@ -4279,6 +4279,96 @@
       "tags": [],
       "importedAt": "2026-10-31T08:53:21.576Z",
       "publicNumber": 150
+    },
+    {
+      "id": "160",
+      "src": "/photos/studio/160.webp",
+      "thumbSrc": "/photos/studio/thumbs/160.webp",
+      "ja": "IMG_20261110_153840",
+      "zh": "IMG_20261110_153840",
+      "en": "",
+      "descriptionJa": "",
+      "descriptionZh": "",
+      "descriptionEn": "",
+      "date": "10.11.2026",
+      "shape": "portrait",
+      "alt": "",
+      "capturedAt": "10.11.2026 / 15:14",
+      "camera": "OPPO Find X8 Ultra",
+      "focal35": "47 mm",
+      "focal": "8.67 mm",
+      "aperture": "f/1.8",
+      "shutter": "1/623 s",
+      "iso": "ISO 50",
+      "dimensions": "2532 × 3650",
+      "latitude": 30.258042,
+      "longitude": 119.726253,
+      "locationZh": "",
+      "locationJa": "",
+      "locationEn": "",
+      "tags": [],
+      "importedAt": "2026-11-11T07:18:31.347Z",
+      "publicNumber": 14
+    },
+    {
+      "id": "161",
+      "src": "/photos/studio/161.webp",
+      "thumbSrc": "/photos/studio/thumbs/161.webp",
+      "ja": "時よ止まれ、お前はあまりにも美しい",
+      "zh": "時よ止まれ、お前はあまりにも美しい",
+      "en": "",
+      "descriptionJa": "",
+      "descriptionZh": "",
+      "descriptionEn": "",
+      "date": "09.11.2026",
+      "shape": "portrait",
+      "alt": "",
+      "capturedAt": "09.11.2026 / 16:59",
+      "camera": "OPPO Find X8 Ultra",
+      "focal35": "47 mm",
+      "focal": "8.67 mm",
+      "aperture": "f/1.8",
+      "shutter": "1/215 s",
+      "iso": "ISO 50",
+      "dimensions": "2474 × 3188",
+      "latitude": 30.260008,
+      "longitude": 119.722436,
+      "locationZh": "",
+      "locationJa": "",
+      "locationEn": "",
+      "tags": [],
+      "importedAt": "2026-11-11T07:18:31.627Z",
+      "publicNumber": 18
+    },
+    {
+      "id": "162",
+      "src": "/photos/studio/162.webp",
+      "thumbSrc": "/photos/studio/thumbs/162.webp",
+      "ja": "IMG20261109114909",
+      "zh": "IMG20261109114909",
+      "en": "",
+      "descriptionJa": "",
+      "descriptionZh": "",
+      "descriptionEn": "",
+      "date": "09.11.2026",
+      "shape": "portrait",
+      "alt": "",
+      "capturedAt": "09.11.2026 / 11:49",
+      "camera": "OPPO Find X8 Ultra",
+      "focal35": "70 mm",
+      "focal": "16.53 mm",
+      "aperture": "f/2.1",
+      "shutter": "1/1334 s",
+      "iso": "ISO 50",
+      "dimensions": "6144 × 8192",
+      "latitude": 30.260053,
+      "longitude": 119.719617,
+      "locationZh": "",
+      "locationJa": "",
+      "locationEn": "",
+      "tags": [],
+      "importedAt": "2026-11-11T07:18:32.424Z",
+      "publicNumber": 41
     }
   ],
   "collections": [
@@ -4605,7 +4695,10 @@
         "147",
         "154",
         "155",
-        "156"
+        "156",
+        "160",
+        "161",
+        "162"
       ],
       "exhibits": [
         {
@@ -4631,12 +4724,16 @@
             "147",
             "154",
             "155",
-            "156"
+            "156",
+            "160",
+            "161",
+            "162"
           ],
           "mark": "square",
           "noteJa": "",
           "noteZh": "",
-          "noteEn": ""
+          "noteEn": "",
+          "reverseDisplay": true
         }
       ]
     },
