@@ -1,0 +1,2900 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>HAKUNE ARCHIVE — 音乐盒</title>
+  <script>
+    try {
+      if (localStorage.getItem("hakune-theme-mode-v2") === "dark") {
+        document.documentElement.dataset.themeMode = "dark";
+      }
+    } catch {}
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+
+      --bg-paper: var(--paper, #F6F5F0);
+      --bg-surface: #EFECE6;
+      --bg-hover: #EAE6DF;
+      --border-hairline: #DCD9D0;
+      --border-strong: #C9C4B8;
+      --text-primary: var(--ink, #1F1E1C);
+      --text-secondary: var(--muted, #6E6A63);
+      --text-muted: #9A958C;
+      --accent-red: var(--accent, #B83B32);
+      --drawer-surface: #F1EEE7;
+      --drawer-surface-mid: #E9E5DC;
+      --drawer-surface-deep: #DDD7CB;
+      --drawer-text: #302E2A;
+      --drawer-muted: #716D66;
+      --plinth-top: #F1EEE7;
+      --plinth-middle: #E9E5DC;
+      --plinth-bottom: #DDD7CB;
+      --platter-well-light: #CFC9BC;
+      --platter-well-middle: #DDD8CC;
+      --platter-well-deep: #BFB9AC;
+      --plinth-edge: #C9C4B8;
+      --platter-edge: #C2BCB0;
+      --plinth-highlight: #FFFFFF;
+      --plinth-control: #F2EFE8;
+      --plinth-control-edge: #CCC6B9;
+      --plinth-metal: #E3DFD5;
+      --plinth-metal-edge: #BDB7AA;
+      --platter-metal-deep: #8E8A82;
+      --platter-metal-light: #F2EFE9;
+      --platter-metal-mid: #9C988F;
+      --platter-metal-bright: #FAF8F4;
+      --platter-metal-shadow: #86827A;
+      --platter-metal-soft: #EAE6DE;
+      --platter-metal-edge: #ABA69B;
+      --rpm-ink: #8C867A;
+      --rpm-muted: #A49E92;
+      --rpm-active: #2B2926;
+      /* Full Vinyl Disc Diameter: sized to fit comfortably in the left 50% column with minimalist plinth clearance */
+      --D: clamp(260px, min(36.5vw, calc(100dvh - 148px)), 520px);
+    }
+
+    :root[data-theme-mode="dark"] {
+      color-scheme: dark;
+      --bg-paper: var(--paper, #151716);
+      --bg-surface: #1D201F;
+      --bg-hover: #252927;
+      --border-hairline: #3A3E3A;
+      --border-strong: #50544F;
+      --text-primary: var(--ink, #E9E5DC);
+      --text-secondary: var(--muted, #B7B1A6);
+      --text-muted: #98938A;
+      --accent-red: var(--accent, #D36A60);
+      --drawer-surface: #262422;
+      --drawer-surface-mid: #211F1D;
+      --drawer-surface-deep: #1C1A19;
+      --drawer-text: #E9E5DC;
+      --drawer-muted: #B7B1A6;
+      --plinth-top: #34312E;
+      --plinth-middle: #2B2826;
+      --plinth-bottom: #22201F;
+      --platter-well-light: #252321;
+      --platter-well-middle: #302D2A;
+      --platter-well-deep: #1B1918;
+      --plinth-edge: #514C47;
+      --platter-edge: #605A53;
+      --plinth-highlight: #C4BDB2;
+      --plinth-control: #252321;
+      --plinth-control-edge: #504A44;
+      --plinth-metal: #45413C;
+      --plinth-metal-edge: #686158;
+      --platter-metal-deep: #43403B;
+      --platter-metal-light: #66625C;
+      --platter-metal-mid: #4A4742;
+      --platter-metal-bright: #716D66;
+      --platter-metal-shadow: #3B3935;
+      --platter-metal-soft: #59554F;
+      --platter-metal-edge: #555049;
+      --rpm-ink: #D5D0C6;
+      --rpm-muted: #AAAFA6;
+      --rpm-active: #E7E2D9;
+    }
+
+    :host .page {
+      transition: background-color 260ms ease, color 260ms ease;
+    }
+    :host .archive-stage {
+      transition: grid-template-columns 420ms cubic-bezier(0.16, 1, 0.3, 1), background-color 260ms ease, color 260ms ease;
+    }
+    :host .tracklist-panel,
+    :host .track-item,
+    :host .track-title,
+    :host .track-sub,
+    :host .track-idx,
+    :host .track-dur,
+    :host .empty-title,
+    :host .empty-hint,
+    :host .list-meta,
+    :host .fx-toggle,
+    :host .music-drawer-title {
+      transition: color 260ms ease, background-color 260ms ease, border-color 260ms ease;
+    }
+    :host .track-item { transition-duration: 260ms; }
+    :host .tracklist-panel {
+      transition: left 480ms cubic-bezier(0.16, 1, 0.3, 1),
+        width 480ms cubic-bezier(0.16, 1, 0.3, 1),
+        color 260ms ease, background-color 260ms ease, border-color 260ms ease;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-paper);
+      color: var(--text-primary);
+      font-family: var(--serif);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    img {
+      max-width: 100%;
+    }
+
+    [hidden]:not([hidden="until-found" i]) {
+      display: none !important;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-red);
+      outline-offset: 2px;
+    }
+
+    .page {
+      position: relative;
+      height: 100dvh;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-paper);
+    }
+
+    /* Full-Page Drag & Drop Overlay */
+    .drop-veil {
+      position: fixed;
+      inset: 14px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px dashed var(--accent-red);
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--bg-paper) 92%, transparent);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+    .page.is-dragover .drop-veil {
+      opacity: 1;
+    }
+    .drop-veil-card {
+      text-align: center;
+      padding: 24px 32px;
+    }
+    .drop-veil-title {
+      margin: 0;
+      font: 400 20px/1.4 var(--serif);
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+    }
+    .drop-veil-sub {
+      margin: 6px 0 0;
+      font: 400 10.5px var(--sans);
+      letter-spacing: 0.2em;
+      color: var(--accent-red);
+      text-transform: uppercase;
+    }
+
+    /* Balanced Two-Column Stage: Left 50% Full Turntable, Right 50% Tracklist */
+    .archive-stage {
+      position: relative;
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      padding-block: clamp(28px, 4vh, 48px);
+      background-color: var(--bg-paper);
+    }
+
+    /* Left Half Turntable Visual Stage */
+    .turntable-stage {
+      position: relative;
+      grid-column: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      padding: clamp(34px, 5vw, 68px) clamp(42px, 6vw, 80px) clamp(30px, 4.5vw, 56px) clamp(30px, 4.5vw, 64px);
+    }
+
+    /* Composite Unit: Turntable Deck + Attached Right-Side Settings Drawer */
+    .turntable-unit {
+      --drawer-w: 200px;
+      --drawer-tab-w: 32px;
+      position: relative;
+      width: var(--D);
+      height: var(--D);
+      flex: none;
+      transition: transform 480ms cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
+    }
+
+    /* Subtle Editorial Guide Circles Centered on the Full Turntable */
+    .guide-arcs {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+    .guide-arcs::before,
+    .guide-arcs::after {
+      content: "";
+      position: absolute;
+      border: 1px solid var(--border-hairline);
+      border-radius: 50%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+    }
+    .guide-arcs::before {
+      width: calc(var(--D) * 1.26);
+      opacity: var(--guide-inner-opacity, 0.6);
+      transform: translate(-50%, -50%) scale(var(--guide-inner-scale, 1));
+    }
+    .guide-arcs::after {
+      width: calc(var(--D) * 1.48);
+      opacity: var(--guide-outer-opacity, 0.35);
+      transform: translate(-50%, -50%) scale(var(--guide-outer-scale, 1));
+    }
+
+    /* Full Circular Turntable centered in Left Half */
+    .turntable-deck {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      flex: none;
+      cursor: default;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Minimalist Architectural Plinth SVG (Unified 600x600 Coordinate Space) */
+    .plinth-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .plinth-rpm-val {
+      fill: var(--rpm-ink);
+      font-family: var(--sans);
+      font-size: 9px;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      font-variant-numeric: tabular-nums;
+      transition: fill 0.25s ease;
+    }
+    .plinth-rpm-unit {
+      fill: var(--rpm-muted);
+      font-family: var(--sans);
+      font-size: 7px;
+      font-weight: 400;
+      letter-spacing: 0.18em;
+    }
+    .is-playing .plinth-rpm-val {
+      fill: var(--rpm-active);
+    }
+
+    /* Machined Brushed Aluminum Platter & Strobe Rim */
+    .platter-base {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, transparent 93.2%, rgba(20, 19, 18, 0.42) 94.2%, rgba(255, 255, 255, 0.35) 95.1%, rgba(20, 19, 18, 0.35) 96.2%, transparent 97.4%),
+        repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.25) 0deg 1.1deg, rgba(25, 24, 22, 0.35) 1.1deg 2.5deg),
+        conic-gradient(
+          from 25deg,
+          var(--platter-metal-deep),
+          var(--platter-metal-light),
+          var(--platter-metal-mid),
+          var(--platter-metal-bright),
+          var(--platter-metal-shadow),
+          var(--platter-metal-soft),
+          var(--platter-metal-deep)
+        );
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.85),
+        inset 0 -3px 7px rgba(0, 0, 0, 0.38),
+        0 5px 12px rgba(20, 19, 18, 0.28),
+        0 0 0 1.2px var(--platter-metal-edge);
+    }
+
+    /* Subtle Rubber Platter Mat Ring Exposed During Record Swap */
+    .platter-mat-ring {
+      position: absolute;
+      inset: 2.6%;
+      border-radius: 50%;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 50%, #2B2927 0%, #232120 34%, #1C1A19 34.4%, #252321 68%, #1B1918 98%, #121110 100%);
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.65),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    /* Physical Disc Carrier for Tactile Vinyl Record-Swap Animation */
+    .disc-carrier {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      will-change: transform, opacity, filter;
+      transform-origin: 50% 50%;
+      cursor: pointer;
+      pointer-events: none;
+    }
+
+    /* Rotating Vinyl SVG (600x600 Coordinate Space) */
+    .vinyl-disc {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      will-change: transform;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    /* Multi-Layered Anisotropic Vinyl Specular Reflection & Micro-Bevel */
+    .vinyl-sheen {
+      position: absolute;
+      inset: 2.3%;
+      border-radius: 50%;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      background:
+        conic-gradient(
+          from 16deg,
+          transparent 0deg,
+          rgba(255, 255, 255, 0.02) 14deg,
+          rgba(255, 255, 255, 0.14) 24deg,
+          rgba(255, 255, 255, 0.42) 31deg,
+          rgba(255, 255, 255, 0.56) 33.5deg,
+          rgba(255, 255, 255, 0.18) 38deg,
+          rgba(255, 255, 255, 0.32) 41.5deg,
+          rgba(255, 255, 255, 0.06) 49deg,
+          transparent 62deg,
+          transparent 194deg,
+          rgba(255, 255, 255, 0.02) 204deg,
+          rgba(255, 255, 255, 0.24) 213.5deg,
+          rgba(255, 255, 255, 0.34) 215.5deg,
+          rgba(255, 255, 255, 0.08) 222deg,
+          transparent 236deg,
+          transparent 360deg
+        ),
+        conic-gradient(
+          from 16deg,
+          transparent 0deg,
+          rgba(160, 205, 255, 0.09) 27deg,
+          rgba(255, 240, 210, 0.08) 33.5deg,
+          rgba(255, 185, 195, 0.07) 39deg,
+          transparent 48deg,
+          transparent 205deg,
+          rgba(165, 210, 255, 0.07) 214deg,
+          rgba(255, 215, 185, 0.06) 220deg,
+          transparent 230deg
+        ),
+        radial-gradient(
+          circle,
+          rgba(0, 0, 0, 1) 0%,
+          rgba(0, 0, 0, 1) 33.6%,
+          rgba(0, 0, 0, 0) 34.4%,
+          rgba(0, 0, 0, 0) 97.5%,
+          rgba(255, 255, 255, 0.32) 99.2%,
+          rgba(0, 0, 0, 0.6) 100%
+        );
+      -webkit-mask-image: radial-gradient(circle, transparent 0%, transparent 33.8%, #000 34.4%, #000 100%);
+      mask-image: radial-gradient(circle, transparent 0%, transparent 33.8%, #000 34.4%, #000 100%);
+      box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.38),
+        inset 0 -2px 5px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Micro-Wobble Specular Shimmer Layer */
+    .vinyl-shimmer {
+      position: absolute;
+      inset: 2.3%;
+      border-radius: 50%;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: 0.45;
+      will-change: transform;
+      background:
+        conic-gradient(
+          from 31deg,
+          transparent 0deg,
+          rgba(255, 255, 255, 0.16) 33.5deg,
+          transparent 37deg,
+          transparent 213deg,
+          rgba(255, 255, 255, 0.11) 215.5deg,
+          transparent 219deg
+        );
+      -webkit-mask-image: radial-gradient(circle, transparent 0%, transparent 33.8%, #000 34.4%, #000 98%, transparent 100%);
+      mask-image: radial-gradient(circle, transparent 0%, transparent 33.8%, #000 34.4%, #000 98%, transparent 100%);
+    }
+
+    /* Center Chrome Spindle */
+    .spindle-cap {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 3.3%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, #E6E2DA 32%, #9E9A91 68%, #4A4742 100%);
+      box-shadow:
+        0 2px 4px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.9);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .turntable-deck.is-swapping .spindle-cap {
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+
+    /* Original 600x600 S-Shaped Tonearm Overlay SVG */
+    .tonearm-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+    .tonearm-svg #tonearmPivotGroup,
+    .tonearm-svg #tonearmShadowGroup {
+      transform-origin: 536px 52px;
+      will-change: transform;
+    }
+    .tonearm-svg #tonearmPivotGroup {
+      pointer-events: auto;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tonearm-svg #tonearmPivotGroup:focus,
+    .tonearm-svg #tonearmPivotGroup:focus-visible {
+      outline: none !important;
+    }
+
+    /* Music index: reuse the archive palette, line weight, and editorial type */
+    .tracklist-panel {
+      --index-ink: var(--text-primary);
+      --index-muted: var(--text-secondary);
+      --index-accent: var(--accent-red);
+      --index-rule: color-mix(in srgb, var(--index-ink) 18%, transparent);
+      --index-soft-rule: color-mix(in srgb, var(--index-ink) 9%, transparent);
+      grid-column: 2;
+      align-self: center;
+      justify-self: start;
+      position: relative;
+      left: 0;
+      width: min(100%, 640px);
+      min-width: 0;
+      padding: 8px clamp(24px, 4.5vw, 64px) 8px clamp(16px, 2.8vw, 40px);
+      color: var(--index-ink);
+      transition: left 480ms cubic-bezier(0.16, 1, 0.3, 1), width 480ms cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: left, width;
+    }
+    .archive-stage.has-drawer .tracklist-panel {
+      width: min(calc(100% - 168px), 640px);
+      left: 168px;
+    }
+
+    /* Right-Side Settings Drawer Attached to Plinth Edge (x = 640 in 600x600 SVG Space) */
+    .music-drawer {
+      position: absolute;
+      z-index: 1;
+      top: 50%;
+      left: calc(100% * 640 / 600 - 1px);
+      display: flex;
+      align-items: stretch;
+      width: var(--drawer-w);
+      min-width: 0;
+      border: 1px solid var(--border-strong);
+      border-left: 0;
+      border-radius: 0 9px 9px 0;
+      background: linear-gradient(135deg, var(--drawer-surface) 0%, var(--drawer-surface-mid) 55%, var(--drawer-surface-deep) 100%);
+      box-shadow: 5px 8px 16px rgba(31,30,28,.13), inset 0 1px 0 rgba(255,255,255,.65);
+      color: var(--text-primary);
+      font-family: var(--sans);
+      transform: translate(calc(-100% + var(--drawer-tab-w)), -50%);
+      transition: transform 480ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .has-drawer .music-drawer { transform: translate(0, -50%); }
+    .music-drawer-trigger {
+      position: relative;
+      order: 2;
+      align-self: center;
+      width: var(--drawer-tab-w);
+      height: 72px;
+      flex: none;
+      display: grid;
+      place-content: center;
+      border: 0;
+      border-left: 1px solid color-mix(in srgb, var(--border-strong) 50%, transparent);
+      border-radius: 0 6px 6px 0;
+      background: transparent;
+      box-shadow: none;
+      color: var(--drawer-muted);
+      cursor: pointer;
+      letter-spacing: .16em;
+      font: 10px/1 var(--sans);
+      -webkit-tap-highlight-color: transparent;
+      transition: color 180ms ease, filter 180ms ease;
+    }
+    .drawer-arrow { display:block; width:18px; height:22px; overflow:visible; color:currentColor; transform:rotate(0deg); transition:transform 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+    .drawer-arrow path { fill:none; stroke:currentColor; stroke-width:.85; stroke-linecap:round; stroke-linejoin:round; }
+    .has-drawer .drawer-arrow { transform:rotate(180deg); }
+    .music-drawer-trigger:hover { color: var(--accent-red); filter: brightness(1.08); }
+    .music-drawer-panel {
+      display: flex;
+      flex: 1 1 auto;
+      min-width: 0;
+      flex-direction: column;
+      justify-content: center;
+      padding: 14px 13px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      visibility: hidden;
+      transition: visibility 0s linear 480ms;
+      pointer-events: none;
+    }
+    .has-drawer .music-drawer-panel {
+      visibility: visible;
+      transition-delay: 0s;
+      pointer-events: auto;
+    }
+    .music-drawer-title { margin:0 0 10px; padding-bottom:8px; border-bottom:1px solid var(--index-rule); color:var(--drawer-text); font:400 16px/1.4 var(--serif); letter-spacing:.1em; }
+    .drawer-list { display:flex; flex-direction:column; gap:14px; }
+    .drawer-item { display:flex; flex-direction:column; gap:7px; }
+    .drawer-item-row { flex-direction:row; align-items:center; justify-content:space-between; padding-top:2px; }
+    .drawer-module-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .drawer-module-label { color:var(--text-primary); font:400 11px/1.2 var(--sans); letter-spacing:.12em; white-space:nowrap; }
+    .drawer-module-val { color:var(--text-muted); font:400 10px/1.2 var(--sans); letter-spacing:.08em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .drawer-module-val.is-active { color:var(--accent-red); }
+    .drawer-fader-wrap { position:relative; height:22px; display:flex; align-items:center; cursor:ew-resize; touch-action:none; outline:none; }
+    .drawer-fader-slot { position:relative; width:100%; height:1.5px; background:var(--border-strong); }
+    .drawer-fader-fill { position:absolute; left:0; top:0; bottom:0; width:60%; background:var(--accent-red); pointer-events:none; }
+    .drawer-fader-thumb { position:absolute; top:50%; left:60%; width:9px; height:9px; transform:translate(-50%,-50%); border-radius:50%; background:var(--text-primary); pointer-events:none; transition:transform .12s ease,background-color .15s ease; }
+    .drawer-fader-wrap:hover .drawer-fader-thumb,.drawer-fader-wrap:active .drawer-fader-thumb { background:var(--accent-red); transform:translate(-50%,-50%) scale(1.22); }
+    .drawer-fader-wrap:focus-visible { outline:1px solid var(--accent-red); outline-offset:3px; }
+    .drawer-fader-wrap.is-disabled { opacity:.36; cursor:not-allowed; }
+    .flat-switch-btn { position:relative; display:inline-flex; align-items:center; width:28px; height:15px; padding:0; border:1px solid var(--border-strong); border-radius:999px; background:transparent; cursor:pointer; flex:none; transition:border-color .2s ease,background-color .2s ease; }
+    .flat-switch-btn::after { content:""; position:absolute; left:2px; top:2px; width:9px; height:9px; border-radius:50%; background:var(--text-muted); transition:transform .2s cubic-bezier(.22,1,.36,1),background-color .2s ease; }
+    .flat-switch-btn.is-on { border-color:var(--accent-red); background:rgba(184,59,50,.08); }
+    .flat-switch-btn.is-on::after { transform:translateX(13px); background:var(--accent-red); }
+    .drawer-range { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; clip-path:inset(50%); border:0; }
+
+    .music-index-heading { display: block; }
+
+    .page-title {
+      max-width: 100%;
+      margin: 0;
+      color: var(--index-ink);
+      font: 400 clamp(34px, 3.8vw, 50px)/1.3 var(--serif);
+      letter-spacing: 0.08em;
+      text-wrap: balance;
+    }
+
+    .page-sub {
+      margin: 10px 0 20px;
+      color: var(--index-muted);
+      font: 400 11px/1.6 var(--sans);
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+    }
+
+    .music-index-tools {
+      min-height: 64px;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 18px;
+      margin-top: clamp(30px, 4vh, 44px);
+      padding-block: 8px 6px;
+      border-top: 1px solid var(--index-soft-rule);
+    }
+
+    .music-index-summary {
+      min-width: 0;
+      display: grid;
+      align-content: center;
+      gap: 5px;
+    }
+
+    .index-label {
+      color: var(--index-accent);
+      font: 500 11px/1.3 var(--sans);
+      letter-spacing: 0.08em;
+    }
+
+    .list-meta {
+      color: var(--index-muted);
+      font: 400 11px/1.4 var(--sans);
+      letter-spacing: 0.05em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fx-toggle {
+      min-height: 63px;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      border: 0;
+      border-left: 1px solid var(--index-soft-rule);
+      padding: 0 0 0 clamp(12px, 1.8vw, 20px);
+      color: var(--index-muted);
+      background: transparent;
+      font: 400 11px/1.4 var(--sans);
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: color 180ms ease;
+    }
+
+    .fx-toggle:hover,
+    .fx-toggle.is-on { color: var(--index-ink); }
+
+    .fx-switch {
+      position: relative;
+      width: 29px;
+      height: 16px;
+      display: inline-block;
+      flex: none;
+      border: 1px solid var(--index-rule);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--index-ink) 3%, transparent);
+      transition: border-color 180ms ease, background-color 180ms ease;
+    }
+
+    .fx-switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--index-muted);
+      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms ease;
+    }
+
+    .fx-toggle.is-on .fx-switch {
+      border-color: color-mix(in srgb, var(--index-accent) 48%, var(--index-rule));
+      background: color-mix(in srgb, var(--index-accent) 8%, transparent);
+    }
+
+    .fx-toggle.is-on .fx-switch::after {
+      transform: translateX(13px);
+      background: var(--index-accent);
+    }
+
+    .fx-toggle:focus-visible,
+    .track-btn:focus-visible {
+      outline: 1px solid var(--index-accent);
+      outline-offset: -3px;
+    }
+
+    .empty-dropzone {
+      min-height: 148px;
+      display: flex;
+      align-items: center;
+      padding: 24px 4px;
+      border-top: 1px solid var(--index-rule);
+      border-bottom: 1px solid var(--index-soft-rule);
+    }
+
+    .empty-state-copy {
+      display: grid;
+      gap: 7px;
+    }
+
+    .empty-title {
+      color: var(--index-ink);
+      font: 400 15px/1.6 var(--serif);
+      letter-spacing: 0.05em;
+    }
+
+    .empty-hint {
+      color: var(--index-muted);
+      font: 400 11px/1.7 var(--sans);
+      letter-spacing: 0.08em;
+    }
+
+    .track-list {
+      max-height: min(56dvh, 500px);
+      margin: 0;
+      padding: 0;
+      overflow-y: auto;
+      border-top: 1px solid var(--index-rule);
+      list-style: none;
+      scrollbar-color: var(--index-rule) transparent;
+      scrollbar-width: thin;
+    }
+
+    .track-list::-webkit-scrollbar { width: 4px; }
+    .track-list::-webkit-scrollbar-track { background: transparent; }
+    .track-list::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: var(--index-rule);
+    }
+
+    .track-item {
+      position: relative;
+      border-bottom: 1px solid var(--index-soft-rule);
+      transition: background-color 180ms ease;
+    }
+
+    .track-btn > * { transition: transform 360ms cubic-bezier(.22, .68, .24, 1), color 220ms ease; }
+
+    .track-item:hover,
+    .track-item.active {
+      background: color-mix(in srgb, var(--index-ink) 3%, transparent);
+    }
+
+    .track-active-indicator {
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 74px;
+      background: var(--index-accent);
+      pointer-events: none;
+      transform: translateY(var(--indicator-y, 0px));
+      transition: transform 280ms cubic-bezier(.2, .72, .25, 1), height 180ms ease;
+    }
+
+    .track-btn {
+      width: 100%;
+      min-height: 74px;
+      display: grid;
+      grid-template-columns: 20px 36px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 14px;
+      border: 0;
+      padding: 12px 12px 12px 10px;
+      color: inherit;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .track-idx {
+      width: 20px;
+      display: flex;
+      align-items: center;
+      color: var(--index-muted);
+      font: 400 11px/1 var(--sans);
+      letter-spacing: 0.12em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .eq-bars {
+      display: none;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+    }
+
+    .eq-bars i {
+      width: 2px;
+      height: 4px;
+      display: block;
+      background: var(--index-accent);
+    }
+
+    .track-item.active .eq-bars { display: flex; }
+    .track-item.active .idx-num { display: none; }
+
+    .is-playing .track-item.active .eq-bars i {
+      animation: eqPulse 850ms ease-in-out infinite alternate;
+    }
+
+    .eq-bars i:nth-child(2) { animation-delay: -280ms !important; }
+    .eq-bars i:nth-child(3) { animation-delay: -560ms !important; }
+
+    @keyframes eqPulse {
+      from { height: 3px; }
+      to { height: 12px; }
+    }
+
+    .track-cover-thumb {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      overflow: hidden;
+      border: 1px solid var(--index-rule);
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--index-ink) 5%, var(--bg-paper));
+      transition: border-color 180ms ease, transform 320ms cubic-bezier(.2, .7, .2, 1);
+    }
+
+    .track-cover-thumb img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .track-cover-thumb::after {
+      content: "";
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border: 1px solid color-mix(in srgb, var(--index-ink) 24%, transparent);
+      border-radius: 50%;
+      background: var(--bg-paper);
+    }
+
+    .track-item.active .track-cover-thumb {
+      border-color: color-mix(in srgb, var(--index-accent) 65%, var(--index-rule));
+    }
+
+    .track-meta { min-width: 0; }
+
+    .track-title {
+      display: block;
+      overflow: hidden;
+      color: var(--index-ink);
+      font: 400 15px/1.5 var(--serif);
+      letter-spacing: 0.03em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: color 180ms ease, transform 260ms cubic-bezier(.2, .7, .2, 1);
+    }
+
+    .track-item.active .track-title { color: var(--index-accent); }
+
+    @media (hover: hover) and (pointer: fine) {
+      .track-item:hover .track-idx { transform: translateX(1px); }
+      .track-item:hover .track-cover-thumb { transform: rotate(5deg) scale(1.02); }
+      .track-item:hover .track-dur { transform: translateX(-1px); }
+    }
+
+    .track-sub {
+      display: block;
+      overflow: hidden;
+      margin-top: 3px;
+      color: var(--index-muted);
+      font: 400 11px/1.5 var(--sans);
+      letter-spacing: 0.08em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .track-dur {
+      flex: none;
+      color: var(--index-muted);
+      font: 400 11px/1.4 var(--sans);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .archive-stage,
+      .turntable-stage,
+      .turntable-unit,
+      .music-drawer,
+      .music-drawer-panel,
+      .flat-switch-btn,
+      .flat-switch-btn::after,
+      .drawer-fader-thumb { transition: none !important; }
+      .fx-toggle,
+      .fx-switch,
+      .fx-switch::after,
+      .track-item,
+      .track-title,
+      .track-btn > *,
+      .track-cover-thumb,
+      .track-active-indicator {
+        transition: none;
+      }
+      .eq-bars i { animation: none !important; }
+    }
+    /* =========================================================================
+       Mobile & Narrow Container Layout (Unified <= 820px)
+       设置托盘保持与电脑端一致的右侧抽屉样式，点开时唱片机向左让位
+       ========================================================================= */
+    @media (max-width: 820px) {
+      :root {
+        --D: clamp(200px, min(60vw, 36dvh, 310px), 310px);
+      }
+
+      .archive-stage,
+      .archive-stage.has-drawer {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        align-items: start;
+        gap: 0;
+        padding-top: max(calc(var(--site-header-h, 80px) + 4px), calc(env(safe-area-inset-top, 0px) + 16px));
+        padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+      }
+
+      .turntable-stage,
+      .has-drawer .turntable-stage {
+        --stage-pt: 24px;
+        grid-column: 1;
+        grid-row: 1;
+        height: auto;
+        margin-bottom: 0;
+        justify-content: center;
+        align-items: center;
+        padding: var(--stage-pt) 24px calc(var(--D) * 22 / 600 + 18px);
+      }
+
+      .guide-arcs::after { display: none; }
+
+      .turntable-unit {
+        --drawer-w: min(192px, 50vw);
+        --drawer-tab-w: 30px;
+      }
+
+      /* 展开设置托盘时，唱片机整体向左让位，使托盘完整留在屏内 */
+      .has-drawer .turntable-unit {
+        --drawer-shift-x: max(
+          calc(var(--drawer-w) * 0.5 + var(--D) * 8 / 600),
+          calc(var(--D) * 340 / 600 + var(--drawer-w) + 16px - 50vw)
+        );
+        transform: translateX(calc(-1 * var(--drawer-shift-x)));
+      }
+
+      .music-drawer-trigger {
+        height: 68px;
+      }
+
+      .music-drawer-panel {
+        padding: 12px 11px;
+      }
+
+      .music-drawer-title {
+        margin-bottom: 8px;
+        padding-bottom: 6px;
+        font-size: 13px;
+      }
+
+      .drawer-list {
+        gap: 10px;
+      }
+
+      .drawer-item {
+        gap: 5px;
+      }
+
+      .drawer-fader-wrap {
+        height: 24px;
+      }
+
+      .drawer-fader-thumb {
+        width: 11px;
+        height: 11px;
+      }
+
+      .flat-switch-btn::before {
+        content: "";
+        position: absolute;
+        inset: -9px -8px;
+      }
+
+      .archive-stage.has-drawer .tracklist-panel,
+      .tracklist-panel {
+        grid-column: 1;
+        grid-row: 2;
+        align-self: stretch;
+        justify-self: center;
+        left: 0;
+        width: min(100%, 496px);
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 0 max(18px, env(safe-area-inset-right, 0px)) 0 max(18px, env(safe-area-inset-left, 0px));
+      }
+
+      .page-sub {
+        margin: 6px 0 14px;
+      }
+
+      .track-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+      }
+
+      .music-index-tools { margin-top: 22px; }
+
+      .track-btn {
+        min-height: 66px;
+        gap: 10px;
+        padding: 10px 6px;
+      }
+
+      .track-cover-thumb {
+        width: 32px;
+        height: 32px;
+      }
+
+      .track-title { font-size: 14px; }
+    }
+
+    /* 小屏/短屏手机（如 iPhone SE 或浏览器工具栏遮挡高度）兜底 */
+    @media (max-width: 820px) and (max-height: 640px) {
+      :root {
+        --D: clamp(168px, min(46vw, 30dvh, 240px), 240px);
+      }
+      .turntable-stage,
+      .has-drawer .turntable-stage {
+        --stage-pt: 16px;
+      }
+      .page-sub {
+        margin-bottom: 10px;
+      }
+    }
+
+    /* 嵌入式窄容器（Shadow DOM / Iframe 宽度 <= 820px）保持与手机端一致 */
+    @container (max-width: 820px) {
+      .archive-stage,
+      .archive-stage.has-drawer {
+        --D: clamp(200px, min(60cqi, 36dvh, 310px), 310px);
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        align-items: start;
+        gap: 0;
+        padding-top: calc(var(--site-header-h, 80px) + 4px);
+        padding-bottom: 16px;
+      }
+      .turntable-stage,
+      .has-drawer .turntable-stage {
+        --stage-pt: 24px;
+        grid-column: 1;
+        grid-row: 1;
+        height: auto;
+        margin-bottom: 0;
+        justify-content: center;
+        align-items: center;
+        padding: var(--stage-pt) 24px calc(var(--D) * 22 / 600 + 18px);
+      }
+      .guide-arcs::after { display: none; }
+      .turntable-unit {
+        --drawer-w: min(192px, 50cqi);
+        --drawer-tab-w: 30px;
+      }
+      .has-drawer .turntable-unit {
+        --drawer-shift-x: max(
+          calc(var(--drawer-w) * 0.5 + var(--D) * 8 / 600),
+          calc(var(--D) * 340 / 600 + var(--drawer-w) + 16px - 50cqi)
+        );
+        transform: translateX(calc(-1 * var(--drawer-shift-x)));
+      }
+      .music-drawer-trigger { height: 68px; }
+      .music-drawer-panel { padding: 12px 11px; }
+      .music-drawer-title { margin-bottom: 8px; padding-bottom: 6px; font-size: 13px; }
+      .drawer-list { gap: 10px; }
+      .drawer-item { gap: 5px; }
+      .drawer-fader-wrap { height: 24px; }
+      .drawer-fader-thumb { width: 11px; height: 11px; }
+      .archive-stage.has-drawer .tracklist-panel,
+      .tracklist-panel {
+        grid-column: 1;
+        grid-row: 2;
+        align-self: stretch;
+        justify-self: center;
+        left: 0;
+        width: min(100%, 496px);
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding-inline: 18px;
+      }
+      .track-list { flex: 1 1 auto; min-height: 0; max-height: none; }
+    }
+
+    .tracklist-panel > :not(.track-list) {
+      transition: opacity 760ms var(--motion-ease), transform 980ms var(--motion-ease);
+    }
+    .upload-mini-btn, #audioInput, .drop-veil { display: none !important; }
+    .track-actions { display: none !important; }
+    @media (min-width: 821px) {
+      .archive-stage { padding-top: max(68px, calc(env(safe-area-inset-top, 0px) + 68px)); }
+    }
+    :root {
+      --motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --motion-soft: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal {
+      opacity: 1;
+      transform: none;
+      transition: opacity 560ms var(--motion-ease), transform 640ms var(--motion-ease);
+    }
+    .reveal.is-motion-pending { opacity: 0; transform: translate3d(0,22px,0); }
+    .reveal.is-visible { opacity: 1; transform: translate3d(0,0,0); }
+
+    html:not(.music-motion-ready) .turntable-stage,
+    html:not(.music-motion-ready) .tracklist-panel > * { visibility: hidden; }
+
+    .turntable-stage.reveal { transition: opacity 560ms var(--motion-ease); }
+    .turntable-stage.reveal.is-motion-pending { transform: none; }
+    .music-index-heading.is-visible .page-title {
+      animation: archive-copy-rise 620ms 50ms var(--motion-ease) both;
+    }
+    .music-index-heading.is-visible .page-sub {
+      animation: archive-copy-rise 620ms 100ms var(--motion-ease) both;
+    }
+
+    .music-index-tools { position: relative; border-top-color: transparent; }
+    .music-index-tools::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--index-soft-rule);
+      transform: scaleX(0);
+      transform-origin: left center;
+    }
+    .music-index-tools.is-visible::before {
+      animation: archive-line-draw 720ms 130ms var(--motion-ease) both;
+    }
+    .music-index-tools.is-visible .music-index-summary {
+      animation: archive-copy-rise 600ms 60ms var(--motion-ease) both;
+    }
+    .music-index-tools.is-visible .fx-toggle {
+      animation: archive-copy-rise 600ms 120ms var(--motion-ease) both;
+    }
+
+    .empty-dropzone { position: relative; border-color: transparent; }
+    .empty-dropzone::before,
+    .empty-dropzone::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--index-soft-rule);
+      transform: scaleX(0);
+      transform-origin: left center;
+    }
+    .empty-dropzone::before { top: 0; }
+    .empty-dropzone::after { bottom: 0; }
+    .empty-dropzone.is-visible::before {
+      animation: archive-line-draw 600ms 90ms var(--motion-ease) both;
+    }
+    .empty-dropzone.is-visible::after {
+      animation: archive-line-draw 600ms 180ms var(--motion-ease) both;
+    }
+    .empty-dropzone.is-visible .empty-state-copy > * {
+      animation: archive-copy-rise 560ms var(--motion-ease) both;
+    }
+    .empty-dropzone.is-visible .empty-state-copy > :nth-child(1) { animation-delay: 80ms; }
+    .empty-dropzone.is-visible .empty-state-copy > :nth-child(2) { animation-delay: 130ms; }
+
+    .track-list { position: relative; border-top-color: transparent; }
+    .track-list::before {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--index-rule);
+      transform: scaleX(0);
+      transform-origin: left center;
+    }
+    .track-list.is-visible::before {
+      animation: archive-line-draw 560ms 100ms var(--motion-ease) both;
+    }
+    .track-item { border-bottom-color: transparent; }
+    .track-item::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 1px;
+      background: var(--index-soft-rule);
+      transform: scaleX(0);
+      transform-origin: left center;
+      pointer-events: none;
+    }
+    .track-list.is-visible .track-item::after {
+      animation: archive-line-draw 500ms calc(120ms + var(--track-delay, 0ms)) var(--motion-ease) both;
+    }
+    .track-list.is-visible .track-btn > * {
+      animation: archive-copy-rise 560ms var(--motion-ease) both;
+    }
+    .track-list.is-visible .track-btn > :nth-child(1) { animation-delay: var(--track-delay, 0ms); }
+    .track-list.is-visible .track-btn > :nth-child(2) { animation-delay: calc(30ms + var(--track-delay, 0ms)); }
+    .track-list.is-visible .track-btn > :nth-child(3) { animation-delay: calc(60ms + var(--track-delay, 0ms)); }
+    .track-list.is-visible .track-btn > :nth-child(4) { animation-delay: calc(90ms + var(--track-delay, 0ms)); }
+
+    /* Share the site's type families and editorial size scale. */
+    :host .page,
+    :host .page button,
+    :host .page input {
+      font-family: var(--sans);
+      font-synthesis: none;
+      font-synthesis-weight: none;
+      font-optical-sizing: none;
+    }
+    :host .page-title {
+      font-family: var(--serif);
+      font-size: clamp(32px, 3.7vw, 58px);
+      font-weight: 400;
+      line-height: 1.35;
+      letter-spacing: 0.1em;
+    }
+    :host .page-sub { font-size: 12px; font-weight: 400; letter-spacing: 0.2em; translate: 8px 0; }
+    :host .music-drawer-title,
+    :host .track-title,
+    :host .empty-title { font-family: var(--serif); font-weight: 400; }
+    :host .music-drawer-title { font-size: 15px; line-height: 1.5; }
+    :host .index-label { font-size: 9px; font-weight: 400; line-height: 1.5; }
+    :host .list-meta,
+    :host .fx-toggle { font-size: 9px; font-weight: 400; }
+    :host .track-idx,
+    :host .track-sub,
+    :host .track-dur,
+    :host .empty-hint { font-size: 9px; font-weight: 400; }
+    :host .empty-title { font-size: 14px; line-height: 1.65; }
+    :host .drop-veil-title { font-size: 14px; font-weight: 400; line-height: 1.6; }
+    :host .drop-veil-sub { font-size: 9px; font-weight: 400; }
+    :host .music-drawer-trigger { font-size: 9px; font-weight: 400; }
+
+    @media (max-width: 760px) {
+      :host .page-title { font-size: clamp(30px, 9.4vw, 42px); line-height: 1.28; }
+    }
+
+    @keyframes archive-copy-rise {
+      from { opacity: 0; transform: translate3d(0, 12px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes archive-component-rise {
+      from { opacity: 0; transform: translate3d(0, 12px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes archive-line-draw {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .turntable-stage,
+      .turntable-unit,
+      .music-drawer-panel { transition: none !important; }
+      .track-btn > *,
+      .track-cover-thumb,
+      .track-active-indicator { transition: none !important; }
+      .reveal { transition: none; opacity: 1; transform: none; }
+      .turntable-stage.is-visible { animation: none; opacity: 1; transform: none; }
+      .music-index-heading.is-visible .page-title,
+      .music-index-heading.is-visible .page-sub,
+      .music-index-tools.is-visible .music-index-summary,
+      .music-index-tools.is-visible .fx-toggle,
+      .empty-dropzone.is-visible .empty-state-copy > *,
+      .track-list.is-visible .track-btn > * {
+        animation: none;
+      }
+      .music-index-tools::before,
+      .empty-dropzone::before,
+      .empty-dropzone::after,
+      .track-list::before,
+      .track-item::after {
+        transform: scaleX(1);
+        animation: none !important;
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Hidden File Inputs for Audio Tracks and Optional Manual Cover Image -->
+  <input type="file" id="audioInput" accept="audio/*,.mp3,.flac,.wav,.m4a,.aac,.ogg,.opus" multiple hidden>
+
+  <div class="page" id="pageRoot">
+    <!-- Drag-and-Drop Overlay -->
+    <div class="drop-veil" aria-hidden="true">
+      <div class="drop-veil-card">
+        <p class="drop-veil-title">释放以压制入黑胶档案</p>
+        <p class="drop-veil-sub">Drop Audio Files · Auto Extract Cover Art</p>
+      </div>
+    </div>
+
+    <main class="archive-stage">
+      <!-- Left Half: Full Circular Vinyl Turntable with Minimalist Plinth -->
+      <div class="turntable-stage">
+        <div class="turntable-unit">
+          <div class="guide-arcs" aria-hidden="true"></div>
+
+        <div class="turntable-deck" id="deck">
+          <!-- Minimalist Monolithic Plinth (Unified 600x600 Coordinate Space) -->
+          <svg class="plinth-svg" viewBox="0 0 600 600" aria-hidden="true">
+            <defs>
+              <!-- Matte Warm-Stone Architectural Plinth Surface -->
+              <linearGradient id="plinthBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="var(--plinth-top)" />
+                <stop offset="55%" stop-color="var(--plinth-middle)" />
+                <stop offset="100%" stop-color="var(--plinth-bottom)" />
+              </linearGradient>
+              <!-- Flush Platter Well Recess -->
+              <radialGradient id="platterWellGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="94%" stop-color="var(--platter-well-light)" />
+                <stop offset="99%" stop-color="var(--platter-well-middle)" />
+                <stop offset="100%" stop-color="var(--platter-well-deep)" />
+              </radialGradient>
+              <!-- Soft Plinth Drop Shadow -->
+              <filter id="plinthShadow" x="-12%" y="-10%" width="124%" height="126%">
+                <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#1F1E1C" flood-opacity="0.14" />
+                <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1F1E1C" flood-opacity="0.08" />
+              </filter>
+            </defs>
+
+            <!-- Monolithic Plinth Slab -->
+            <g filter="url(#plinthShadow)">
+              <rect x="-24" y="-22" width="664" height="644" rx="22" fill="url(#plinthBodyGrad)" stroke="var(--plinth-edge)" stroke-width="1.2" />
+            </g>
+            <!-- Top-Left Specular Edge Highlight -->
+            <rect x="-22.8" y="-20.8" width="661.6" height="641.6" rx="21" fill="none" stroke="var(--plinth-highlight)" stroke-opacity="0.42" stroke-width="1" />
+
+            <!-- Flush Circular Platter Recess -->
+            <circle cx="300" cy="300" r="306.2" fill="none" stroke="var(--plinth-highlight)" stroke-opacity="0.5" stroke-width="1" />
+            <circle cx="300" cy="300" r="305" fill="url(#platterWellGrad)" stroke="var(--platter-edge)" stroke-width="1" />
+
+            <!-- Live RPM Readout (Bottom-Left) -->
+            <g transform="translate(-8, 594)">
+              <!-- Subtle Recessed RPM Pill on Plinth -->
+              <rect x="0" y="-10.5" width="76" height="21" rx="10.5" fill="var(--plinth-control)" stroke="var(--plinth-control-edge)" stroke-width="0.9" />
+              <text id="plinthRpmVal" class="plinth-rpm-val" x="33" y="3.2" text-anchor="end">0.0</text>
+              <text class="plinth-rpm-unit" x="37" y="3.0" text-anchor="start">RPM</text>
+            </g>
+
+            <!-- Flush Tonearm Mounting Ring at (536, 52) -->
+            <circle cx="536" cy="52" r="38" fill="none" stroke="var(--plinth-highlight)" stroke-opacity="0.46" stroke-width="1" />
+            <circle cx="536" cy="52" r="36.8" fill="var(--plinth-metal)" stroke="var(--platter-edge)" stroke-width="1" />
+
+            <!-- Precision-Aligned Tonearm Rest Cradle at (609.6, 305.6), Rotated -18.8° to Match Wand at -11.5° -->
+            <g id="tonearmRestPost" transform="translate(609.6, 305.6) rotate(-18.8)">
+              <!-- Base Mount Ring -->
+              <circle cx="0" cy="0" r="11" fill="var(--plinth-metal)" stroke="var(--plinth-metal-edge)" stroke-width="1" />
+              <circle cx="0" cy="0" r="6.8" fill="#32302D" />
+              <!-- U-Shaped Cradle Saddle (Inner Width 9.6px Centered on 8.5px Wand) -->
+              <path d="M -6.8 -5.5 L -6.8 3.2 Q -6.8 6.4 -3.6 6.4 L 3.6 6.4 Q 6.8 6.4 6.8 3.2 L 6.8 -5.5 L 4.6 -5.5 L 4.6 3.0 Q 4.6 4.2 3.4 4.2 L -3.4 4.2 Q -4.6 4.2 -4.6 3.0 L -4.6 -5.5 Z" fill="#23211F" stroke="#7A766E" stroke-width="0.6" />
+            </g>
+          </svg>
+
+          <div class="platter-base"></div>
+          <div class="platter-mat-ring" aria-hidden="true"></div>
+
+          <!-- Physical Disc Carrier (Lifts & Slides Off Spindle When Switching Records) -->
+          <div class="disc-carrier" id="discCarrier" role="button" tabindex="0" aria-label="播放或暂停唱片">
+            <!-- Vinyl Record (Unified 600x600 SVG Coordinate Space, Center (300, 300)) -->
+            <svg class="vinyl-disc" id="rec" viewBox="0 0 600 600" aria-hidden="true">
+              <defs>
+                <radialGradient id="vinylMatte" cx="48%" cy="46%" r="54%">
+                  <stop offset="0%" stop-color="#262523" />
+                  <stop offset="34%" stop-color="#1A1918" />
+                  <stop offset="68%" stop-color="#11100F" />
+                  <stop offset="92%" stop-color="#181715" />
+                  <stop offset="100%" stop-color="#0A0A09" />
+                </radialGradient>
+                <radialGradient id="deadWaxSheen" cx="50%" cy="50%" r="50%">
+                  <stop offset="32%" stop-color="#1E1D1B" />
+                  <stop offset="38%" stop-color="#121110" />
+                  <stop offset="42%" stop-color="#191816" />
+                </radialGradient>
+                <radialGradient id="labelPaper" cx="38%" cy="32%" r="78%">
+                  <stop offset="0%" stop-color="#FAF8F3" />
+                  <stop offset="65%" stop-color="#F1EDE4" />
+                  <stop offset="100%" stop-color="#DFD9CD" />
+                </radialGradient>
+                <!-- Subtle Physical Vignette Over Printed Cover Art Label -->
+                <radialGradient id="labelCoverVignette" cx="38%" cy="32%" r="72%">
+                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14" />
+                  <stop offset="65%" stop-color="#000000" stop-opacity="0.04" />
+                  <stop offset="100%" stop-color="#000000" stop-opacity="0.28" />
+                </radialGradient>
+                <clipPath id="labelClip">
+                  <circle cx="300" cy="300" r="96.6" />
+                </clipPath>
+              </defs>
+
+              <!-- Outer Vinyl Disc & Molded Rim -->
+              <circle cx="300" cy="300" r="286" fill="url(#vinylMatte)" />
+              <circle cx="300" cy="300" r="285.2" fill="none" stroke="#2D2B29" stroke-width="1.6" />
+              <circle cx="300" cy="300" r="282.5" fill="none" stroke="#080807" stroke-width="2.4" />
+
+              <!-- Glossy Inner Dead-Wax Run-Out Area -->
+              <circle cx="300" cy="300" r="120" fill="url(#deadWaxSheen)" />
+
+              <!-- Concentric Groove Bands (1 Dedicated Band Per Song) -->
+              <g id="grooves" fill="none"></g>
+
+              <!-- Outer Edge Bevel & Inner Dead-Wax Ring -->
+              <circle cx="300" cy="300" r="283.8" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.2" />
+              <circle cx="300" cy="300" r="118.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.1" />
+              <circle cx="300" cy="300" r="101.5" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="3" />
+
+              <!-- Base Archival Center Label Paper -->
+              <circle cx="300" cy="300" r="97.2" fill="url(#labelPaper)" />
+
+              <!-- Extracted Track Cover Art Pressed onto the Vinyl Center Label -->
+              <g id="labelCoverGroup" clip-path="url(#labelClip)" style="display:none">
+                <image id="labelCoverImg" x="202.8" y="202.8" width="194.4" height="194.4" preserveAspectRatio="xMidYMid slice" />
+                <circle cx="300" cy="300" r="97.2" fill="url(#labelCoverVignette)" />
+              </g>
+
+              <!-- Blank Label State When No Cover Art Is Embedded -->
+              <g id="labelDefaultTypo"></g>
+
+              <!-- Embossed Pressing Ring Step & Outer Vermilion Rim (Always Above Label/Cover) -->
+              <circle cx="300" cy="300" r="72" fill="none" stroke="#000000" stroke-opacity="0.14" stroke-width="2.2" />
+              <circle cx="300" cy="300" r="70.8" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1" />
+              <circle cx="300" cy="300" r="97.2" fill="none" stroke="#B83B32" stroke-opacity="0.65" stroke-width="1.8" />
+              <circle cx="300" cy="300" r="21.5" fill="#1F1E1C" fill-opacity="0.22" />
+              <circle cx="300" cy="300" r="20.4" fill="#B83B32" />
+            </svg>
+
+            <div class="vinyl-sheen"></div>
+            <div class="vinyl-shimmer" id="vinylShimmer"></div>
+          </div>
+
+          <div class="spindle-cap"></div>
+
+          <!-- Original Detailed S-Shaped Mechanical Tonearm Assembly (600x600 Coordinate Space) -->
+          <svg class="tonearm-svg" viewBox="0 0 600 600">
+            <defs>
+              <linearGradient id="armChrome" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#8A8680" />
+                <stop offset="35%" stop-color="#F7F5F0" />
+                <stop offset="70%" stop-color="#C3BFB8" />
+                <stop offset="100%" stop-color="#79756F" />
+              </linearGradient>
+              <linearGradient id="counterweightGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#6F6B65" />
+                <stop offset="42%" stop-color="#EAE6DF" />
+                <stop offset="78%" stop-color="#ABA69D" />
+                <stop offset="100%" stop-color="#5C5853" />
+              </linearGradient>
+              <radialGradient id="gimbalBase" cx="38%" cy="32%" r="75%">
+                <stop offset="0%" stop-color="#FAF9F5" />
+                <stop offset="60%" stop-color="#B9B5AE" />
+                <stop offset="100%" stop-color="#6F6B65" />
+              </radialGradient>
+            </defs>
+
+            <!-- Dynamic Height-Offset Shadow -->
+            <g id="tonearmShadowGroup" opacity="0.28">
+              <rect x="524" y="-16" width="24" height="44" rx="4" fill="#000" />
+              <path d="M 536 52 L 536 225 C 536 270, 562 292, 558 338 L 552 384" fill="none" stroke="#000" stroke-width="8.5" stroke-linecap="round" />
+              <path d="M 541 380 L 563 383 L 558 434 L 534 431 Z" fill="#000" />
+            </g>
+
+            <!-- Articulated S-Shaped Tonearm (Pivot at (536, 52), Stylus Tip at (545.5, 444)) -->
+            <g id="tonearmPivotGroup" role="button" tabindex="0" aria-label="点击唱臂自动播放或暂停" aria-pressed="false">
+              <!-- Rear Cylindrical Counterweight -->
+              <rect x="524" y="-16" width="24" height="44" rx="4" fill="url(#counterweightGrad)" stroke="#5C5853" stroke-width="1" />
+              <line x1="524" y1="-4" x2="548" y2="-4" stroke="#3E3C38" stroke-width="1.6" />
+              <line x1="524" y1="8" x2="548" y2="8" stroke="#3E3C38" stroke-width="1.6" />
+              <line x1="524" y1="18" x2="548" y2="18" stroke="#B83B32" stroke-width="1.4" />
+
+              <!-- S-Shaped Brushed Metal Wand -->
+              <path d="M 536 52 L 536 225 C 536 270, 562 292, 558 338 L 552 384" fill="none" stroke="url(#armChrome)" stroke-width="8.5" stroke-linecap="round" />
+              <!-- Specular Chrome Highlight Along Wand -->
+              <path d="M 534.5 58 L 534.5 225 C 534.5 270, 560.5 292, 556.5 338 L 550.5 382" fill="none" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="1.8" stroke-linecap="round" />
+
+              <!-- SME Bayonet Locking Collar -->
+              <rect x="545" y="372" width="14" height="10" rx="1.5" transform="rotate(7 552 377)" fill="#4A4743" stroke="#8A8680" stroke-width="0.8" />
+
+              <!-- Curved Finger Lift -->
+              <path d="M 562 394 C 577 396, 581 407, 577 416" fill="none" stroke="#A5A19A" stroke-width="2.8" stroke-linecap="round" />
+
+              <!-- Matte Black Headshell -->
+              <path d="M 541 380 L 563 383 L 558 434 L 534 431 Z" fill="#232120" stroke="#141312" stroke-width="1" />
+              <line x1="544" y1="388" x2="541" y2="424" stroke="#6E6A63" stroke-width="1.2" />
+              <line x1="559" y1="390" x2="555" y2="426" stroke="#6E6A63" stroke-width="1.2" />
+
+              <!-- Moving-Coil Cartridge & Vermilion Band -->
+              <rect x="538" y="414" width="17" height="20" rx="1" transform="rotate(7 546.5 424)" fill="#E8E4DC" />
+              <rect x="539" y="414" width="17" height="4.5" transform="rotate(7 547.5 416)" fill="#B83B32" />
+
+              <!-- Diamond Stylus Tip at Exact (545.5, 444) -->
+              <polygon points="543.5,434 548.5,434.6 545.5,444" fill="#F6F5F0" stroke="#6E6A63" stroke-width="0.6" />
+            </g>
+
+            <!-- Stationary Gimbal Pivot Base at (536, 52) -->
+            <g id="tonearmGimbalBase">
+              <circle cx="536" cy="52" r="32" fill="url(#gimbalBase)" stroke="#8A8680" stroke-width="1.2" />
+              <circle cx="536" cy="52" r="16" fill="#2B2927" />
+              <circle cx="536" cy="52" r="3.5" fill="#B83B32" />
+            </g>
+          </svg>
+        </div>
+        <aside class="music-drawer" aria-label="唱片机播放设置">
+          <div class="music-drawer-panel" id="drawerPanel" inert>
+            <h2 class="music-drawer-title">播放设置</h2>
+            <div class="drawer-list">
+              <div class="drawer-item">
+                <div class="drawer-module-head"><span class="drawer-module-label" id="drawerVolumeLabel">音量</span><span class="drawer-module-val" id="drawerVolumeValue">60%</span></div>
+                <div class="drawer-fader-wrap" id="drawerVolumeControl" role="slider" tabindex="0" aria-label="音量调节" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60"><div class="drawer-fader-slot"><div class="drawer-fader-fill" id="drawerVolumeFill" style="width:60%"></div><div class="drawer-fader-thumb" id="drawerVolumeThumb" style="left:60%"></div></div></div>
+              </div>
+              <div class="drawer-item" id="noiseLevelSetting">
+                <div class="drawer-module-head"><span class="drawer-module-label" id="noiseLevelLabel">底噪强度</span><span class="drawer-module-val" id="noiseValue">48%</span></div>
+                <div class="drawer-fader-wrap" id="noiseFaderControl" role="slider" tabindex="0" aria-label="底噪强度" aria-disabled="false" aria-valuemin="0" aria-valuemax="100" aria-valuenow="48"><div class="drawer-fader-slot"><div class="drawer-fader-fill" id="noiseFaderFill" style="width:48%"></div><div class="drawer-fader-thumb" id="noiseFaderThumb" style="left:48%"></div></div></div>
+                <input id="noiseLevel" class="drawer-range" type="range" min="0" max="100" value="48" tabindex="-1" aria-hidden="true">
+              </div>
+              <div class="drawer-item drawer-item-row"><span class="drawer-module-label" id="repeatLabel">单曲循环</span><button type="button" id="repeatToggle" class="flat-switch-btn" role="switch" aria-checked="false" aria-label="单曲循环"></button></div>
+              <div class="drawer-item drawer-item-row"><span class="drawer-module-label" id="noiseLabel">胶片底噪</span><button type="button" id="noiseToggle" class="flat-switch-btn is-on" role="switch" aria-checked="true" aria-label="胶片底噪"></button></div>
+            </div>
+          </div>
+          <button type="button" id="drawerToggle" class="music-drawer-trigger" aria-label="播放设置抽屉" aria-expanded="false" aria-controls="drawerPanel"><span id="drawerToggleLabel">播放设置</span><svg class="drawer-arrow" viewBox="0 0 20 24" aria-hidden="true"><path d="m5 4 6 8-6 8M10 4l6 8-6 8"/></svg></button>
+          </aside>
+        </div>
+      </div>
+
+      <section class="tracklist-panel" aria-label="音乐盒曲目列表">
+        <header class="music-index-heading">
+          <h1 class="page-title" id="pageTitle">音乐盒</h1>
+          <p class="page-sub">MUSIC BOX</p>
+        </header>
+
+        <div class="empty-dropzone" id="emptyDropzone">
+          <div class="empty-state-copy">
+            <span class="empty-title">尚未收录曲目</span>
+            <span class="empty-hint">在编辑器的「音乐盒」面板中添加音频</span>
+          </div>
+        </div>
+
+        <ol class="track-list" id="rows" aria-label="曲目目录" hidden></ol>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var $ = function (s) { return document.querySelector(s); };
+
+      /* User-Uploaded Tracks Array (No Preset Music) */
+      var tracks = [];
+
+      /* Unified 600x600 Coordinate Space Geometry:
+         Vinyl Spindle Center: (300, 300)
+         Tonearm Pivot Center: (536, 52)
+         Stylus Tip at θ = 0°:  (545.5, 444) -> dx0 = +9.5, dy0 = +392
+         Playable Groove Radius Span: 261.6 down to 122.4 (span = 139.2) */
+      var BAND_O = 261.6, TOTAL_SPAN = 139.2;
+      var PX = 536, PY = 52, CX = 300, CY = 300;
+      var DX0 = 9.5, DY0 = 392;
+      var REST = -11.5;
+
+      function bandMetrics(count) {
+        var n = Math.max(1, count);
+        var w = TOTAL_SPAN / n;
+        var land = Math.min(3.3, w * 0.19);
+        var g = w - land;
+        return { w: w, g: g };
+      }
+
+      function fmt(s) {
+        if (!isFinite(s) || s < 0) return '--:--';
+        s = Math.floor(s);
+        return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, function (m) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+        });
+      }
+
+      /* =========================================================================
+         Pure-JS Embedded Audio Metadata & Album Cover Art Extractor
+         Supports: ID3v2.2 / v2.3 / v2.4 (MP3/WAV/AIFF), FLAC, MP4/M4A, Ogg/Opus
+         ========================================================================= */
+      function deunsync(bytes) {
+        var out = new Uint8Array(bytes.length), j = 0;
+        for (var i = 0; i < bytes.length; i++) {
+          out[j++] = bytes[i];
+          if (bytes[i] === 0xFF && i + 1 < bytes.length && bytes[i + 1] === 0x00) {
+            i++;
+          }
+        }
+        return out.subarray(0, j);
+      }
+
+      function readSynchsafe(view, off) {
+        return ((view.getUint8(off) & 0x7F) << 21) |
+               ((view.getUint8(off + 1) & 0x7F) << 14) |
+               ((view.getUint8(off + 2) & 0x7F) << 7) |
+               (view.getUint8(off + 3) & 0x7F);
+      }
+
+      function decodeText(bytes, encoding) {
+        if (!bytes || !bytes.length) return '';
+        try {
+          if (encoding === 1) {
+            if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+              return new TextDecoder('utf-16be').decode(bytes.subarray(2)).replace(/\0+$/, '').trim();
+            }
+            if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+              return new TextDecoder('utf-16le').decode(bytes.subarray(2)).replace(/\0+$/, '').trim();
+            }
+            return new TextDecoder('utf-16le').decode(bytes).replace(/\0+$/, '').trim();
+          }
+          if (encoding === 2) {
+            return new TextDecoder('utf-16be').decode(bytes).replace(/\0+$/, '').trim();
+          }
+          if (encoding === 3) {
+            return new TextDecoder('utf-8').decode(bytes).replace(/\0+$/, '').trim();
+          }
+          return new TextDecoder('iso-8859-1').decode(bytes).replace(/\0+$/, '').trim();
+        } catch (e) {
+          var s = '';
+          for (var i = 0; i < bytes.length; i++) {
+            if (bytes[i] >= 32) s += String.fromCharCode(bytes[i]);
+          }
+          return s.trim();
+        }
+      }
+
+      function mimeFromMagic(bytes) {
+        if (!bytes || bytes.length < 4) return 'image/jpeg';
+        if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) return 'image/png';
+        if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return 'image/gif';
+        if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return 'image/webp';
+        return 'image/jpeg';
+      }
+
+      function parseFlacPictureBlock(block) {
+        if (!block || block.length < 32) return null;
+        var v = new DataView(block.buffer, block.byteOffset, block.byteLength);
+        var picType = v.getUint32(0);
+        var mimeLen = v.getUint32(4);
+        if (8 + mimeLen + 20 > block.length) return null;
+        var mime = new TextDecoder('ascii').decode(block.subarray(8, 8 + mimeLen)) || 'image/jpeg';
+        var descLen = v.getUint32(8 + mimeLen);
+        var dataLenOffset = 8 + mimeLen + 4 + descLen + 16;
+        if (dataLenOffset + 4 > block.length) return null;
+        var dataLen = v.getUint32(dataLenOffset);
+        var imgStart = dataLenOffset + 4;
+        if (imgStart + dataLen > block.length) return null;
+        var imgBytes = block.subarray(imgStart, imgStart + dataLen);
+        if (!mime || mime === '-->') mime = mimeFromMagic(imgBytes);
+        return { picType: picType, mime: mime, bytes: imgBytes };
+      }
+
+      function parseID3v2(bytes) {
+        var res = { title: '', artist: '', cover: null };
+        if (bytes.length < 10 || bytes[0] !== 0x49 || bytes[1] !== 0x44 || bytes[2] !== 0x33) return res;
+        var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        var ver = bytes[3];
+        var flags = bytes[5];
+        var tagSize = readSynchsafe(view, 6);
+        var pos = 10;
+        var end = Math.min(bytes.length, 10 + tagSize);
+
+        if (ver >= 3 && (flags & 0x40) && pos + 4 <= end) {
+          var extSize = ver === 4 ? readSynchsafe(view, pos) : view.getUint32(pos);
+          pos += (ver === 4 ? extSize : extSize + 4);
+        }
+
+        var bestPicPriority = -1;
+        while (pos < end) {
+          if (bytes[pos] === 0) break;
+          var frameId, frameSize, frameFlags = 0, headerLen;
+          if (ver === 2) {
+            if (pos + 6 > end) break;
+            frameId = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2]);
+            frameSize = (bytes[pos + 3] << 16) | (bytes[pos + 4] << 8) | bytes[pos + 5];
+            headerLen = 6;
+          } else {
+            if (pos + 10 > end) break;
+            frameId = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]);
+            frameSize = ver === 4 ? readSynchsafe(view, pos + 4) : view.getUint32(pos + 4);
+            frameFlags = view.getUint16(pos + 8);
+            headerLen = 10;
+          }
+          if (frameSize <= 0 || pos + headerLen + frameSize > end) break;
+          var rawFrame = bytes.subarray(pos + headerLen, pos + headerLen + frameSize);
+          pos += headerLen + frameSize;
+
+          var isUnsync = (ver === 4 && ((flags & 0x80) || (frameFlags & 0x0002)));
+          var hasDataLen = (ver === 4 && (frameFlags & 0x0001));
+          if (hasDataLen && rawFrame.length > 4) rawFrame = rawFrame.subarray(4);
+          var frame = isUnsync ? deunsync(rawFrame) : rawFrame;
+
+          if ((frameId === 'TIT2' || frameId === 'TT2') && frame.length > 1 && !res.title) {
+            res.title = decodeText(frame.subarray(1), frame[0]);
+          } else if ((frameId === 'TPE1' || frameId === 'TP1') && frame.length > 1 && !res.artist) {
+            res.artist = decodeText(frame.subarray(1), frame[0]);
+          } else if (frameId === 'APIC' && frame.length > 4) {
+            var enc = frame[0];
+            var p = 1;
+            var mimeEnd = p;
+            while (mimeEnd < frame.length && frame[mimeEnd] !== 0) mimeEnd++;
+            var mime = new TextDecoder('ascii').decode(frame.subarray(p, mimeEnd)).toLowerCase();
+            p = mimeEnd + 1;
+            if (p >= frame.length) continue;
+            var picType = frame[p++];
+            if (enc === 1 || enc === 2) {
+              while (p + 1 < frame.length && !(frame[p] === 0 && frame[p + 1] === 0)) p += 2;
+              p += 2;
+            } else {
+              while (p < frame.length && frame[p] !== 0) p++;
+              p += 1;
+            }
+            if (p < frame.length) {
+              var imgBytes = frame.subarray(p);
+              if (!mime || mime === 'jpg') mime = mimeFromMagic(imgBytes);
+              var priority = picType === 3 ? 10 : (picType === 0 ? 5 : 1);
+              if (priority > bestPicPriority) {
+                bestPicPriority = priority;
+                res.cover = new Blob([imgBytes], { type: mime });
+              }
+            }
+          } else if (frameId === 'PIC' && frame.length > 6) {
+            var enc2 = frame[0];
+            var fmtStr = String.fromCharCode(frame[1], frame[2], frame[3]).toUpperCase();
+            var picType2 = frame[4];
+            var p2 = 5;
+            if (enc2 === 1 || enc2 === 2) {
+              while (p2 + 1 < frame.length && !(frame[p2] === 0 && frame[p2 + 1] === 0)) p2 += 2;
+              p2 += 2;
+            } else {
+              while (p2 < frame.length && frame[p2] !== 0) p2++;
+              p2 += 1;
+            }
+            if (p2 < frame.length) {
+              var imgBytes2 = frame.subarray(p2);
+              var mime2 = fmtStr === 'PNG' ? 'image/png' : mimeFromMagic(imgBytes2);
+              var priority2 = picType2 === 3 ? 10 : 1;
+              if (priority2 > bestPicPriority) {
+                bestPicPriority = priority2;
+                res.cover = new Blob([imgBytes2], { type: mime2 });
+              }
+            }
+          }
+        }
+        return res;
+      }
+
+      function parseVorbisComments(bytes, res) {
+        if (bytes.length < 8) return;
+        var v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        var vendorLen = v.getUint32(0, true);
+        var p = 4 + vendorLen;
+        if (p + 4 > bytes.length) return;
+        var count = v.getUint32(p, true);
+        p += 4;
+        var bestPri = -1;
+        for (var i = 0; i < count && p + 4 <= bytes.length; i++) {
+          var len = v.getUint32(p, true);
+          p += 4;
+          if (len <= 0 || p + len > bytes.length) break;
+          var entry = new TextDecoder('utf-8').decode(bytes.subarray(p, p + len));
+          p += len;
+          var eq = entry.indexOf('=');
+          if (eq === -1) continue;
+          var key = entry.slice(0, eq).toUpperCase();
+          var val = entry.slice(eq + 1);
+          if (key === 'TITLE' && !res.title) res.title = val.trim();
+          else if (key === 'ARTIST' && !res.artist) res.artist = val.trim();
+          else if (key === 'METADATA_BLOCK_PICTURE') {
+            try {
+              var bin = atob(val.trim());
+              var arr = new Uint8Array(bin.length);
+              for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+              var pic = parseFlacPictureBlock(arr);
+              if (pic) {
+                var pri = pic.picType === 3 ? 10 : 1;
+                if (pri > bestPri) {
+                  bestPri = pri;
+                  res.cover = new Blob([pic.bytes], { type: pic.mime });
+                }
+              }
+            } catch (e) {}
+          }
+        }
+      }
+
+      function parseFLAC(bytes) {
+        var res = { title: '', artist: '', cover: null };
+        if (bytes.length < 8 || bytes[0] !== 0x66 || bytes[1] !== 0x4C || bytes[2] !== 0x61 || bytes[3] !== 0x43) return res;
+        var pos = 4, bestPri = -1;
+        while (pos + 4 <= bytes.length) {
+          var h = bytes[pos];
+          var isLast = (h & 0x80) !== 0;
+          var type = h & 0x7F;
+          var len = (bytes[pos + 1] << 16) | (bytes[pos + 2] << 8) | bytes[pos + 3];
+          pos += 4;
+          if (pos + len > bytes.length) break;
+          var block = bytes.subarray(pos, pos + len);
+          pos += len;
+          if (type === 4) {
+            parseVorbisComments(block, res);
+          } else if (type === 6) {
+            var pic = parseFlacPictureBlock(block);
+            if (pic) {
+              var pri = pic.picType === 3 ? 10 : 1;
+              if (pri > bestPri) {
+                bestPri = pri;
+                res.cover = new Blob([pic.bytes], { type: pic.mime });
+              }
+            }
+          }
+          if (isLast) break;
+        }
+        return res;
+      }
+
+      function parseMP4(bytes) {
+        var res = { title: '', artist: '', cover: null };
+        if (bytes.length < 12 || bytes[4] !== 0x66 || bytes[5] !== 0x74 || bytes[6] !== 0x79 || bytes[7] !== 0x70) return res;
+        var v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+        function fourCC(off) {
+          return String.fromCharCode(bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]);
+        }
+
+        function walk(start, end) {
+          var p = start;
+          while (p + 8 <= end) {
+            var size = v.getUint32(p);
+            var type = fourCC(p + 4);
+            var hdr = 8;
+            if (size === 1 && p + 16 <= end) {
+              size = Number(v.getBigUint64(p + 8));
+              hdr = 16;
+            } else if (size === 0) {
+              size = end - p;
+            }
+            if (size < hdr || p + size > end) break;
+            var bodyStart = p + hdr;
+            var bodyEnd = p + size;
+
+            if (type === 'moov' || type === 'udta' || type === 'ilst') {
+              walk(bodyStart, bodyEnd);
+            } else if (type === 'meta' && bodyStart + 4 <= bodyEnd) {
+              walk(bodyStart + 4, bodyEnd);
+            } else if (type === 'covr' || type === '©nam' || type === '©ART') {
+              var q = bodyStart;
+              while (q + 16 <= bodyEnd) {
+                var dSize = v.getUint32(q);
+                var dType = fourCC(q + 4);
+                if (dSize < 16 || q + dSize > bodyEnd) break;
+                if (dType === 'data') {
+                  var indicator = v.getUint32(q + 8);
+                  var payload = bytes.subarray(q + 16, q + dSize);
+                  if (type === 'covr' && !res.cover) {
+                    var mime = indicator === 14 ? 'image/png' : (indicator === 13 ? 'image/jpeg' : mimeFromMagic(payload));
+                    res.cover = new Blob([payload], { type: mime });
+                  } else if (type === '©nam' && !res.title) {
+                    res.title = new TextDecoder('utf-8').decode(payload).trim();
+                  } else if (type === '©ART' && !res.artist) {
+                    res.artist = new TextDecoder('utf-8').decode(payload).trim();
+                  }
+                }
+                q += dSize;
+              }
+            }
+            p += size;
+          }
+        }
+        walk(0, bytes.length);
+        return res;
+      }
+
+      function parseOgg(bytes) {
+        var res = { title: '', artist: '', cover: null };
+        if (bytes.length < 32 || bytes[0] !== 0x4F || bytes[1] !== 0x67 || bytes[2] !== 0x67 || bytes[3] !== 0x53) return res;
+        for (var i = 0; i < bytes.length - 16; i++) {
+          if (bytes[i] === 0x03 && bytes[i + 1] === 0x76 && bytes[i + 2] === 0x6F &&
+              bytes[i + 3] === 0x72 && bytes[i + 4] === 0x62 && bytes[i + 5] === 0x69 && bytes[i + 6] === 0x73) {
+            parseVorbisComments(bytes.subarray(i + 7), res);
+            break;
+          }
+          if (bytes[i] === 0x4F && bytes[i + 1] === 0x70 && bytes[i + 2] === 0x75 && bytes[i + 3] === 0x73 &&
+              bytes[i + 4] === 0x54 && bytes[i + 5] === 0x61 && bytes[i + 6] === 0x67 && bytes[i + 7] === 0x73) {
+            parseVorbisComments(bytes.subarray(i + 8), res);
+            break;
+          }
+        }
+        return res;
+      }
+
+      function extractAudioMetadata(file) {
+        var sliceSize = Math.min(file.size, 6 * 1024 * 1024);
+        return file.slice(0, sliceSize).arrayBuffer().then(function (buf) {
+          var bytes = new Uint8Array(buf);
+          if (bytes.length >= 3 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
+            return parseID3v2(bytes);
+          }
+          if (bytes.length >= 4 && bytes[0] === 0x66 && bytes[1] === 0x4C && bytes[2] === 0x61 && bytes[3] === 0x43) {
+            return parseFLAC(bytes);
+          }
+          if (bytes.length >= 8 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+            return parseMP4(bytes);
+          }
+          if (bytes.length >= 4 && bytes[0] === 0x4F && bytes[1] === 0x67 && bytes[2] === 0x67 && bytes[3] === 0x53) {
+            return parseOgg(bytes);
+          }
+          return { title: '', artist: '', cover: null };
+        }).catch(function () {
+          return { title: '', artist: '', cover: null };
+        });
+      }
+
+      /* =========================================================================
+         Dynamic Vinyl Grooves & Center Label Cover Art Renderer
+         ========================================================================= */
+      var groovesEl = $('#grooves');
+      var labelCoverGroup = $('#labelCoverGroup');
+      var labelCoverImg = $('#labelCoverImg');
+      var labelDefaultTypo = $('#labelDefaultTypo');
+
+      function buildGrooves(count) {
+        groovesEl.innerHTML = '';
+        var ns = 'http://www.w3.org/2000/svg', seed = 7, frag = document.createDocumentFragment();
+        function rnd() {
+          seed = (seed * 16807) % 2147483647;
+          return seed / 2147483647;
+        }
+        function add(r, col, op, w) {
+          var c = document.createElementNS(ns, 'circle');
+          c.setAttribute('cx', 300);
+          c.setAttribute('cy', 300);
+          c.setAttribute('r', r.toFixed(2));
+          c.setAttribute('stroke', col);
+          c.setAttribute('stroke-opacity', op.toFixed(3));
+          c.setAttribute('stroke-width', w);
+          frag.appendChild(c);
+        }
+        var r;
+        for (r = 265.2; r <= 281.2; r += 1.6) {
+          add(r, '#FFFFFF', 0.025 + rnd() * 0.035, 0.65);
+          add(r - 0.55, '#000000', 0.35, 0.55);
+        }
+        var nBands = count > 0 ? count : 8;
+        var m = bandMetrics(nBands);
+        for (var i = 0; i < nBands; i++) {
+          var o = BAND_O - i * m.w, inn = o - m.g;
+          for (r = inn; r <= o; r += 1.15) {
+            var mod = 0.03 + rnd() * 0.095;
+            add(r, '#FFFFFF', mod, 0.58);
+            add(r - 0.48, '#000000', 0.42, 0.52);
+          }
+          if (i < nBands - 1) {
+            var landR = inn - (m.w - m.g) * 0.5;
+            add(landR, '#FFFFFF', 0.075, 1.35);
+          }
+        }
+        for (r = 103.5; r <= 116.5; r += 3.2) {
+          add(r, '#FFFFFF', 0.035 + rnd() * 0.025, 0.65);
+        }
+        add(102.2, '#FFFFFF', 0.09, 0.85);
+        groovesEl.appendChild(frag);
+      }
+
+      function updateDiscCover() {
+        var cur = tracks[idx];
+        if (cur && cur.coverUrl) {
+          labelCoverImg.setAttribute('href', cur.coverUrl);
+          labelCoverImg.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', cur.coverUrl);
+          labelCoverGroup.style.display = '';
+          labelDefaultTypo.style.display = 'none';
+        } else {
+          labelCoverImg.removeAttribute('href');
+          labelCoverGroup.style.display = 'none';
+          labelDefaultTypo.style.display = '';
+        }
+      }
+
+      buildGrooves(0);
+
+      /* =========================================================================
+         Exact Tonearm Radial Positioning Math (Binary Search Solver)
+         ========================================================================= */
+      function dist(th) {
+        var a = th * Math.PI / 180;
+        var cosA = Math.cos(a), sinA = Math.sin(a);
+        var tipX = PX + DX0 * cosA - DY0 * sinA;
+        var tipY = PY + DX0 * sinA + DY0 * cosA;
+        return Math.hypot(tipX - CX, tipY - CY);
+      }
+
+      function thetaFor(d) {
+        var lo = -6, hi = 40;
+        for (var i = 0; i < 30; i++) {
+          var m = (lo + hi) / 2;
+          if (dist(m) > d) lo = m;
+          else hi = m;
+        }
+        return (lo + hi) / 2;
+      }
+
+      function needleD(i, p) {
+        var m = bandMetrics(tracks.length);
+        return BAND_O - i * m.w - p * m.g;
+      }
+
+      /* =========================================================================
+         HTMLAudioElement + Web Audio API (Vinyl Crackle & Needle Thump)
+         ========================================================================= */
+      var audioEl = new Audio();
+      audioEl.preload = 'metadata';
+      var volumeLevel = 0.60;
+      audioEl.volume = volumeLevel;
+      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var ac = null, master, cGain, mediaSrc = null;
+      var musicAnalyser = null, analyserData = null, innerBreath = 0, outerBreath = 0;
+      var guideArcsEl = document.querySelector('.guide-arcs');
+      var fxEnabled = true;
+      var noiseLevel = 0.48;
+      var repeatOne = false;
+
+      function initAudio() {
+        if (ac) return true;
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        try {
+          ac = new AC();
+          master = ac.createGain();
+          master.gain.value = volumeLevel;
+          audioEl.volume = 1;
+          master.connect(ac.destination);
+
+          musicAnalyser = ac.createAnalyser();
+          musicAnalyser.fftSize = 256;
+          musicAnalyser.smoothingTimeConstant = 0.72;
+          analyserData = new Uint8Array(musicAnalyser.fftSize);
+
+          mediaSrc = ac.createMediaElementSource(audioEl);
+          mediaSrc.connect(musicAnalyser);
+          musicAnalyser.connect(master);
+
+          var hp = ac.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 130;
+          var lp = ac.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 3300;
+          lp.Q.value = 0.42;
+
+          var len = ac.sampleRate * 4, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0), i, j;
+          for (i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.014;
+          for (i = 0; i < 26; i++) {
+            var pos = Math.floor(Math.random() * (len - 200)), amp = 0.25 + Math.random() * 0.42;
+            for (j = 0; j < 64; j++) d[pos + j] += (Math.random() * 2 - 1) * amp * Math.exp(-j / 9.5);
+          }
+          var src = ac.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          cGain = ac.createGain();
+          cGain.gain.value = 0;
+          src.connect(cGain);
+          cGain.connect(hp);
+          hp.connect(lp);
+          lp.connect(ac.destination);
+          src.start();
+          return true;
+        } catch (e) {
+          ac = null;
+          return false;
+        }
+      }
+
+      function thump() {
+        if (!fxEnabled || !ac) return;
+        var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.setValueAtTime(90, t);
+        o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+        g.gain.setValueAtTime(0.32, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        o.connect(g);
+        g.connect(ac.destination);
+        o.start(t);
+        o.stop(t + 0.2);
+      }
+
+      /* Soft Tactile Vinyl Slip Sound When Placing Record on Spindle */
+      function slipSound() {
+        if (!fxEnabled || !ac) return;
+        var t = ac.currentTime;
+        var len = Math.floor(ac.sampleRate * 0.14);
+        var buf = ac.createBuffer(1, len, ac.sampleRate);
+        var data = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) {
+          var env = Math.sin((i / len) * Math.PI);
+          data[i] = (Math.random() * 2 - 1) * env * 0.08;
+        }
+        var src = ac.createBufferSource();
+        src.buffer = buf;
+        var bp = ac.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(520, t);
+        bp.frequency.exponentialRampToValueAtTime(240, t + 0.14);
+        bp.Q.value = 1.4;
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.45, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(ac.destination);
+        src.start(t);
+      }
+
+      var transport = {
+        intent: 'pause',
+        needle: 'up',
+        playRequest: 0,
+        playPending: false
+      };
+
+      function canAudioRun() {
+        return transport.intent === 'play' && transport.needle === 'down' && !swapping && !!tracks[idx];
+      }
+
+      function rememberAudioPosition() {
+        if (Number.isFinite(audioEl.currentTime)) elapsed = audioEl.currentTime;
+      }
+
+      function stopAudio() {
+        transport.playRequest += 1;
+        transport.playPending = false;
+        rememberAudioPosition();
+        audioEl.pause();
+      }
+
+      function syncAudioTransport() {
+        if (!canAudioRun()) {
+          stopAudio();
+          return;
+        }
+        if (!audioEl.paused || transport.playPending) return;
+
+        var request = ++transport.playRequest;
+        transport.playPending = true;
+        audioEl.play().then(function () {
+          if (request !== transport.playRequest) {
+            if (!canAudioRun()) {
+              rememberAudioPosition();
+              audioEl.pause();
+            }
+            return;
+          }
+          if (!canAudioRun()) {
+            rememberAudioPosition();
+            audioEl.pause();
+          }
+        }).catch(function () {}).then(function () {
+          if (request === transport.playRequest) transport.playPending = false;
+        });
+      }
+
+      function setNeedleContact(isDown) {
+        var next = isDown ? 'down' : 'up';
+        if (transport.needle === next) return;
+        transport.needle = next;
+        if (ac && cGain) {
+          cGain.gain.setTargetAtTime(next === 'down' && fxEnabled ? noiseLevel : 0, ac.currentTime, next === 'down' ? 0.08 : 0.05);
+          if (next === 'down') thump();
+        }
+        syncAudioTransport();
+      }
+
+      audioEl.addEventListener('timeupdate', function () {
+        rememberAudioPosition();
+      });
+
+      audioEl.addEventListener('ended', function () {
+        onEnd();
+      });
+
+      /* =========================================================================
+         Tactile Record-Swap Choreography (Lift Arm -> Slide Out -> Slide In -> Cue)
+         ========================================================================= */
+      var idx = 0, elapsed = 0, swapping = false;
+      var omega = 0, recAngle = 0, armTheta = REST, lift = 0.22;
+      var deck = $('#deck'), discCarrier = $('#discCarrier'), rec = $('#rec'), shimmer = $('#vinylShimmer'), plinthRpmVal = $('#plinthRpmVal'), lastRpmStr = '';
+      var arm = $('#tonearmPivotGroup'), armSh = $('#tonearmShadowGroup');
+      var rowsEl = $('#rows'), emptyDropzone = $('#emptyDropzone');
+      var audioInput = $('#audioInput');
+      var swapTimer1 = null, swapTimer2 = null, swapTimer3 = null;
+
+      function clearSwapTimers() {
+        if (swapTimer1) { clearTimeout(swapTimer1); swapTimer1 = null; }
+        if (swapTimer2) { clearTimeout(swapTimer2); swapTimer2 = null; }
+        if (swapTimer3) { clearTimeout(swapTimer3); swapTimer3 = null; }
+        swapping = false;
+        deck.classList.remove('is-swapping');
+        discCarrier.style.transition = '';
+        discCarrier.style.transform = '';
+        discCarrier.style.opacity = '';
+        discCarrier.style.filter = '';
+      }
+
+      function animateDiscEntry(onDone) {
+        if (reduceMotion) {
+          discCarrier.style.transition = '';
+          discCarrier.style.transform = '';
+          discCarrier.style.opacity = '';
+          discCarrier.style.filter = '';
+          if (onDone) onDone();
+          return;
+        }
+        discCarrier.style.transition = 'none';
+        discCarrier.style.transform = 'translate(-26%, -16%) rotate(11deg) scale(0.94)';
+        discCarrier.style.opacity = '0';
+        discCarrier.style.filter = 'drop-shadow(0 18px 22px rgba(20, 19, 18, 0.34))';
+        void discCarrier.offsetWidth;
+
+        slipSound();
+
+        discCarrier.style.transition =
+          'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), ' +
+          'opacity 0.28s ease-out, ' +
+          'filter 0.38s ease-out';
+        discCarrier.style.transform = 'translate(0%, 0%) rotate(0deg) scale(1)';
+        discCarrier.style.opacity = '1';
+        discCarrier.style.filter = 'drop-shadow(0 2px 4px rgba(20, 19, 18, 0.12))';
+
+        swapTimer3 = setTimeout(function () {
+          discCarrier.style.transition = '';
+          discCarrier.style.transform = '';
+          discCarrier.style.opacity = '';
+          discCarrier.style.filter = '';
+          if (onDone) onDone();
+        }, 390);
+      }
+
+      function swapToTrack(newIdx, autoPlay) {
+        if (newIdx < 0 || newIdx >= tracks.length) return;
+        if (swapping) return;
+        clearSwapTimers();
+        try { localStorage.setItem('hakune-music-last-track', tracks[newIdx].audioUrl || ''); } catch (e) {}
+
+        transport.intent = autoPlay ? 'play' : 'pause';
+        setNeedleContact(false);
+        stopAudio();
+        if (transport.intent === 'play' && initAudio() && ac.state === 'suspended') {
+          try { ac.resume(); } catch (e) {}
+        }
+
+        if (reduceMotion || newIdx === idx) {
+          idx = newIdx;
+          loadTrackSource(idx, true);
+          syncAudioTransport();
+          renderUI();
+          return;
+        }
+
+        /* Step 1: Begin swapping — tonearm lifts clear of the vinyl rim while old disc decelerates */
+        swapping = true;
+        deck.classList.add('is-swapping');
+
+        /* Highlight target track in the tracklist immediately for crisp UI feedback */
+        var items = rowsEl.querySelectorAll('.track-item');
+        items.forEach(function (li, i) {
+          li.classList.toggle('active', i === newIdx);
+        });
+        document.body.classList.toggle('is-playing', transport.intent === 'play');
+
+        var armClearDelay = armTheta > -4 ? 170 : 40;
+
+        swapTimer1 = setTimeout(function () {
+          /* Step 2: Lift & slide outgoing vinyl off the center spindle */
+          discCarrier.style.transition =
+            'transform 0.30s cubic-bezier(0.4, 0, 0.85, 0.35), ' +
+            'opacity 0.24s ease-in, ' +
+            'filter 0.30s ease-out';
+          discCarrier.style.transform = 'translate(-34%, 15%) rotate(-13deg) scale(0.93)';
+          discCarrier.style.opacity = '0';
+          discCarrier.style.filter = 'drop-shadow(0 18px 24px rgba(20, 19, 18, 0.36))';
+
+          swapTimer2 = setTimeout(function () {
+            /* Step 3: Swap track state, update center label cover art, reset platter angle, and seat new disc */
+            idx = newIdx;
+            omega = 0;
+            recAngle = 0;
+            rec.style.transform = 'rotate(0deg)';
+            loadTrackSource(idx, true);
+            renderUI();
+
+            animateDiscEntry(function () {
+              swapping = false;
+              deck.classList.remove('is-swapping');
+              syncAudioTransport();
+            });
+          }, 310);
+        }, armClearDelay);
+      }
+
+      /* =========================================================================
+         Tracklist Rendering & Upload Management
+         ========================================================================= */
+      function loadTrackSource(i, resetTime) {
+        var tr = tracks[i];
+        if (!tr) {
+          stopAudio();
+          audioEl.removeAttribute('src');
+          audioEl.load();
+          elapsed = 0;
+          return;
+        }
+        var sourceUrl = new URL(tr.audioUrl, document.baseURI).href;
+        if (audioEl.src !== sourceUrl) {
+          stopAudio();
+          audioEl.src = sourceUrl;
+          audioEl.load();
+        }
+        if (resetTime) {
+          elapsed = 0;
+          try { audioEl.currentTime = 0; } catch (e) {}
+        }
+      }
+
+      function renderTracklist() {
+        var N = tracks.length;
+        if (N === 0) {
+          emptyDropzone.hidden = false;
+          rowsEl.hidden = true;
+          rowsEl.innerHTML = '';
+          updateDiscCover();
+          return;
+        }
+
+        emptyDropzone.hidden = true;
+        rowsEl.hidden = false;
+        rowsEl.innerHTML = '';
+
+        tracks.forEach(function (tr, i) {
+          var li = document.createElement('li');
+          li.className = 'track-item' + (i === idx ? ' active' : '');
+          li.style.setProperty('--track-delay', (i * 45) + 'ms');
+
+          var thumbHtml = tr.coverUrl
+            ? '<img src="' + tr.coverUrl + '" alt="">'
+            : '';
+
+          li.innerHTML =
+            '<button type="button" class="track-btn" aria-current="' + (i === idx ? 'true' : 'false') + '">' +
+              '<span class="track-idx">' +
+                '<span class="idx-num">' + String(i + 1).padStart(2, '0') + '</span>' +
+                '<span class="eq-bars"><i></i><i></i><i></i></span>' +
+              '</span>' +
+              '<span class="track-cover-thumb" aria-hidden="true">' + thumbHtml + '</span>' +
+              '<span class="track-meta">' +
+                '<span class="track-title">' + escapeHtml(tr.title) + '</span>' +
+                '<span class="track-sub">' + escapeHtml(tr.sub) + '</span>' +
+              '</span>' +
+              '<span class="track-dur">' + fmt(tr.dur) + '</span>' +
+            '</button>' +
+            '<div class="track-actions">' +
+              '<button type="button" class="row-icon-btn" data-act="remove" title="移除曲目" aria-label="移除曲目">×</button>' +
+            '</div>';
+
+          li.querySelector('.track-btn').addEventListener('click', function () {
+            select(i);
+          });
+          li.querySelector('[data-act="remove"]').addEventListener('click', function (e) {
+            e.stopPropagation();
+            removeTrack(i);
+          });
+
+          rowsEl.appendChild(li);
+        });
+
+        updateDiscCover();
+      }
+
+      function renderUI() {
+        var items = rowsEl.querySelectorAll('.track-item');
+        items.forEach(function (li, i) {
+          li.classList.toggle('active', i === idx);
+          var button = li.querySelector('.track-btn');
+          if (button) button.setAttribute('aria-current', i === idx ? 'true' : 'false');
+        });
+        document.body.classList.toggle('is-playing', transport.intent === 'play' && tracks.length > 0);
+        updateDiscCover();
+      }
+
+      function setPlaying(v) {
+        if (tracks.length === 0) {
+          transport.intent = 'pause';
+          stopAudio();
+          renderUI();
+
+          return;
+        }
+        transport.intent = v ? 'play' : 'pause';
+        if (v) {
+          if (initAudio() && ac.state === 'suspended') {
+            try { ac.resume(); } catch (e) {}
+          }
+          loadTrackSource(idx, false);
+        }
+        syncAudioTransport();
+        renderUI();
+      }
+
+      function goTo(i) {
+        swapToTrack(i, transport.intent === 'play');
+      }
+
+      function select(i) {
+        if (swapping) return;
+        if (i === idx && !swapping) {
+          setPlaying(transport.intent !== 'play');
+        } else {
+          swapToTrack(i, true);
+        }
+      }
+
+      function onEnd() {
+        if (idx < tracks.length - 1) {
+          swapToTrack(idx + 1, true);
+        } else {
+          swapToTrack(0, false);
+        }
+      }
+
+      function removeTrack(i) {
+        clearSwapTimers();
+        swapping = false;
+        deck.classList.remove('is-swapping');
+        discCarrier.style.transition = '';
+        discCarrier.style.transform = '';
+        discCarrier.style.opacity = '';
+        discCarrier.style.filter = '';
+
+        var removed = tracks.splice(i, 1)[0];
+        if (removed) {
+          if (removed.audioUrl) URL.revokeObjectURL(removed.audioUrl);
+          if (removed.coverUrl) URL.revokeObjectURL(removed.coverUrl);
+        }
+        buildGrooves(tracks.length);
+
+        if (tracks.length === 0) {
+          setNeedleContact(false);
+          transport.intent = 'pause';
+          stopAudio();
+          idx = 0;
+          loadTrackSource(-1, true);
+          renderTracklist();
+          renderUI();
+          return;
+        }
+
+        if (i === idx) {
+          setNeedleContact(false);
+          stopAudio();
+          var nextIdx = Math.min(idx, tracks.length - 1);
+          idx = nextIdx;
+          loadTrackSource(idx, true);
+          renderTracklist();
+          renderUI();
+          animateDiscEntry();
+        } else {
+          if (i < idx) idx -= 1;
+          renderTracklist();
+          renderUI();
+        }
+      }
+
+      function probeAudioDuration(url) {
+        return new Promise(function (resolve) {
+          var probe = new Audio();
+          probe.preload = 'metadata';
+          var done = false;
+          function finish(val) {
+            if (done) return;
+            done = true;
+            probe.removeAttribute('src');
+            probe.load();
+            resolve(isFinite(val) && val > 0 ? val : 180);
+          }
+          probe.addEventListener('loadedmetadata', function () { finish(probe.duration); });
+          probe.addEventListener('error', function () { finish(180); });
+          setTimeout(function () { finish(180); }, 2500);
+          probe.src = url;
+        });
+      }
+
+      function handleAudioFiles(fileList) {
+        var files = Array.prototype.slice.call(fileList || []).filter(function (f) {
+          return f && (f.type.indexOf('audio/') === 0 || /\.(mp3|flac|wav|m4a|aac|ogg|opus|webm)$/i.test(f.name));
+        });
+        if (!files.length) return;
+
+        var wasEmpty = tracks.length === 0;
+
+        Promise.all(files.map(function (file) {
+          var audioUrl = URL.createObjectURL(file);
+          var baseName = file.name.replace(/\.[^.]+$/, '');
+          return Promise.all([
+            extractAudioMetadata(file),
+            probeAudioDuration(audioUrl)
+          ]).then(function (pair) {
+            var meta = pair[0];
+            var duration = pair[1];
+            var coverUrl = meta.cover ? URL.createObjectURL(meta.cover) : null;
+            var title = meta.title || baseName;
+            var sub = meta.artist ? meta.artist : 'LOCAL AUDIO · 本地音频';
+            return {
+              title: title,
+              sub: sub,
+              dur: duration,
+              audioUrl: audioUrl,
+              coverUrl: coverUrl
+            };
+          });
+        })).then(function (newItems) {
+          tracks = tracks.concat(newItems);
+          buildGrooves(tracks.length);
+          if (wasEmpty) {
+            idx = 0;
+            loadTrackSource(0, true);
+            renderTracklist();
+            renderUI();
+            swapping = true;
+            deck.classList.add('is-swapping');
+            setPlaying(true);
+            animateDiscEntry(function () {
+              swapping = false;
+              deck.classList.remove('is-swapping');
+            });
+          } else {
+            renderTracklist();
+            renderUI();
+          }
+        });
+      }
+
+      /* Film/Vinyl Crackle Sound Effect Toggle */
+      var fxToggle = $('#noiseToggle');
+      var noiseRange = $('#noiseLevel');
+      var drawerVolumeControl = $('#drawerVolumeControl');
+      var drawerVolumeFill = $('#drawerVolumeFill');
+      var drawerVolumeThumb = $('#drawerVolumeThumb');
+      var drawerVolumeValue = $('#drawerVolumeValue');
+      var noiseFader = $('#noiseFaderControl');
+      var noiseFaderFill = $('#noiseFaderFill');
+      var noiseFaderThumb = $('#noiseFaderThumb');
+      function setVolume(value) {
+        volumeLevel = Math.min(1, Math.max(0, value));
+        var percentage = Math.round(volumeLevel * 100);
+        drawerVolumeFill.style.width = percentage + '%';
+        drawerVolumeThumb.style.left = percentage + '%';
+        drawerVolumeValue.textContent = percentage === 0 ? '静音' : percentage + '%';
+        drawerVolumeValue.classList.toggle('is-active', percentage === 0);
+        drawerVolumeControl.setAttribute('aria-valuenow', String(percentage));
+        if (ac && master) {
+          audioEl.volume = 1;
+          master.gain.setTargetAtTime(volumeLevel, ac.currentTime, 0.015);
+        } else {
+          audioEl.volume = volumeLevel;
+        }
+      }
+      function renderNoiseFader() {
+        var percentage = Number(noiseRange.value);
+        noiseFaderFill.style.width = percentage + '%';
+        noiseFaderThumb.style.left = percentage + '%';
+        noiseFader.setAttribute('aria-valuenow', String(percentage));
+      }
+      function setCrackleIntensity(value) {
+        noiseLevel = Math.min(1, Math.max(0, value));
+        var percentage = Math.round(noiseLevel * 100);
+        noiseRange.value = String(percentage);
+        renderNoiseFader();
+        $('#noiseValue').textContent = percentage + '%';
+        if (ac && cGain) cGain.gain.setTargetAtTime(fxEnabled && transport.needle === 'down' ? noiseLevel : 0, ac.currentTime, 0.06);
+      }
+      function bindDrawerSlider(element, onChange) {
+        var dragging = false;
+        function ratioFromEvent(event) {
+          var rect = element.getBoundingClientRect();
+          if (!rect.width) return 0;
+          return Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+        }
+        element.addEventListener('click', function (event) { event.stopPropagation(); });
+        element.addEventListener('pointerdown', function (event) {
+          if (element.getAttribute('aria-disabled') === 'true') return;
+          event.stopPropagation();
+          dragging = true;
+          try { element.setPointerCapture(event.pointerId); } catch (error) {}
+          onChange(ratioFromEvent(event));
+        });
+        element.addEventListener('pointermove', function (event) {
+          if (!dragging) return;
+          event.stopPropagation();
+          onChange(ratioFromEvent(event));
+        });
+        function stopDrag(event) {
+          if (!dragging) return;
+          event.stopPropagation();
+          dragging = false;
+          try { element.releasePointerCapture(event.pointerId); } catch (error) {}
+        }
+        element.addEventListener('pointerup', stopDrag);
+        element.addEventListener('pointercancel', stopDrag);
+        element.addEventListener('keydown', function (event) {
+          if (element.getAttribute('aria-disabled') === 'true') return;
+          var current = Number(element.getAttribute('aria-valuenow')) / 100;
+          if (event.code === 'ArrowRight' || event.code === 'ArrowUp') current += 0.05;
+          else if (event.code === 'ArrowLeft' || event.code === 'ArrowDown') current -= 0.05;
+          else return;
+          event.preventDefault();
+          onChange(Math.min(1, Math.max(0, current)));
+        });
+      }
+      bindDrawerSlider(drawerVolumeControl, setVolume);
+      bindDrawerSlider(noiseFader, setCrackleIntensity);
+      setVolume(volumeLevel);
+      renderNoiseFader();
+      var drawerToggle = $('#drawerToggle');
+      var drawerPanel = $('#drawerPanel');
+      var archiveStage = document.querySelector('.archive-stage');
+      drawerToggle.addEventListener('click', function () {
+        var open = !archiveStage.classList.contains('has-drawer');
+        archiveStage.classList.toggle('has-drawer', open);
+        drawerToggle.setAttribute('aria-expanded', String(open));
+        drawerPanel.inert = !open;
+      });
+
+      /* 手机端点击开关整行均可触发切换 */
+      document.querySelectorAll('.drawer-item-row').forEach(function (row) {
+        row.addEventListener('click', function (event) {
+          if (event.target.closest('button')) return;
+          var btn = row.querySelector('button');
+          if (btn) btn.click();
+        });
+      });
+
+      /* 窄屏下点击托盘外区域自动收起设置托盘 */
+      document.addEventListener('pointerdown', function (event) {
+        if (!archiveStage.classList.contains('has-drawer')) return;
+        if (window.innerWidth > 820 && archiveStage.clientWidth > 820) return;
+        if (event.target.closest('.music-drawer')) return;
+        archiveStage.classList.remove('has-drawer');
+        drawerToggle.setAttribute('aria-expanded', 'false');
+        drawerPanel.inert = true;
+      });
+      $('#repeatToggle').addEventListener('click', function (event) {
+        repeatOne = !repeatOne;
+        audioEl.loop = repeatOne;
+        event.currentTarget.setAttribute('aria-checked', String(repeatOne));
+        event.currentTarget.classList.toggle('is-on', repeatOne);
+      });
+      function setFx(v) {
+        fxEnabled = !!v;
+        fxToggle.setAttribute('aria-checked', fxEnabled ? 'true' : 'false');
+        fxToggle.classList.toggle('is-on', fxEnabled);
+        noiseFader.classList.toggle('is-disabled', !fxEnabled);
+        noiseRange.disabled = !fxEnabled;
+        noiseFader.setAttribute('aria-disabled', String(!fxEnabled));
+        if (ac && cGain) {
+          cGain.gain.setTargetAtTime(fxEnabled && transport.needle === 'down' ? noiseLevel : 0, ac.currentTime, 0.06);
+        }
+      }
+      fxToggle.addEventListener('click', function () {
+        setFx(!fxEnabled);
+      });
+
+      /* Deck Click & Keyboard Controls */
+      deck.addEventListener('click', function (event) {
+        if (!event.target.closest('#rec')) return;
+        if (swapping) return;
+        setPlaying(transport.intent !== 'play');
+      });
+      discCarrier.addEventListener('keydown', function (event) {
+        if (event.code !== 'Space' && event.code !== 'Enter') return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!swapping) setPlaying(transport.intent !== 'play');
+      });
+
+      /* Smooth 60fps Mechanical Turntable & Tonearm Animation Loop */
+      var last = performance.now();
+      function frame(now) {
+        var dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+
+        var activePlay = transport.intent === 'play' && tracks.length > 0 && !swapping;
+        var targetBreath = 0;
+        if (activePlay && !reduceMotion && musicAnalyser && analyserData) {
+          musicAnalyser.getByteTimeDomainData(analyserData);
+          var sumSquares = 0;
+          for (var sampleIndex = 0; sampleIndex < analyserData.length; sampleIndex++) {
+            var sample = (analyserData[sampleIndex] - 128) / 128;
+            sumSquares += sample * sample;
+          }
+          targetBreath = Math.min(1, Math.sqrt(sumSquares / analyserData.length) * 5.2);
+        }
+        var innerBreathRate = targetBreath > innerBreath ? 0.11 : 0.32;
+        var outerBreathRate = targetBreath > outerBreath ? 0.38 : 0.58;
+        innerBreath += (targetBreath - innerBreath) * (1 - Math.exp(-dt / innerBreathRate));
+        outerBreath += (targetBreath - outerBreath) * (1 - Math.exp(-dt / outerBreathRate));
+        if (guideArcsEl && !reduceMotion) {
+          guideArcsEl.style.setProperty('--guide-inner-scale', (1 + innerBreath * 0.055).toFixed(4));
+          guideArcsEl.style.setProperty('--guide-outer-scale', (1 + outerBreath * 0.09).toFixed(4));
+          guideArcsEl.style.setProperty('--guide-inner-opacity', (0.6 + innerBreath * 0.32).toFixed(3));
+          guideArcsEl.style.setProperty('--guide-outer-opacity', (0.35 + outerBreath * 0.4).toFixed(3));
+        }
+        omega += ((activePlay ? 200 : 0) - omega) * (1 - Math.exp(-dt / (activePlay ? 0.45 : 0.65)));
+        var liveRpm = omega / 6;
+        var rpmStr = liveRpm < 0.05 ? '0.0' : (Math.abs(liveRpm - 33.333) < 0.08 ? '33.3' : liveRpm.toFixed(1));
+        if (plinthRpmVal && rpmStr !== lastRpmStr) {
+          lastRpmStr = rpmStr;
+          plinthRpmVal.textContent = rpmStr;
+        }
+        recAngle = (recAngle + omega * dt) % 360;
+        rec.style.transform = 'rotate(' + recAngle.toFixed(2) + 'deg)';
+        var rad = recAngle * Math.PI / 180;
+        shimmer.style.transform = 'rotate(' + (Math.sin(rad) * 1.6).toFixed(2) + 'deg)';
+
+        if (!audioEl.paused && Number.isFinite(audioEl.currentTime)) {
+          elapsed = audioEl.currentTime;
+        }
+
+        var curTrack = tracks[idx];
+        var dur = (curTrack && isFinite(curTrack.dur) && curTrack.dur > 0) ? curTrack.dur : 180;
+        var p = Math.min(1, Math.max(0, elapsed / dur));
+        var target = activePlay ? thetaFor(needleD(idx, p)) : REST;
+        var diff = target - armTheta;
+        if (Math.abs(diff) < 0.04) {
+          armTheta = target;
+        } else {
+          var rate = activePlay ? 3.8 : (swapping ? 7.2 : 5.2);
+          var stepArm = diff * (1 - Math.exp(-dt * rate));
+          var minStep = (activePlay ? 3.5 : (swapping ? 11.0 : 7.5)) * dt;
+          if (Math.abs(stepArm) < minStep) {
+            stepArm = Math.sign(diff) * Math.min(Math.abs(diff), minStep);
+          }
+          armTheta += stepArm;
+        }
+
+        var near = activePlay && Math.abs(target - armTheta) < 0.35;
+        setNeedleContact(near);
+
+        /* Lift while traversing or swapping, then seat smoothly into the tonearm rest cradle at REST */
+        var liftT = activePlay
+          ? Math.min(1, Math.max(0, (Math.abs(diff) - 0.35) / 5))
+          : ((Math.abs(diff) > 1.2 || swapping) ? 1 : 0.22);
+        lift += (liftT - lift) * (1 - Math.exp(-dt * (activePlay ? 7.5 : 9.5)));
+
+        arm.style.transform = 'rotate(' + armTheta.toFixed(3) + 'deg)';
+        armSh.style.transform =
+          'translate(' + (3 + lift * 14).toFixed(2) + 'px,' + (5 + lift * 22).toFixed(2) + 'px) ' +
+          'rotate(' + armTheta.toFixed(3) + 'deg)';
+        armSh.setAttribute('opacity', (0.30 - lift * 0.12).toFixed(3));
+
+        requestAnimationFrame(frame);
+      }
+
+      window.addEventListener("message", function (event) {
+        if (event.origin !== window.location.origin) return;
+        if (event.data?.type === "hakune-music-theme") {
+          document.documentElement.dataset.themeMode = event.data.mode === "dark" ? "dark" : "light";
+          return;
+        }
+        if (event.data?.type === "hakune-music-prepare") {
+          document.documentElement.classList.remove('music-motion-ready');
+          var prepareSelectors = ['.turntable-stage', '.music-index-heading', '.music-index-tools', '#emptyDropzone', '#rows'];
+          prepareSelectors.forEach(function (selector) {
+            var element = document.querySelector(selector);
+            if (!element || element.hidden) return;
+            element.classList.add('reveal', 'is-motion-pending');
+            element.classList.remove('is-visible');
+          });
+          return;
+        }
+        if (event.data?.type === "hakune-music-enter" || event.data?.type === "hakune-music-enter-turntable" || event.data?.type === "hakune-music-enter-index") {
+          var selectors = event.data.type === "hakune-music-enter-turntable"
+            ? ['.turntable-stage']
+            : (event.data.type === "hakune-music-enter-index"
+              ? ['.music-index-heading', '.music-index-tools', '#emptyDropzone', '#rows']
+              : ['.turntable-stage', '.music-index-heading', '.music-index-tools', '#emptyDropzone', '#rows']);
+          var elements = selectors.map(function (selector) { return document.querySelector(selector); }).filter(function (element) { return element && !element.hidden; });
+          elements.forEach(function (element, index) {
+            element.classList.add('reveal', 'is-motion-pending');
+            element.classList.remove('is-visible');
+            element.style.transitionDelay = (index * 45) + 'ms';
+          });
+          document.documentElement.classList.add('music-motion-ready');
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            elements.forEach(function (element) { element.classList.remove('is-motion-pending'); element.classList.add('is-visible'); });
+          } else {
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () {
+                elements.forEach(function (element) {
+                  element.classList.remove('is-motion-pending');
+                  element.classList.add('is-visible');
+                });
+              });
+            });
+          }
+          return;
+        }
+        if (event.data?.type !== "hakune-music-tracks") return;
+        tracks = (event.data.tracks || []).map(function (track) { return { title: track.title || "", sub: track.artist || "HAKUNE ARCHIVE", dur: Number(track.duration) || 180, audioUrl: track.src, coverUrl: track.coverSrc || null }; });
+        var lastTrackUrl = '';
+        try { lastTrackUrl = localStorage.getItem('hakune-music-last-track') || ''; } catch (e) {}
+        var restoredIndex = tracks.findIndex(function (track) { return track.audioUrl === lastTrackUrl; });
+        idx = restoredIndex >= 0 ? restoredIndex : 0;
+        transport.intent = 'pause';
+        transport.needle = 'up';
+        swapping = false;
+        if (restoredIndex < 0 && tracks.length) {
+          try { localStorage.setItem('hakune-music-last-track', tracks[idx].audioUrl || ''); } catch (e) {}
+        }
+        loadTrackSource(tracks.length ? idx : -1, true); buildGrooves(tracks.length); renderTracklist(); renderUI();
+      });
+      renderTracklist();
+      renderUI();
+      requestAnimationFrame(frame);
+
+    })();
+  </script>
+</body>
+</html>

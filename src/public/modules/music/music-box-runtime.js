@@ -1,0 +1,1345 @@
+export function initializeMusicBox(musicRoot) {
+  const nativeDocument = musicRoot.ownerDocument;
+  const window = nativeDocument.defaultView;
+  const document = new Proxy(nativeDocument, {
+    get(target, key) {
+      if (key === "querySelector") return musicRoot.querySelector.bind(musicRoot);
+      if (key === "querySelectorAll") return musicRoot.querySelectorAll.bind(musicRoot);
+      if (key === "body") return musicRoot.querySelector("#pageRoot");
+      if (key === "documentElement") return musicRoot.host;
+      if (key === "addEventListener") return musicRoot.addEventListener.bind(musicRoot);
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  (function () {
+        var $ = function (s) { return document.querySelector(s); };
+  
+        /* User-Uploaded Tracks Array (No Preset Music) */
+        var tracks = [];
+        var uiLanguage = 'zh';
+        function applyMusicLanguage(language) {
+          uiLanguage = language === 'ja' ? 'ja' : 'zh';
+          var ja = uiLanguage === 'ja';
+          var labels = {
+            '.drop-veil-title': ja ? '音声ファイルをドロップしてレコードに追加' : '释放以压制入黑胶档案',
+            '#tonearmPivotGroup': ja ? 'トーンアームをクリックして再生または一時停止' : '点击唱臂自动播放或暂停',
+            '.music-drawer': ja ? 'プレーヤー設定' : '唱片机播放设置',
+            '.music-drawer-title': ja ? '再生設定' : '播放设置',
+            '#drawerToggleLabel': ja ? '再生設定' : '播放设置',
+            '#repeatToggle': ja ? '1曲リピート' : '单曲循环',
+            '#repeatLabel': ja ? '1曲リピート' : '单曲循环',
+            '#noiseToggle': ja ? 'レコードノイズ' : '胶片底噪',
+            '#noiseLabel': ja ? 'レコードノイズ' : '胶片底噪',
+            '#noiseLevel': ja ? 'ノイズの強さ' : '底噪强度',
+            '#noiseLevelLabel': ja ? 'ノイズの強さ' : '底噪强度',
+            '#noiseFaderControl': ja ? 'ノイズの強さ' : '底噪强度',
+            '#drawerVolumeControl': ja ? '音量調節' : '音量调节',
+            '#drawerToggle': ja ? '再生設定パネル' : '播放设置抽屉',
+            '.tracklist-panel': ja ? '音楽箱の曲一覧' : '音乐盒曲目列表',
+            '#pageTitle': ja ? '音楽箱' : '音乐盒',
+            '.empty-title': ja ? '曲はまだありません' : '尚未收录曲目',
+            '.empty-hint': ja ? 'Studio の「音楽箱」から音源を追加できます' : '在编辑器的「音乐盒」面板中添加音频',
+            '#rows': ja ? '曲目一覧' : '曲目目录',
+          };
+          Object.keys(labels).forEach(function (selector) {
+            var element = $(selector);
+            if (!element) return;
+            if (selector === '#repeatToggle' || selector === '#noiseToggle' || selector === '#noiseLevel' || selector === '#noiseFaderControl' || selector === '#drawerVolumeControl' || selector === '#drawerToggle' || selector === '#tonearmPivotGroup' || selector === '.music-drawer' || selector === '.tracklist-panel' || selector === '#rows') {
+              element.setAttribute('aria-label', labels[selector]);
+            } else {
+              element.textContent = labels[selector];
+            }
+          });
+        }
+  
+        /* Unified 600x600 Coordinate Space Geometry:
+           Vinyl Spindle Center: (300, 300)
+           Tonearm Pivot Center: (536, 52)
+           Stylus Tip at θ = 0°:  (545.5, 444) -> dx0 = +9.5, dy0 = +392
+           Playable Groove Radius Span: 261.6 down to 122.4 (span = 139.2) */
+        var BAND_O = 261.6, TOTAL_SPAN = 139.2;
+        var PX = 536, PY = 52, CX = 300, CY = 300;
+        var DX0 = 9.5, DY0 = 392;
+        var REST = -11.5;
+  
+        function bandMetrics(count) {
+          var n = Math.max(1, count);
+          var w = TOTAL_SPAN / n;
+          var land = Math.min(3.3, w * 0.19);
+          var g = w - land;
+          return { w: w, g: g };
+        }
+  
+        function fmt(s) {
+          if (!isFinite(s) || s < 0) return '--:--';
+          s = Math.floor(s);
+          return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+        }
+  
+        function escapeHtml(str) {
+          return String(str || '').replace(/[&<>"']/g, function (m) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+          });
+        }
+  
+        /* =========================================================================
+           Pure-JS Embedded Audio Metadata & Album Cover Art Extractor
+           Supports: ID3v2.2 / v2.3 / v2.4 (MP3/WAV/AIFF), FLAC, MP4/M4A, Ogg/Opus
+           ========================================================================= */
+        function deunsync(bytes) {
+          var out = new Uint8Array(bytes.length), j = 0;
+          for (var i = 0; i < bytes.length; i++) {
+            out[j++] = bytes[i];
+            if (bytes[i] === 0xFF && i + 1 < bytes.length && bytes[i + 1] === 0x00) {
+              i++;
+            }
+          }
+          return out.subarray(0, j);
+        }
+  
+        function readSynchsafe(view, off) {
+          return ((view.getUint8(off) & 0x7F) << 21) |
+                 ((view.getUint8(off + 1) & 0x7F) << 14) |
+                 ((view.getUint8(off + 2) & 0x7F) << 7) |
+                 (view.getUint8(off + 3) & 0x7F);
+        }
+  
+        function decodeText(bytes, encoding) {
+          if (!bytes || !bytes.length) return '';
+          try {
+            if (encoding === 1) {
+              if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+                return new TextDecoder('utf-16be').decode(bytes.subarray(2)).replace(/\0+$/, '').trim();
+              }
+              if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+                return new TextDecoder('utf-16le').decode(bytes.subarray(2)).replace(/\0+$/, '').trim();
+              }
+              return new TextDecoder('utf-16le').decode(bytes).replace(/\0+$/, '').trim();
+            }
+            if (encoding === 2) {
+              return new TextDecoder('utf-16be').decode(bytes).replace(/\0+$/, '').trim();
+            }
+            if (encoding === 3) {
+              return new TextDecoder('utf-8').decode(bytes).replace(/\0+$/, '').trim();
+            }
+            return new TextDecoder('iso-8859-1').decode(bytes).replace(/\0+$/, '').trim();
+          } catch (e) {
+            var s = '';
+            for (var i = 0; i < bytes.length; i++) {
+              if (bytes[i] >= 32) s += String.fromCharCode(bytes[i]);
+            }
+            return s.trim();
+          }
+        }
+  
+        function mimeFromMagic(bytes) {
+          if (!bytes || bytes.length < 4) return 'image/jpeg';
+          if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) return 'image/png';
+          if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return 'image/gif';
+          if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return 'image/webp';
+          return 'image/jpeg';
+        }
+  
+        function parseFlacPictureBlock(block) {
+          if (!block || block.length < 32) return null;
+          var v = new DataView(block.buffer, block.byteOffset, block.byteLength);
+          var picType = v.getUint32(0);
+          var mimeLen = v.getUint32(4);
+          if (8 + mimeLen + 20 > block.length) return null;
+          var mime = new TextDecoder('ascii').decode(block.subarray(8, 8 + mimeLen)) || 'image/jpeg';
+          var descLen = v.getUint32(8 + mimeLen);
+          var dataLenOffset = 8 + mimeLen + 4 + descLen + 16;
+          if (dataLenOffset + 4 > block.length) return null;
+          var dataLen = v.getUint32(dataLenOffset);
+          var imgStart = dataLenOffset + 4;
+          if (imgStart + dataLen > block.length) return null;
+          var imgBytes = block.subarray(imgStart, imgStart + dataLen);
+          if (!mime || mime === '-->') mime = mimeFromMagic(imgBytes);
+          return { picType: picType, mime: mime, bytes: imgBytes };
+        }
+  
+        function parseID3v2(bytes) {
+          var res = { title: '', artist: '', cover: null };
+          if (bytes.length < 10 || bytes[0] !== 0x49 || bytes[1] !== 0x44 || bytes[2] !== 0x33) return res;
+          var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          var ver = bytes[3];
+          var flags = bytes[5];
+          var tagSize = readSynchsafe(view, 6);
+          var pos = 10;
+          var end = Math.min(bytes.length, 10 + tagSize);
+  
+          if (ver >= 3 && (flags & 0x40) && pos + 4 <= end) {
+            var extSize = ver === 4 ? readSynchsafe(view, pos) : view.getUint32(pos);
+            pos += (ver === 4 ? extSize : extSize + 4);
+          }
+  
+          var bestPicPriority = -1;
+          while (pos < end) {
+            if (bytes[pos] === 0) break;
+            var frameId, frameSize, frameFlags = 0, headerLen;
+            if (ver === 2) {
+              if (pos + 6 > end) break;
+              frameId = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2]);
+              frameSize = (bytes[pos + 3] << 16) | (bytes[pos + 4] << 8) | bytes[pos + 5];
+              headerLen = 6;
+            } else {
+              if (pos + 10 > end) break;
+              frameId = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]);
+              frameSize = ver === 4 ? readSynchsafe(view, pos + 4) : view.getUint32(pos + 4);
+              frameFlags = view.getUint16(pos + 8);
+              headerLen = 10;
+            }
+            if (frameSize <= 0 || pos + headerLen + frameSize > end) break;
+            var rawFrame = bytes.subarray(pos + headerLen, pos + headerLen + frameSize);
+            pos += headerLen + frameSize;
+  
+            var isUnsync = (ver === 4 && ((flags & 0x80) || (frameFlags & 0x0002)));
+            var hasDataLen = (ver === 4 && (frameFlags & 0x0001));
+            if (hasDataLen && rawFrame.length > 4) rawFrame = rawFrame.subarray(4);
+            var frame = isUnsync ? deunsync(rawFrame) : rawFrame;
+  
+            if ((frameId === 'TIT2' || frameId === 'TT2') && frame.length > 1 && !res.title) {
+              res.title = decodeText(frame.subarray(1), frame[0]);
+            } else if ((frameId === 'TPE1' || frameId === 'TP1') && frame.length > 1 && !res.artist) {
+              res.artist = decodeText(frame.subarray(1), frame[0]);
+            } else if (frameId === 'APIC' && frame.length > 4) {
+              var enc = frame[0];
+              var p = 1;
+              var mimeEnd = p;
+              while (mimeEnd < frame.length && frame[mimeEnd] !== 0) mimeEnd++;
+              var mime = new TextDecoder('ascii').decode(frame.subarray(p, mimeEnd)).toLowerCase();
+              p = mimeEnd + 1;
+              if (p >= frame.length) continue;
+              var picType = frame[p++];
+              if (enc === 1 || enc === 2) {
+                while (p + 1 < frame.length && !(frame[p] === 0 && frame[p + 1] === 0)) p += 2;
+                p += 2;
+              } else {
+                while (p < frame.length && frame[p] !== 0) p++;
+                p += 1;
+              }
+              if (p < frame.length) {
+                var imgBytes = frame.subarray(p);
+                if (!mime || mime === 'jpg') mime = mimeFromMagic(imgBytes);
+                var priority = picType === 3 ? 10 : (picType === 0 ? 5 : 1);
+                if (priority > bestPicPriority) {
+                  bestPicPriority = priority;
+                  res.cover = new Blob([imgBytes], { type: mime });
+                }
+              }
+            } else if (frameId === 'PIC' && frame.length > 6) {
+              var enc2 = frame[0];
+              var fmtStr = String.fromCharCode(frame[1], frame[2], frame[3]).toUpperCase();
+              var picType2 = frame[4];
+              var p2 = 5;
+              if (enc2 === 1 || enc2 === 2) {
+                while (p2 + 1 < frame.length && !(frame[p2] === 0 && frame[p2 + 1] === 0)) p2 += 2;
+                p2 += 2;
+              } else {
+                while (p2 < frame.length && frame[p2] !== 0) p2++;
+                p2 += 1;
+              }
+              if (p2 < frame.length) {
+                var imgBytes2 = frame.subarray(p2);
+                var mime2 = fmtStr === 'PNG' ? 'image/png' : mimeFromMagic(imgBytes2);
+                var priority2 = picType2 === 3 ? 10 : 1;
+                if (priority2 > bestPicPriority) {
+                  bestPicPriority = priority2;
+                  res.cover = new Blob([imgBytes2], { type: mime2 });
+                }
+              }
+            }
+          }
+          return res;
+        }
+  
+        function parseVorbisComments(bytes, res) {
+          if (bytes.length < 8) return;
+          var v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          var vendorLen = v.getUint32(0, true);
+          var p = 4 + vendorLen;
+          if (p + 4 > bytes.length) return;
+          var count = v.getUint32(p, true);
+          p += 4;
+          var bestPri = -1;
+          for (var i = 0; i < count && p + 4 <= bytes.length; i++) {
+            var len = v.getUint32(p, true);
+            p += 4;
+            if (len <= 0 || p + len > bytes.length) break;
+            var entry = new TextDecoder('utf-8').decode(bytes.subarray(p, p + len));
+            p += len;
+            var eq = entry.indexOf('=');
+            if (eq === -1) continue;
+            var key = entry.slice(0, eq).toUpperCase();
+            var val = entry.slice(eq + 1);
+            if (key === 'TITLE' && !res.title) res.title = val.trim();
+            else if (key === 'ARTIST' && !res.artist) res.artist = val.trim();
+            else if (key === 'METADATA_BLOCK_PICTURE') {
+              try {
+                var bin = atob(val.trim());
+                var arr = new Uint8Array(bin.length);
+                for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+                var pic = parseFlacPictureBlock(arr);
+                if (pic) {
+                  var pri = pic.picType === 3 ? 10 : 1;
+                  if (pri > bestPri) {
+                    bestPri = pri;
+                    res.cover = new Blob([pic.bytes], { type: pic.mime });
+                  }
+                }
+              } catch (e) {}
+            }
+          }
+        }
+  
+        function parseFLAC(bytes) {
+          var res = { title: '', artist: '', cover: null };
+          if (bytes.length < 8 || bytes[0] !== 0x66 || bytes[1] !== 0x4C || bytes[2] !== 0x61 || bytes[3] !== 0x43) return res;
+          var pos = 4, bestPri = -1;
+          while (pos + 4 <= bytes.length) {
+            var h = bytes[pos];
+            var isLast = (h & 0x80) !== 0;
+            var type = h & 0x7F;
+            var len = (bytes[pos + 1] << 16) | (bytes[pos + 2] << 8) | bytes[pos + 3];
+            pos += 4;
+            if (pos + len > bytes.length) break;
+            var block = bytes.subarray(pos, pos + len);
+            pos += len;
+            if (type === 4) {
+              parseVorbisComments(block, res);
+            } else if (type === 6) {
+              var pic = parseFlacPictureBlock(block);
+              if (pic) {
+                var pri = pic.picType === 3 ? 10 : 1;
+                if (pri > bestPri) {
+                  bestPri = pri;
+                  res.cover = new Blob([pic.bytes], { type: pic.mime });
+                }
+              }
+            }
+            if (isLast) break;
+          }
+          return res;
+        }
+  
+        function parseMP4(bytes) {
+          var res = { title: '', artist: '', cover: null };
+          if (bytes.length < 12 || bytes[4] !== 0x66 || bytes[5] !== 0x74 || bytes[6] !== 0x79 || bytes[7] !== 0x70) return res;
+          var v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  
+          function fourCC(off) {
+            return String.fromCharCode(bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]);
+          }
+  
+          function walk(start, end) {
+            var p = start;
+            while (p + 8 <= end) {
+              var size = v.getUint32(p);
+              var type = fourCC(p + 4);
+              var hdr = 8;
+              if (size === 1 && p + 16 <= end) {
+                size = Number(v.getBigUint64(p + 8));
+                hdr = 16;
+              } else if (size === 0) {
+                size = end - p;
+              }
+              if (size < hdr || p + size > end) break;
+              var bodyStart = p + hdr;
+              var bodyEnd = p + size;
+  
+              if (type === 'moov' || type === 'udta' || type === 'ilst') {
+                walk(bodyStart, bodyEnd);
+              } else if (type === 'meta' && bodyStart + 4 <= bodyEnd) {
+                walk(bodyStart + 4, bodyEnd);
+              } else if (type === 'covr' || type === '©nam' || type === '©ART') {
+                var q = bodyStart;
+                while (q + 16 <= bodyEnd) {
+                  var dSize = v.getUint32(q);
+                  var dType = fourCC(q + 4);
+                  if (dSize < 16 || q + dSize > bodyEnd) break;
+                  if (dType === 'data') {
+                    var indicator = v.getUint32(q + 8);
+                    var payload = bytes.subarray(q + 16, q + dSize);
+                    if (type === 'covr' && !res.cover) {
+                      var mime = indicator === 14 ? 'image/png' : (indicator === 13 ? 'image/jpeg' : mimeFromMagic(payload));
+                      res.cover = new Blob([payload], { type: mime });
+                    } else if (type === '©nam' && !res.title) {
+                      res.title = new TextDecoder('utf-8').decode(payload).trim();
+                    } else if (type === '©ART' && !res.artist) {
+                      res.artist = new TextDecoder('utf-8').decode(payload).trim();
+                    }
+                  }
+                  q += dSize;
+                }
+              }
+              p += size;
+            }
+          }
+          walk(0, bytes.length);
+          return res;
+        }
+  
+        function parseOgg(bytes) {
+          var res = { title: '', artist: '', cover: null };
+          if (bytes.length < 32 || bytes[0] !== 0x4F || bytes[1] !== 0x67 || bytes[2] !== 0x67 || bytes[3] !== 0x53) return res;
+          for (var i = 0; i < bytes.length - 16; i++) {
+            if (bytes[i] === 0x03 && bytes[i + 1] === 0x76 && bytes[i + 2] === 0x6F &&
+                bytes[i + 3] === 0x72 && bytes[i + 4] === 0x62 && bytes[i + 5] === 0x69 && bytes[i + 6] === 0x73) {
+              parseVorbisComments(bytes.subarray(i + 7), res);
+              break;
+            }
+            if (bytes[i] === 0x4F && bytes[i + 1] === 0x70 && bytes[i + 2] === 0x75 && bytes[i + 3] === 0x73 &&
+                bytes[i + 4] === 0x54 && bytes[i + 5] === 0x61 && bytes[i + 6] === 0x67 && bytes[i + 7] === 0x73) {
+              parseVorbisComments(bytes.subarray(i + 8), res);
+              break;
+            }
+          }
+          return res;
+        }
+  
+        function extractAudioMetadata(file) {
+          var sliceSize = Math.min(file.size, 6 * 1024 * 1024);
+          return file.slice(0, sliceSize).arrayBuffer().then(function (buf) {
+            var bytes = new Uint8Array(buf);
+            if (bytes.length >= 3 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
+              return parseID3v2(bytes);
+            }
+            if (bytes.length >= 4 && bytes[0] === 0x66 && bytes[1] === 0x4C && bytes[2] === 0x61 && bytes[3] === 0x43) {
+              return parseFLAC(bytes);
+            }
+            if (bytes.length >= 8 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+              return parseMP4(bytes);
+            }
+            if (bytes.length >= 4 && bytes[0] === 0x4F && bytes[1] === 0x67 && bytes[2] === 0x67 && bytes[3] === 0x53) {
+              return parseOgg(bytes);
+            }
+            return { title: '', artist: '', cover: null };
+          }).catch(function () {
+            return { title: '', artist: '', cover: null };
+          });
+        }
+  
+        /* =========================================================================
+           Dynamic Vinyl Grooves & Center Label Cover Art Renderer
+           ========================================================================= */
+        var groovesEl = $('#grooves');
+        var labelCoverGroup = $('#labelCoverGroup');
+        var labelCoverImg = $('#labelCoverImg');
+        var labelDefaultTypo = $('#labelDefaultTypo');
+  
+        function buildGrooves(count) {
+          groovesEl.innerHTML = '';
+          var ns = 'http://www.w3.org/2000/svg', seed = 7, frag = document.createDocumentFragment();
+          function rnd() {
+            seed = (seed * 16807) % 2147483647;
+            return seed / 2147483647;
+          }
+          function add(r, col, op, w) {
+            var c = document.createElementNS(ns, 'circle');
+            c.setAttribute('cx', 300);
+            c.setAttribute('cy', 300);
+            c.setAttribute('r', r.toFixed(2));
+            c.setAttribute('stroke', col);
+            c.setAttribute('stroke-opacity', op.toFixed(3));
+            c.setAttribute('stroke-width', w);
+            frag.appendChild(c);
+          }
+          var r;
+          for (r = 265.2; r <= 281.2; r += 1.6) {
+            add(r, '#FFFFFF', 0.025 + rnd() * 0.035, 0.65);
+            add(r - 0.55, '#000000', 0.35, 0.55);
+          }
+          var nBands = count > 0 ? count : 8;
+          var m = bandMetrics(nBands);
+          for (var i = 0; i < nBands; i++) {
+            var o = BAND_O - i * m.w, inn = o - m.g;
+            for (r = inn; r <= o; r += 1.15) {
+              var mod = 0.03 + rnd() * 0.095;
+              add(r, '#FFFFFF', mod, 0.58);
+              add(r - 0.48, '#000000', 0.42, 0.52);
+            }
+            if (i < nBands - 1) {
+              var landR = inn - (m.w - m.g) * 0.5;
+              add(landR, '#FFFFFF', 0.075, 1.35);
+            }
+          }
+          for (r = 103.5; r <= 116.5; r += 3.2) {
+            add(r, '#FFFFFF', 0.035 + rnd() * 0.025, 0.65);
+          }
+          add(102.2, '#FFFFFF', 0.09, 0.85);
+          groovesEl.appendChild(frag);
+        }
+  
+        function updateDiscCover() {
+          var cur = tracks[idx];
+          if (cur && cur.coverUrl) {
+            labelCoverImg.setAttribute('href', cur.coverUrl);
+            labelCoverImg.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', cur.coverUrl);
+            labelCoverGroup.style.display = '';
+            labelDefaultTypo.style.display = 'none';
+          } else {
+            labelCoverImg.removeAttribute('href');
+            labelCoverGroup.style.display = 'none';
+            labelDefaultTypo.style.display = '';
+          }
+        }
+  
+        buildGrooves(0);
+  
+        /* =========================================================================
+           Exact Tonearm Radial Positioning Math (Binary Search Solver)
+           ========================================================================= */
+        function dist(th) {
+          var a = th * Math.PI / 180;
+          var cosA = Math.cos(a), sinA = Math.sin(a);
+          var tipX = PX + DX0 * cosA - DY0 * sinA;
+          var tipY = PY + DX0 * sinA + DY0 * cosA;
+          return Math.hypot(tipX - CX, tipY - CY);
+        }
+  
+        function thetaFor(d) {
+          var lo = -6, hi = 40;
+          for (var i = 0; i < 30; i++) {
+            var m = (lo + hi) / 2;
+            if (dist(m) > d) lo = m;
+            else hi = m;
+          }
+          return (lo + hi) / 2;
+        }
+  
+        function needleD(i, p) {
+          var m = bandMetrics(tracks.length);
+          return BAND_O - i * m.w - p * m.g;
+        }
+  
+        /* =========================================================================
+           HTMLAudioElement + Web Audio API (Vinyl Crackle & Needle Thump)
+           ========================================================================= */
+        var audioEl = new Audio();
+        audioEl.preload = 'metadata';
+        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var mutedUntilNeedleLands = false;
+  
+        var ac = null, master, cGain, mediaSrc = null;
+        var musicAnalyser = null, analyserData = null, innerBreath = 0, outerBreath = 0;
+        var guideArcsEl = document.querySelector('.guide-arcs');
+        var fxEnabled = true;
+        var noiseLevel = 0.48;
+        var repeatOne = false;
+        var volumeLevel = 0.60;
+        audioEl.volume = volumeLevel;
+  
+        function initAudio() {
+          if (ac) return true;
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return false;
+          try {
+            ac = new AC();
+            master = ac.createGain();
+            master.gain.value = volumeLevel;
+            audioEl.volume = 1;
+            master.connect(ac.destination);
+  
+            musicAnalyser = ac.createAnalyser();
+            musicAnalyser.fftSize = 256;
+            musicAnalyser.smoothingTimeConstant = 0.72;
+            analyserData = new Uint8Array(musicAnalyser.fftSize);
+  
+            mediaSrc = ac.createMediaElementSource(audioEl);
+            mediaSrc.connect(musicAnalyser);
+            musicAnalyser.connect(master);
+  
+            var hp = ac.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.value = 130;
+            var lp = ac.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 3300;
+            lp.Q.value = 0.42;
+  
+            var len = ac.sampleRate * 4, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0), i, j;
+            for (i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.014;
+            for (i = 0; i < 26; i++) {
+              var pos = Math.floor(Math.random() * (len - 200)), amp = 0.25 + Math.random() * 0.42;
+              for (j = 0; j < 64; j++) d[pos + j] += (Math.random() * 2 - 1) * amp * Math.exp(-j / 9.5);
+            }
+            var src = ac.createBufferSource();
+            src.buffer = buf;
+            src.loop = true;
+            cGain = ac.createGain();
+            cGain.gain.value = 0;
+            src.connect(cGain);
+            cGain.connect(hp);
+            hp.connect(lp);
+            lp.connect(ac.destination);
+            src.start();
+            return true;
+          } catch (e) {
+            ac = null;
+            return false;
+          }
+        }
+  
+        function thump() {
+          if (!fxEnabled || !ac) return;
+          var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+          o.frequency.setValueAtTime(90, t);
+          o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+          g.gain.setValueAtTime(0.32, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          o.connect(g);
+          g.connect(ac.destination);
+          o.start(t);
+          o.stop(t + 0.2);
+        }
+  
+        /* Soft Tactile Vinyl Slip Sound When Placing Record on Spindle */
+        function slipSound() {
+          if (!fxEnabled || !ac) return;
+          var t = ac.currentTime;
+          var len = Math.floor(ac.sampleRate * 0.14);
+          var buf = ac.createBuffer(1, len, ac.sampleRate);
+          var data = buf.getChannelData(0);
+          for (var i = 0; i < len; i++) {
+            var env = Math.sin((i / len) * Math.PI);
+            data[i] = (Math.random() * 2 - 1) * env * 0.08;
+          }
+          var src = ac.createBufferSource();
+          src.buffer = buf;
+          var bp = ac.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(520, t);
+          bp.frequency.exponentialRampToValueAtTime(240, t + 0.14);
+          bp.Q.value = 1.4;
+          var g = ac.createGain();
+          g.gain.setValueAtTime(0.45, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          src.connect(bp);
+          bp.connect(g);
+          g.connect(ac.destination);
+          src.start(t);
+        }
+  
+        function landed() {
+          settled = true;
+          if (ac && cGain) {
+            cGain.gain.setTargetAtTime(fxEnabled ? noiseLevel : 0, ac.currentTime, 0.08);
+            thump();
+          }
+          if (tracks[idx] && playing) {
+            if (Math.abs((audioEl.currentTime || 0) - elapsed) > 0.25) {
+              try { audioEl.currentTime = elapsed; } catch (e) {}
+            }
+            if (mutedUntilNeedleLands) {
+              audioEl.muted = false;
+              mutedUntilNeedleLands = false;
+            }
+            audioEl.play().catch(function () {});
+          }
+        }
+  
+        function lifted() {
+          settled = false;
+          if (ac && cGain) {
+            cGain.gain.setTargetAtTime(0, ac.currentTime, 0.05);
+          }
+          if (!audioEl.paused) {
+            elapsed = audioEl.currentTime || elapsed;
+            audioEl.pause();
+          }
+        }
+  
+        audioEl.addEventListener('ended', function () {
+          onEnd();
+        });
+  
+        /* =========================================================================
+           Tactile Record-Swap Choreography (Lift Arm -> Slide Out -> Slide In -> Cue)
+           ========================================================================= */
+        var idx = 0, elapsed = 0, playing = false, settled = false, swapping = false;
+        var omega = 0, recAngle = 0, armTheta = REST, lift = 0.22;
+        var deck = $('#deck'), discCarrier = $('#discCarrier'), rec = $('#rec'), shimmer = $('#vinylShimmer'), plinthRpmVal = $('#plinthRpmVal'), lastRpmStr = '';
+        var arm = $('#tonearmPivotGroup'), armSh = $('#tonearmShadowGroup');
+        var rowsEl = $('#rows'), emptyDropzone = $('#emptyDropzone');
+        var audioInput = $('#audioInput');
+        var swapTimer1 = null, swapTimer2 = null, swapTimer3 = null;
+
+        if (arm) {
+          function toggleArmPlayback(event) {
+            event.stopPropagation();
+            if (!swapping) setPlaying(!playing);
+          }
+          arm.addEventListener('click', toggleArmPlayback);
+          arm.addEventListener('keydown', function (event) {
+            if (event.code !== 'Enter' && event.code !== 'Space') return;
+            event.preventDefault();
+            if (event.code === 'Enter') arm.click();
+          });
+          arm.addEventListener('keyup', function (event) {
+            if (event.code !== 'Space') return;
+            event.preventDefault();
+            arm.click();
+          });
+        }
+  
+        function clearSwapTimers() {
+          if (swapTimer1) { clearTimeout(swapTimer1); swapTimer1 = null; }
+          if (swapTimer2) { clearTimeout(swapTimer2); swapTimer2 = null; }
+          if (swapTimer3) { clearTimeout(swapTimer3); swapTimer3 = null; }
+          if (mutedUntilNeedleLands) {
+            audioEl.pause();
+            audioEl.muted = false;
+            mutedUntilNeedleLands = false;
+          }
+          swapping = false;
+          deck.classList.remove('is-swapping');
+          discCarrier.style.transition = '';
+          discCarrier.style.transform = '';
+          discCarrier.style.opacity = '';
+          discCarrier.style.filter = '';
+        }
+  
+        function animateDiscEntry(onDone) {
+          if (reduceMotion) {
+            discCarrier.style.transition = '';
+            discCarrier.style.transform = '';
+            discCarrier.style.opacity = '';
+            discCarrier.style.filter = '';
+            if (onDone) onDone();
+            return;
+          }
+          discCarrier.style.transition = 'none';
+          discCarrier.style.transform = 'translate(-26%, -16%) rotate(11deg) scale(0.94)';
+          discCarrier.style.opacity = '0';
+          discCarrier.style.filter = 'drop-shadow(0 18px 22px rgba(20, 19, 18, 0.34))';
+          void discCarrier.offsetWidth;
+  
+          slipSound();
+  
+          discCarrier.style.transition =
+            'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), ' +
+            'opacity 0.28s ease-out, ' +
+            'filter 0.38s ease-out';
+          discCarrier.style.transform = 'translate(0%, 0%) rotate(0deg) scale(1)';
+          discCarrier.style.opacity = '1';
+          discCarrier.style.filter = 'drop-shadow(0 2px 4px rgba(20, 19, 18, 0.12))';
+  
+          swapTimer3 = setTimeout(function () {
+            discCarrier.style.transition = '';
+            discCarrier.style.transform = '';
+            discCarrier.style.opacity = '';
+            discCarrier.style.filter = '';
+            if (onDone) onDone();
+          }, 390);
+        }
+  
+        function swapToTrack(newIdx, autoPlay) {
+          if (newIdx < 0 || newIdx >= tracks.length) return;
+          if (swapping) return;
+          try { localStorage.setItem('hakune-music-last-track', tracks[newIdx].audioUrl || ''); } catch (e) {}
+          clearSwapTimers();
+  
+          if (settled) lifted();
+          playing = !!autoPlay;
+          if (playing && initAudio() && ac.state === 'suspended') {
+            try { ac.resume(); } catch (e) {}
+          }
+  
+          // Prime playback silently in the click handler so the browser grants media
+          // playback, then begin audible playback when the needle lands.
+          loadTrackSource(newIdx, true);
+          if (playing) {
+            audioEl.muted = true;
+            mutedUntilNeedleLands = true;
+            audioEl.play().catch(function () {
+              audioEl.muted = false;
+              mutedUntilNeedleLands = false;
+            });
+          }
+  
+          if (reduceMotion || newIdx === idx) {
+            idx = newIdx;
+            renderUI();
+            return;
+          }
+  
+          /* Step 1: Begin swapping — tonearm lifts clear of the vinyl rim while old disc decelerates */
+          swapping = true;
+          deck.classList.add('is-swapping');
+  
+          /* Highlight target track in the tracklist immediately for crisp UI feedback */
+          var items = rowsEl.querySelectorAll('.track-item');
+          items.forEach(function (li, i) {
+            li.classList.toggle('active', i === newIdx);
+            var button = li.querySelector('.track-btn');
+            if (button) button.setAttribute('aria-current', i === newIdx ? 'true' : 'false');
+          });
+          updateTrackIndicator(newIdx);
+          document.body.classList.toggle('is-playing', playing);
+  
+          var armClearDelay = armTheta > -4 ? 170 : 40;
+  
+          swapTimer1 = setTimeout(function () {
+            /* Step 2: Lift & slide outgoing vinyl off the center spindle */
+            discCarrier.style.transition =
+              'transform 0.30s cubic-bezier(0.4, 0, 0.85, 0.35), ' +
+              'opacity 0.24s ease-in, ' +
+              'filter 0.30s ease-out';
+            discCarrier.style.transform = 'translate(-34%, 15%) rotate(-13deg) scale(0.93)';
+            discCarrier.style.opacity = '0';
+            discCarrier.style.filter = 'drop-shadow(0 18px 24px rgba(20, 19, 18, 0.36))';
+  
+            swapTimer2 = setTimeout(function () {
+              /* Step 3: Swap track state, update center label cover art, reset platter angle, and seat new disc */
+              idx = newIdx;
+              omega = 0;
+              recAngle = 0;
+              rec.style.transform = 'rotate(0deg)';
+              renderUI();
+  
+              animateDiscEntry(function () {
+                swapping = false;
+                deck.classList.remove('is-swapping');
+              });
+            }, 310);
+          }, armClearDelay);
+        }
+  
+        /* =========================================================================
+           Tracklist Rendering & Upload Management
+           ========================================================================= */
+        function loadTrackSource(i, resetTime) {
+          var tr = tracks[i];
+          if (!tr) {
+            audioEl.pause();
+            audioEl.removeAttribute('src');
+            audioEl.load();
+            elapsed = 0;
+            return;
+          }
+          if (audioEl.src !== tr.audioUrl) {
+            audioEl.src = tr.audioUrl;
+            audioEl.load();
+          }
+          if (resetTime) {
+            elapsed = 0;
+            try { audioEl.currentTime = 0; } catch (e) {}
+          }
+        }
+  
+        function renderTracklist() {
+          var N = tracks.length;
+          if (N === 0) {
+            emptyDropzone.hidden = false;
+            rowsEl.hidden = true;
+            rowsEl.innerHTML = '';
+            updateDiscCover();
+            return;
+          }
+  
+          emptyDropzone.hidden = true;
+          rowsEl.hidden = false;
+          rowsEl.innerHTML = '';
+
+          var indicator = document.createElement('span');
+          indicator.className = 'track-active-indicator';
+          indicator.setAttribute('aria-hidden', 'true');
+  
+          tracks.forEach(function (tr, i) {
+            var li = document.createElement('li');
+            li.className = 'track-item' + (i === idx ? ' active' : '');
+            li.style.setProperty('--track-delay', (i * 45) + 'ms');
+  
+            var thumbHtml = tr.coverUrl
+              ? '<img src="' + tr.coverUrl + '" alt="">'
+              : '';
+  
+            li.innerHTML =
+              '<button type="button" class="track-btn" aria-current="' + (i === idx ? 'true' : 'false') + '">' +
+                '<span class="track-idx">' +
+                  '<span class="idx-num">' + String(i + 1).padStart(2, '0') + '</span>' +
+                  '<span class="eq-bars"><i></i><i></i><i></i></span>' +
+                '</span>' +
+                '<span class="track-cover-thumb" aria-hidden="true">' + thumbHtml + '</span>' +
+                '<span class="track-meta">' +
+                  '<span class="track-title">' + escapeHtml(tr.title) + '</span>' +
+                  '<span class="track-sub">' + escapeHtml(tr.sub) + '</span>' +
+                '</span>' +
+                '<span class="track-dur">' + fmt(tr.dur) + '</span>' +
+              '</button>' +
+              '<div class="track-actions">' +
+                '<button type="button" class="row-icon-btn" data-act="remove" title="' + (uiLanguage === 'ja' ? '曲を削除' : '移除曲目') + '" aria-label="' + (uiLanguage === 'ja' ? '曲を削除' : '移除曲目') + '">×</button>' +
+              '</div>';
+  
+            li.querySelector('.track-btn').addEventListener('click', function () {
+              select(i);
+            });
+            li.querySelector('[data-act="remove"]').addEventListener('click', function (e) {
+              e.stopPropagation();
+              removeTrack(i);
+            });
+  
+            rowsEl.appendChild(li);
+          });
+
+          rowsEl.appendChild(indicator);
+          updateTrackIndicator();
+  
+          updateDiscCover();
+        }
+
+        function updateTrackIndicator(targetIndex) {
+          var indicator = rowsEl.querySelector('.track-active-indicator');
+          var items = rowsEl.querySelectorAll('.track-item');
+          var activeItem = items[targetIndex == null ? idx : targetIndex];
+          if (!indicator || !activeItem) return;
+          indicator.style.setProperty('--indicator-y', activeItem.offsetTop + 'px');
+          indicator.style.height = activeItem.offsetHeight + 'px';
+        }
+  
+        function renderUI() {
+          var items = rowsEl.querySelectorAll('.track-item');
+          items.forEach(function (li, i) {
+            li.classList.toggle('active', i === idx);
+            var button = li.querySelector('.track-btn');
+            if (button) button.setAttribute('aria-current', i === idx ? 'true' : 'false');
+          });
+          updateTrackIndicator();
+          document.body.classList.toggle('is-playing', playing && tracks.length > 0);
+          if (arm) arm.setAttribute('aria-pressed', String(playing));
+          updateDiscCover();
+        }
+  
+        function setPlaying(v) {
+          if (tracks.length === 0) {
+            playing = false;
+            renderUI();
+  
+            return;
+          }
+          playing = v;
+          if (v) {
+            if (initAudio() && ac.state === 'suspended') {
+              try { ac.resume(); } catch (e) {}
+            }
+            loadTrackSource(idx, false);
+            audioEl.muted = true;
+            mutedUntilNeedleLands = true;
+            audioEl.play().catch(function () {
+              audioEl.muted = false;
+              mutedUntilNeedleLands = false;
+            });
+          } else {
+            if (!audioEl.paused) elapsed = audioEl.currentTime || elapsed;
+            if (settled) lifted();
+            else audioEl.pause();
+            if (mutedUntilNeedleLands) {
+              audioEl.muted = false;
+              mutedUntilNeedleLands = false;
+            }
+          }
+          renderUI();
+        }
+  
+        function goTo(i) {
+          swapToTrack(i, playing);
+        }
+  
+        function select(i) {
+          if (swapping) return;
+          if (i === idx && !swapping) {
+            setPlaying(!playing);
+          } else {
+            swapToTrack(i, true);
+          }
+        }
+  
+        function onEnd() {
+          if (idx < tracks.length - 1) {
+            swapToTrack(idx + 1, true);
+          } else {
+            swapToTrack(0, false);
+          }
+        }
+  
+        function removeTrack(i) {
+          clearSwapTimers();
+          swapping = false;
+          deck.classList.remove('is-swapping');
+          discCarrier.style.transition = '';
+          discCarrier.style.transform = '';
+          discCarrier.style.opacity = '';
+          discCarrier.style.filter = '';
+  
+          var removed = tracks.splice(i, 1)[0];
+          if (removed) {
+            if (removed.audioUrl) URL.revokeObjectURL(removed.audioUrl);
+            if (removed.coverUrl) URL.revokeObjectURL(removed.coverUrl);
+          }
+          buildGrooves(tracks.length);
+  
+          if (tracks.length === 0) {
+            if (settled) lifted();
+            playing = false;
+            idx = 0;
+            loadTrackSource(-1, true);
+            renderTracklist();
+            renderUI();
+            return;
+          }
+  
+          if (i === idx) {
+            if (settled) lifted();
+            var nextIdx = Math.min(idx, tracks.length - 1);
+            idx = nextIdx;
+            loadTrackSource(idx, true);
+            renderTracklist();
+            renderUI();
+            animateDiscEntry();
+          } else {
+            if (i < idx) idx -= 1;
+            renderTracklist();
+            renderUI();
+          }
+        }
+  
+        function probeAudioDuration(url) {
+          return new Promise(function (resolve) {
+            var probe = new Audio();
+            probe.preload = 'metadata';
+            var done = false;
+            function finish(val) {
+              if (done) return;
+              done = true;
+              probe.removeAttribute('src');
+              probe.load();
+              resolve(isFinite(val) && val > 0 ? val : 180);
+            }
+            probe.addEventListener('loadedmetadata', function () { finish(probe.duration); });
+            probe.addEventListener('error', function () { finish(180); });
+            setTimeout(function () { finish(180); }, 2500);
+            probe.src = url;
+          });
+        }
+  
+        function handleAudioFiles(fileList) {
+          var files = Array.prototype.slice.call(fileList || []).filter(function (f) {
+            return f && (f.type.indexOf('audio/') === 0 || /\.(mp3|flac|wav|m4a|aac|ogg|opus|webm)$/i.test(f.name));
+          });
+          if (!files.length) return;
+  
+          var wasEmpty = tracks.length === 0;
+  
+          Promise.all(files.map(function (file) {
+            var audioUrl = URL.createObjectURL(file);
+            var baseName = file.name.replace(/\.[^.]+$/, '');
+            return Promise.all([
+              extractAudioMetadata(file),
+              probeAudioDuration(audioUrl)
+            ]).then(function (pair) {
+              var meta = pair[0];
+              var duration = pair[1];
+              var coverUrl = meta.cover ? URL.createObjectURL(meta.cover) : null;
+              var title = meta.title || baseName;
+              var sub = meta.artist ? meta.artist : (uiLanguage === 'ja' ? 'LOCAL AUDIO · ローカル音源' : 'LOCAL AUDIO · 本地音频');
+              return {
+                title: title,
+                sub: sub,
+                dur: duration,
+                audioUrl: audioUrl,
+                coverUrl: coverUrl
+              };
+            });
+          })).then(function (newItems) {
+            tracks = tracks.concat(newItems);
+            buildGrooves(tracks.length);
+            if (wasEmpty) {
+              idx = 0;
+              loadTrackSource(0, true);
+              renderTracklist();
+              renderUI();
+              swapping = true;
+              deck.classList.add('is-swapping');
+              setPlaying(true);
+              animateDiscEntry(function () {
+                swapping = false;
+                deck.classList.remove('is-swapping');
+              });
+            } else {
+              renderTracklist();
+              renderUI();
+            }
+          });
+        }
+  
+        /* Film/Vinyl Crackle Sound Effect Toggle */
+        var fxToggle = $('#noiseToggle');
+        var noiseRange = $('#noiseLevel');
+        var drawerVolumeControl = $('#drawerVolumeControl');
+        var drawerVolumeFill = $('#drawerVolumeFill');
+        var drawerVolumeThumb = $('#drawerVolumeThumb');
+        var drawerVolumeValue = $('#drawerVolumeValue');
+        var noiseFader = $('#noiseFaderControl');
+        var noiseFaderFill = $('#noiseFaderFill');
+        var noiseFaderThumb = $('#noiseFaderThumb');
+        function setVolume(value) {
+          volumeLevel = Math.min(1, Math.max(0, value));
+          var percentage = Math.round(volumeLevel * 100);
+          drawerVolumeFill.style.width = percentage + '%';
+          drawerVolumeThumb.style.left = percentage + '%';
+          drawerVolumeValue.textContent = percentage === 0 ? (uiLanguage === 'ja' ? 'ミュート' : '静音') : percentage + '%';
+          drawerVolumeValue.classList.toggle('is-active', percentage === 0);
+          drawerVolumeControl.setAttribute('aria-valuenow', String(percentage));
+          if (ac && master) {
+            audioEl.volume = 1;
+            master.gain.setTargetAtTime(volumeLevel, ac.currentTime, 0.015);
+          } else {
+            audioEl.volume = volumeLevel;
+          }
+        }
+        function renderNoiseFader() {
+          var percentage = Number(noiseRange.value);
+          noiseFaderFill.style.width = percentage + '%';
+          noiseFaderThumb.style.left = percentage + '%';
+          noiseFader.setAttribute('aria-valuenow', String(percentage));
+        }
+        function setCrackleIntensity(value) {
+          noiseLevel = Math.min(1, Math.max(0, value));
+          var percentage = Math.round(noiseLevel * 100);
+          noiseRange.value = String(percentage);
+          renderNoiseFader();
+          $('#noiseValue').textContent = percentage + '%';
+          if (ac && cGain) {
+            cGain.gain.setTargetAtTime(fxEnabled && settled ? noiseLevel : 0, ac.currentTime, 0.06);
+          }
+        }
+        function bindDrawerSlider(element, onChange) {
+          var dragging = false;
+          function ratioFromEvent(event) {
+            var rect = element.getBoundingClientRect();
+            if (!rect.width) return 0;
+            return Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+          }
+          element.addEventListener('click', function (event) { event.stopPropagation(); });
+          element.addEventListener('pointerdown', function (event) {
+            if (element.getAttribute('aria-disabled') === 'true') return;
+            event.stopPropagation();
+            dragging = true;
+            try { element.setPointerCapture(event.pointerId); } catch (err) {}
+            onChange(ratioFromEvent(event));
+          });
+          element.addEventListener('pointermove', function (event) {
+            if (!dragging) return;
+            event.stopPropagation();
+            onChange(ratioFromEvent(event));
+          });
+          function stopDrag(event) {
+            if (!dragging) return;
+            event.stopPropagation();
+            dragging = false;
+            try { element.releasePointerCapture(event.pointerId); } catch (err) {}
+          }
+          element.addEventListener('pointerup', stopDrag);
+          element.addEventListener('pointercancel', stopDrag);
+          element.addEventListener('keydown', function (event) {
+            if (element.getAttribute('aria-disabled') === 'true') return;
+            var current = Number(element.getAttribute('aria-valuenow')) / 100;
+            if (event.code === 'ArrowRight' || event.code === 'ArrowUp') current += 0.05;
+            else if (event.code === 'ArrowLeft' || event.code === 'ArrowDown') current -= 0.05;
+            else return;
+            event.preventDefault();
+            onChange(Math.min(1, Math.max(0, current)));
+          });
+        }
+        bindDrawerSlider(drawerVolumeControl, setVolume);
+        bindDrawerSlider(noiseFader, setCrackleIntensity);
+        setVolume(volumeLevel);
+        renderNoiseFader();
+        var drawerToggle = $('#drawerToggle');
+        var drawerPanel = $('#drawerPanel');
+        var archiveStage = document.querySelector('.archive-stage');
+        drawerToggle.addEventListener('click', function () {
+          var open = !archiveStage.classList.contains('has-drawer');
+          archiveStage.classList.toggle('has-drawer', open);
+          drawerToggle.setAttribute('aria-expanded', String(open));
+          drawerPanel.inert = !open;
+        });
+        $('#repeatToggle').addEventListener('click', function (event) {
+          repeatOne = !repeatOne;
+          audioEl.loop = repeatOne;
+          event.currentTarget.setAttribute('aria-checked', String(repeatOne));
+          event.currentTarget.classList.toggle('is-on', repeatOne);
+        });
+        function setFx(v) {
+          fxEnabled = !!v;
+          fxToggle.setAttribute('aria-checked', fxEnabled ? 'true' : 'false');
+          fxToggle.classList.toggle('is-on', fxEnabled);
+          noiseFader.classList.toggle('is-disabled', !fxEnabled);
+          noiseRange.disabled = !fxEnabled;
+          noiseFader.setAttribute('aria-disabled', String(!fxEnabled));
+          if (ac && cGain) {
+            cGain.gain.setTargetAtTime(fxEnabled && settled ? noiseLevel : 0, ac.currentTime, 0.06);
+          }
+        }
+        fxToggle.addEventListener('click', function () {
+          setFx(!fxEnabled);
+        });
+  
+        /* Deck Click & Keyboard Controls */
+        deck.addEventListener('click', function (event) {
+          if (!event.target.closest('#rec')) return;
+          if (swapping) return;
+          setPlaying(!playing);
+        });
+        discCarrier.addEventListener('keydown', function (event) {
+          if (event.code !== 'Space' && event.code !== 'Enter') return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (!swapping) setPlaying(!playing);
+        });
+  
+        /* Smooth 60fps Mechanical Turntable & Tonearm Animation Loop */
+        var last = performance.now();
+        function frame(now) {
+          var dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+  
+          var activePlay = playing && tracks.length > 0 && !swapping;
+          var targetBreath = 0;
+          if (activePlay && !reduceMotion && musicAnalyser && analyserData) {
+            musicAnalyser.getByteTimeDomainData(analyserData);
+            var sumSquares = 0;
+            for (var sampleIndex = 0; sampleIndex < analyserData.length; sampleIndex++) {
+              var sample = (analyserData[sampleIndex] - 128) / 128;
+              sumSquares += sample * sample;
+            }
+            targetBreath = Math.min(1, Math.sqrt(sumSquares / analyserData.length) * 5.2);
+          }
+          var innerBreathRate = targetBreath > innerBreath ? 0.11 : 0.32;
+          var outerBreathRate = targetBreath > outerBreath ? 0.38 : 0.58;
+          innerBreath += (targetBreath - innerBreath) * (1 - Math.exp(-dt / innerBreathRate));
+          outerBreath += (targetBreath - outerBreath) * (1 - Math.exp(-dt / outerBreathRate));
+          if (guideArcsEl && !reduceMotion) {
+            guideArcsEl.style.setProperty('--guide-inner-scale', (1 + innerBreath * 0.055).toFixed(4));
+            guideArcsEl.style.setProperty('--guide-outer-scale', (1 + outerBreath * 0.09).toFixed(4));
+            guideArcsEl.style.setProperty('--guide-inner-opacity', (0.6 + innerBreath * 0.32).toFixed(3));
+            guideArcsEl.style.setProperty('--guide-outer-opacity', (0.35 + outerBreath * 0.4).toFixed(3));
+          }
+          omega += ((activePlay ? 200 : 0) - omega) * (1 - Math.exp(-dt / (activePlay ? 0.45 : 0.65)));
+          var liveRpm = omega / 6;
+          var rpmStr = liveRpm < 0.05 ? '0.0' : (Math.abs(liveRpm - 33.333) < 0.08 ? '33.3' : liveRpm.toFixed(1));
+          if (plinthRpmVal && rpmStr !== lastRpmStr) {
+            lastRpmStr = rpmStr;
+            plinthRpmVal.textContent = rpmStr;
+          }
+          recAngle = (recAngle + omega * dt) % 360;
+          rec.style.transform = 'rotate(' + recAngle.toFixed(2) + 'deg)';
+          var rad = recAngle * Math.PI / 180;
+          shimmer.style.transform = 'rotate(' + (Math.sin(rad) * 1.6).toFixed(2) + 'deg)';
+  
+          if (settled && !audioEl.paused) {
+            elapsed = audioEl.currentTime || 0;
+          }
+  
+          var curTrack = tracks[idx];
+          var dur = (curTrack && isFinite(curTrack.dur) && curTrack.dur > 0) ? curTrack.dur : 180;
+          var p = Math.min(1, Math.max(0, elapsed / dur));
+          var target = activePlay ? thetaFor(needleD(idx, p)) : REST;
+          var diff = target - armTheta;
+          if (Math.abs(diff) < 0.04) {
+            armTheta = target;
+          } else {
+            var rate = activePlay ? 3.8 : (swapping ? 7.2 : 5.2);
+            var stepArm = diff * (1 - Math.exp(-dt * rate));
+            var minStep = (activePlay ? 3.5 : (swapping ? 11.0 : 7.5)) * dt;
+            if (Math.abs(stepArm) < minStep) {
+              stepArm = Math.sign(diff) * Math.min(Math.abs(diff), minStep);
+            }
+            armTheta += stepArm;
+          }
+  
+          var near = activePlay && Math.abs(target - armTheta) < 0.35;
+          if (near && !settled) landed();
+          else if (!near && settled) lifted();
+  
+          /* Lift while traversing or swapping, then seat smoothly into the tonearm rest cradle at REST */
+          var liftT = activePlay
+            ? Math.min(1, Math.max(0, (Math.abs(diff) - 0.35) / 5))
+            : ((Math.abs(diff) > 1.2 || swapping) ? 1 : 0.22);
+          lift += (liftT - lift) * (1 - Math.exp(-dt * (activePlay ? 7.5 : 9.5)));
+  
+          arm.style.transform = 'rotate(' + armTheta.toFixed(3) + 'deg)';
+          armSh.style.transform =
+            'translate(' + (3 + lift * 14).toFixed(2) + 'px,' + (5 + lift * 22).toFixed(2) + 'px) ' +
+            'rotate(' + armTheta.toFixed(3) + 'deg)';
+          armSh.setAttribute('opacity', (0.30 - lift * 0.12).toFixed(3));
+  
+          requestAnimationFrame(frame);
+        }
+  
+        musicRoot.addEventListener("hakune-music-message", function (event) {
+          var data = event.detail || {};
+          if (data.type === "hakune-music-language") {
+            applyMusicLanguage(data.language);
+            return;
+          }
+          if (data.type === "hakune-music-theme") {
+            document.documentElement.dataset.themeMode = data.mode === "dark" ? "dark" : "light";
+            return;
+          }
+          if (data.type === "hakune-music-prepare") {
+            document.documentElement.classList.remove('music-motion-ready');
+            var prepareSelectors = ['.turntable-stage', '.music-index-heading', '.music-index-tools', '#emptyDropzone', '#rows'];
+            prepareSelectors.forEach(function (selector) {
+              var element = document.querySelector(selector);
+              if (!element || element.hidden) return;
+              element.classList.add('reveal', 'is-motion-pending');
+              element.classList.remove('is-visible');
+            });
+            return;
+          }
+          if (data.type === "hakune-music-enter" || data.type === "hakune-music-enter-turntable" || data.type === "hakune-music-enter-index") {
+            var selectors = data.type === "hakune-music-enter-turntable"
+              ? ['.turntable-stage']
+              : (data.type === "hakune-music-enter-index"
+                ? ['.music-index-heading', '.music-index-tools', '#emptyDropzone', '#rows']
+                : ['.turntable-stage', '.music-index-heading', '.music-index-tools', '#emptyDropzone', '#rows']);
+            var elements = selectors.map(function (selector) { return document.querySelector(selector); }).filter(function (element) { return element && !element.hidden; });
+            elements.forEach(function (element, index) {
+              element.classList.add('reveal', 'is-motion-pending');
+              element.classList.remove('is-visible');
+              element.style.transitionDelay = (index * 45) + 'ms';
+            });
+            document.documentElement.classList.add('music-motion-ready');
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              elements.forEach(function (element) { element.classList.remove('is-motion-pending'); element.classList.add('is-visible'); });
+            } else {
+              requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                  elements.forEach(function (element) {
+                    element.classList.remove('is-motion-pending');
+                    element.classList.add('is-visible');
+                  });
+                });
+              });
+            }
+            return;
+          }
+          if (data.type !== "hakune-music-tracks") return;
+          tracks = (data.tracks || []).map(function (track) { return { title: track.title || "", sub: track.artist || "HAKUNE ARCHIVE", dur: Number(track.duration) || 180, audioUrl: track.src, coverUrl: track.coverSrc || null }; });
+          var lastTrackUrl = '';
+          try { lastTrackUrl = localStorage.getItem('hakune-music-last-track') || ''; } catch (e) {}
+          var restoredIndex = tracks.findIndex(function (track) { return track.audioUrl === lastTrackUrl; });
+          idx = restoredIndex >= 0 ? restoredIndex : 0; playing = false; swapping = false;
+          if (restoredIndex < 0 && tracks.length) {
+            try { localStorage.setItem('hakune-music-last-track', tracks[idx].audioUrl || ''); } catch (e) {}
+          }
+          loadTrackSource(tracks.length ? idx : -1, true); buildGrooves(tracks.length); renderTracklist(); renderUI();
+        });
+        renderTracklist();
+        renderUI();
+        requestAnimationFrame(frame);
+  
+      })();
+}

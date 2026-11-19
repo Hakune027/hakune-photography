@@ -107,6 +107,9 @@ export function ArchiveNavigation({ archiveName, language, route, collections, p
           onClick={(event) => scrollCurrentRouteToTop(event, { page: "archive" })}
         >
           <span>{language === "zh" ? "全部照片" : "全写真"}</span><small>ARCHIVE</small>
+          </a>
+        <a className={route.page === "music" ? "is-current" : ""} href="#/music">
+          <span>{language === "zh" ? "音乐盒" : "音楽箱"}</span><small>MUSIC</small>
         </a>
         <a
           className={route.page === "about" ? "is-current" : ""}

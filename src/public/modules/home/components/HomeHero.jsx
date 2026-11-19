@@ -54,7 +54,7 @@ export function HomeHero({ content, collection, heroWork, workCount, onOpen, onR
           type="button"
           className="cover-drafting-frame__media"
           onClick={() => onOpen(heroWork.id)}
-          aria-label={`全屏查看作品 ${publicNumber}：${displayTitle}`}
+          aria-label={language === "ja" ? `写真 ${publicNumber} を全画面で表示：${displayTitle}` : `全屏查看作品 ${publicNumber}：${displayTitle}`}
         >
           <DeferredImage src={heroWork.src} alt={heroWork.alt || displayTitle} fetchPriority="high" />
         </button>

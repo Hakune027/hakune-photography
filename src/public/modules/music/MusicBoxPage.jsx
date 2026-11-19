@@ -1,0 +1,112 @@
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { initializeMusicBox } from "./music-box-runtime.js";
+
+function dispatchMusicMessage(root, data) {
+  if (data.type === "hakune-music-prepare") root?.host?.classList.remove("music-motion-ready");
+  if (["hakune-music-enter", "hakune-music-enter-turntable", "hakune-music-enter-index"].includes(data.type)) {
+    root?.host?.classList.add("music-motion-ready");
+  }
+  root?.dispatchEvent(new CustomEvent("hakune-music-message", { detail: data }));
+}
+
+function dispatchMusicPhase(root, phase) {
+  const type = {
+    prepare: "hakune-music-prepare",
+    turntable: "hakune-music-enter-turntable",
+    index: "hakune-music-enter-index",
+    all: "hakune-music-enter",
+  }[phase] || "hakune-music-enter";
+  dispatchMusicMessage(root, { type });
+}
+
+export function MusicBoxPage({ tracks = [], active = false, entryPhase = "all", themeMode = "light", language = "zh", onControlSound }) {
+  const hostRef = useRef(null);
+  const rootRef = useRef(null);
+  const initializedRef = useRef(false);
+  const propsRef = useRef({ tracks, themeMode, active, entryPhase, language });
+  propsRef.current = { tracks, themeMode, active, entryPhase, language };
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function mountMusicBox() {
+      const response = await fetch("/music-box.html");
+      if (!response.ok) throw new Error("音乐盒页面载入失败");
+      const source = await response.text();
+      if (cancelled || !hostRef.current) return;
+
+      const parsed = new DOMParser().parseFromString(source, "text/html");
+      const root = hostRef.current.shadowRoot || hostRef.current.attachShadow({ mode: "open" });
+      const playControlSound = (event) => {
+        if (event.target.closest?.("button")) onControlSound?.();
+      };
+      root.addEventListener("click", playControlSound, true);
+      if (root.childElementCount) {
+        rootRef.current = root;
+        initializedRef.current = true;
+        const current = propsRef.current;
+        dispatchMusicMessage(root, { type: "hakune-music-theme", mode: current.themeMode });
+        dispatchMusicMessage(root, { type: "hakune-music-language", language: current.language });
+        dispatchMusicMessage(root, { type: "hakune-music-tracks", tracks: current.tracks });
+        dispatchMusicPhase(root, current.active ? current.entryPhase : "prepare");
+        return;
+      }
+      const styles = parsed.querySelector("style")?.textContent || "";
+      const scopedStyles = styles
+        .replace(':root[data-theme-mode="dark"]', ':host([data-theme-mode="dark"])')
+        .replaceAll(":root", ":host")
+        .replaceAll("html:not(.music-motion-ready)", ":host(:not(.music-motion-ready))");
+      const style = document.createElement("style");
+      style.textContent = `:host { display:block; position:fixed; inset:0; z-index:50; color-scheme:light; container-type:inline-size; } :host([hidden]) { display:none; }\n${scopedStyles}`;
+      root.append(style);
+      for (const child of parsed.body.children) root.append(document.importNode(child, true));
+
+      rootRef.current = root;
+      initializeMusicBox(root);
+      initializedRef.current = true;
+      const current = propsRef.current;
+      dispatchMusicMessage(root, { type: "hakune-music-theme", mode: current.themeMode });
+      dispatchMusicMessage(root, { type: "hakune-music-language", language: current.language });
+      dispatchMusicMessage(root, { type: "hakune-music-tracks", tracks: current.tracks });
+      dispatchMusicPhase(root, current.active ? current.entryPhase : "prepare");
+    }
+
+    mountMusicBox().catch((error) => {
+      if (!cancelled) console.error(error);
+    });
+
+    return () => {
+      cancelled = true;
+      rootRef.current?.dispatchEvent(new CustomEvent("hakune-music-message", { detail: { type: "hakune-music-dispose" } }));
+      rootRef.current?.removeEventListener("click", playControlSound, true);
+      rootRef.current = null;
+      initializedRef.current = false;
+    };
+  }, []);
+
+  const sendTracks = useCallback(() => {
+    if (initializedRef.current) dispatchMusicMessage(rootRef.current, { type: "hakune-music-tracks", tracks });
+  }, [tracks]);
+  useEffect(sendTracks, [sendTracks]);
+
+  useEffect(() => {
+    if (initializedRef.current) dispatchMusicMessage(rootRef.current, { type: "hakune-music-theme", mode: themeMode });
+  }, [themeMode]);
+
+  useLayoutEffect(() => {
+    if (initializedRef.current) dispatchMusicMessage(rootRef.current, { type: "hakune-music-language", language });
+  }, [language]);
+
+  useEffect(() => {
+    if (!initializedRef.current || (!active && entryPhase !== "prepare")) return;
+    dispatchMusicPhase(rootRef.current, active ? entryPhase : "prepare");
+  }, [active, entryPhase]);
+
+  return <div
+    ref={hostRef}
+    className="music-box-host"
+    data-theme-mode={themeMode}
+    hidden={!active}
+    aria-hidden={!active}
+  />;
+}

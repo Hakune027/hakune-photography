@@ -138,6 +138,63 @@ body,
   padding-block: 0;
 }
 
+.preference-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.preference-menu > summary {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--rule);
+  color: var(--muted);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  cursor: pointer;
+  list-style: none;
+}
+
+.preference-menu > summary::-webkit-details-marker { display: none; }
+.preference-menu > summary span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.preference-menu > summary:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+.preference-menu[open] > summary { color: var(--ink); }
+
+.preference-menu__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 90;
+  display: grid;
+  min-width: 190px;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 96%, transparent);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .12);
+}
+
+.preference-menu__panel .theme-switcher {
+  position: static;
+  inset: auto;
+  display: flex;
+  min-height: 28px;
+  padding: 7px 10px;
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  box-shadow: none;
+}
+
+.preference-menu__panel .theme-switcher > span { display: inline; }
+
+.site-shell[data-theme-mode="dark"] .preference-menu > summary,
+.site-shell[data-theme-mode="dark"] .preference-menu__panel {
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .18);
+}
+
 .site-shell[data-theme-mode="dark"] .archive-nav {
   background: color-mix(in srgb, var(--paper) 94%, transparent);
 }
@@ -175,13 +232,13 @@ body,
     padding-inline: 8px;
   }
 
-  .site-preference-controls .theme-switcher > span,
-  .site-preference-controls .theme-switcher i,
-  .site-preference-controls .theme-switcher button em {
+  .site-preference-controls > .theme-switcher > span,
+  .site-preference-controls > .theme-switcher i,
+  .site-preference-controls > .theme-switcher button em {
     display: none;
   }
 
-  .site-preference-controls .theme-switcher button {
+  .site-preference-controls > .theme-switcher button {
     min-width: 18px;
     justify-content: center;
   }

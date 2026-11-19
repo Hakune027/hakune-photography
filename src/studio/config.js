@@ -1,4 +1,4 @@
-import { ChatCenteredDots, ImageSquare, SlidersHorizontal } from "@phosphor-icons/react";
+import { ChatCenteredDots, ImageSquare, SlidersHorizontal, MusicNotes } from "@phosphor-icons/react";
 import { normalizeHeroCoverPreset as normalizeSharedHeroCoverPreset } from "../hero-cover-presets.js";
 
 
@@ -6,6 +6,7 @@ import { normalizeHeroCoverPreset as normalizeSharedHeroCoverPreset } from "../h
 export const primaryViews = [
   { id: "site", labelZh: "网站设置", labelJa: "サイト設定", icon: SlidersHorizontal },
   { id: "photos", labelZh: "照片资料库", labelJa: "写真ライブラリ", icon: ImageSquare },
+  { id: "music", labelZh: "音乐盒", labelJa: "音楽箱", icon: MusicNotes },
   { id: "social", labelZh: "互动管理", labelJa: "リアクション管理", icon: ChatCenteredDots },
 ];
 

@@ -43,7 +43,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-11-15T06:27:13.177Z"
+    "updatedAt": "2026-11-19T06:11:21.702Z"
   },
   "theme": {
     "paper": "#f7f5f0",
@@ -5107,6 +5107,56 @@
           "noteEn": ""
         }
       ]
+    }
+  ],
+  "musicTracks": [
+    {
+      "id": "bf1c0454-f3d1-4d22-af65-207c7a931838",
+      "src": "/audio/bf1c0454-f3d1-4d22-af65-207c7a931838.mp3",
+      "coverSrc": "/audio/bf1c0454-f3d1-4d22-af65-207c7a931838-cover.jpg",
+      "title": "風車の丘で (在风车之丘)",
+      "artist": "忍",
+      "duration": 196.572494
+    },
+    {
+      "id": "2dbea647-c9cb-4092-beb1-92947351e31a",
+      "src": "/audio/2dbea647-c9cb-4092-beb1-92947351e31a.mp3",
+      "coverSrc": "/audio/2dbea647-c9cb-4092-beb1-92947351e31a-cover.jpg",
+      "title": "花日 (治愈版)",
+      "artist": "Diary",
+      "duration": 128
+    },
+    {
+      "id": "16e830ef-ffc1-43eb-ba3d-15a536c6c344",
+      "src": "/audio/16e830ef-ffc1-43eb-ba3d-15a536c6c344.mp3",
+      "coverSrc": "/audio/16e830ef-ffc1-43eb-ba3d-15a536c6c344-cover.jpg",
+      "title": "星の海",
+      "artist": "project lights",
+      "duration": 91.114671
+    },
+    {
+      "id": "461d6219-0be8-446e-9b40-46d3afd7f172",
+      "src": "/audio/461d6219-0be8-446e-9b40-46d3afd7f172.mp3",
+      "coverSrc": "/audio/461d6219-0be8-446e-9b40-46d3afd7f172-cover.jpg",
+      "title": "おかえりなさい",
+      "artist": "project lights",
+      "duration": 92.031995
+    },
+    {
+      "id": "2bd92305-968e-45ae-8262-53f3b3e43e85",
+      "src": "/audio/2bd92305-968e-45ae-8262-53f3b3e43e85.mp3",
+      "coverSrc": "/audio/2bd92305-968e-45ae-8262-53f3b3e43e85-cover.png",
+      "title": "our beginning",
+      "artist": "まつむー",
+      "duration": 110.04
+    },
+    {
+      "id": "a06547d0-9e7a-4a09-9d22-a66fa1598106",
+      "src": "/audio/a06547d0-9e7a-4a09-9d22-a66fa1598106.mp3",
+      "coverSrc": "/audio/a06547d0-9e7a-4a09-9d22-a66fa1598106-cover.png",
+      "title": "風花のブーケ（piano ver.）",
+      "artist": "project lights",
+      "duration": 94.6
     }
   ]
 }

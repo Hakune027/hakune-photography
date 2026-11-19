@@ -107,6 +107,7 @@ function studioApi() {
       const contentPath = path.resolve(root, "content", "site.json");
       const photoDirectory = path.resolve(root, "public", "photos", "studio");
       const thumbnailDirectory = path.join(photoDirectory, "thumbs");
+      const audioDirectory = path.resolve(root, "public", "audio");
 
       server.middlewares.use(async (request, response, next) => {
         const pathname = new URL(request.url || "/", "http://studio.local").pathname;
@@ -166,6 +167,30 @@ function studioApi() {
               src: `/photos/studio/${storedId}.webp`,
               thumbSrc: `/photos/studio/thumbs/${storedId}.webp`,
             });
+          }
+
+          if (pathname === "/__studio/audio" && request.method === "POST") {
+            const body = await readJsonBody(request);
+            const extensions = { "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/wav": "wav", "audio/x-wav": "wav", "audio/ogg": "ogg", "audio/aac": "aac", "audio/flac": "flac", "audio/x-flac": "flac", "audio/opus": "opus", "audio/webm": "webm" };
+            if (!/^[\w-]{8,80}$/.test(body.id || "") || !extensions[body.type]) return jsonResponse(response, 400, { error: "音频格式或编号不正确" });
+            const data = Buffer.from(String(body.data || ""), "base64");
+            if (!data.length || data.length > 25 * 1024 * 1024) return jsonResponse(response, 400, { error: "音频文件为空或超过 25 MB" });
+            let cover = null;
+            if (body.cover?.data && ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(body.cover.type)) {
+              cover = Buffer.from(String(body.cover.data), "base64");
+              if (cover.length > 8 * 1024 * 1024) return jsonResponse(response, 400, { error: "内嵌封面超过 8 MB" });
+            }
+            await fs.mkdir(audioDirectory, { recursive: true });
+            const filename = `${body.id}.${extensions[body.type]}`;
+            await fs.writeFile(path.join(audioDirectory, filename), data, { flag: "wx" });
+            let coverSrc = "";
+            if (cover) {
+              const imageExtension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" })[body.cover.type];
+              const coverName = `${body.id}-cover.${imageExtension}`;
+              await fs.writeFile(path.join(audioDirectory, coverName), cover, { flag: "wx" });
+              coverSrc = `/audio/${coverName}`;
+            }
+            return jsonResponse(response, 201, { src: `/audio/${filename}`, coverSrc });
           }
 
           if (pathname === "/__studio/uploads" && request.method === "DELETE") {

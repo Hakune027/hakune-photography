@@ -1,11 +1,24 @@
-import { SpeakerSimpleHigh, SpeakerSimpleSlash } from "@phosphor-icons/react";
+import { SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
+import { PreferenceSegmentedControl } from "./PreferenceSegmentedControl.jsx";
 
-export function SoundSwitcher({ enabled, onToggle, labels }) {
-  const label = enabled ? labels.disable : labels.enable;
+export function SoundSwitcher({ enabled, onToggle, labels, language = "zh" }) {
+  const groupLabel = language === "ja" ? "操作音" : "操作音";
+  const enabledLabel = language === "ja" ? "オン" : "开启";
+  const disabledLabel = language === "ja" ? "オフ" : "关闭";
   return (
-    <button type="button" className="sound-switcher" data-ui-sound="none"
-      aria-label={label} aria-pressed={enabled} title={label} onClick={onToggle}>
-      {enabled ? <SpeakerSimpleHigh size={15} weight="thin" /> : <SpeakerSimpleSlash size={15} weight="thin" />}
-    </button>
+    <PreferenceSegmentedControl
+      ariaLabel={groupLabel}
+      className="sound-switcher"
+      label="SOUND"
+      value={enabled ? "on" : "off"}
+      sound="none"
+      onChange={(value) => {
+        if ((value === "on") !== enabled) onToggle();
+      }}
+      options={[
+        { value: "on", title: labels.disable, icon: <SpeakerHigh size={13} weight={enabled ? "fill" : "regular"} aria-hidden="true" />, label: enabledLabel },
+        { value: "off", title: labels.enable, icon: <SpeakerSlash size={13} weight={!enabled ? "fill" : "regular"} aria-hidden="true" />, label: disabledLabel },
+      ]}
+    />
   );
 }

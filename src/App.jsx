@@ -5,6 +5,7 @@ import { createPublicPhotoNumberMap, publicPhotoIds } from "./content-model";
 import { createRevealController, notifyContentMotionReleased } from "./motion-controller";
 import { setDocumentFavicon } from "./site-assets";
 import { AboutPage } from "./public/modules/about/index.js";
+import { MusicBoxPage } from "./public/modules/music/MusicBoxPage.jsx";
 import { ArchivePage } from "./public/modules/archive/index.js";
 import { CollectionPage } from "./public/modules/collection/index.js";
 import { CollectionOverview, CollectionsPage } from "./public/modules/collections/index.js";
@@ -21,7 +22,7 @@ import {
   routeFromHashValue,
 } from "./public/route-utils";
 import { removePhotoShareParam, sharedPhotoIdFromSearch } from "./public/share-utils";
-import { AmbientField, LanguageSwitcher, PageTransitionWipe, SoundSwitcher, ThemeModeSwitcher, useInteractionSound } from "./public/modules/shared/index.js";
+import { AmbientField, LanguageSwitcher, MusicEntryTransition, PageTransitionWipe, PreferenceMenu, useInteractionSound } from "./public/modules/shared/index.js";
 import { PhotoSocialControls } from "./public/modules/social/index.js";
 import { normalizeThemeMode, resolveThemeTokens, setDocumentMeta, siteShareDescription } from "./public/theme-utils";
 import { loadStudioContent } from "./studio/api.js";
@@ -54,6 +55,8 @@ export function App() {
   const [themeMode, setThemeMode] = useState(() => readStoredChoice(PUBLIC_THEME_STORAGE_KEY, ["light", "dark"], "light"));
   const [readingProgress, setReadingProgress] = useState(readReadingProgress);
   const [route, setRoute] = useState(routeFromHash);
+  const [musicEntryTransition, setMusicEntryTransition] = useState(null);
+  const [musicEntryPhase, setMusicEntryPhase] = useState("all");
   const routeRef = useRef(route);
   const motionRootRef = useRef(null);
   const languageTransitionRef = useRef({ active: false, animations: [] });
@@ -125,6 +128,7 @@ export function App() {
     const isApplicationRoute = !rawHash
       || rawHash === "top"
       || ["collections", "recent", "/collections", "/archive", "/about"].includes(rawHash)
+      || rawHash === "/music"
       || rawHash.startsWith("/collection/");
     if (!isApplicationRoute) return;
 
@@ -176,6 +180,7 @@ export function App() {
     };
 
     const commitRoute = (nextRoute) => {
+      if (nextRoute.page !== "music") setMusicEntryPhase("all");
       flushSync(() => setRoute(nextRoute));
       routeRef.current = nextRoute;
     };
@@ -242,6 +247,29 @@ export function App() {
       sequence += 1;
       const currentSequence = sequence;
       if (phaseTimer !== null) window.clearTimeout(phaseTimer);
+      if (nextRoute.page !== "music") {
+        setMusicEntryTransition(null);
+      }
+
+      if (nextRoute.page === "music" && currentRoute.page !== "music") {
+        clearTransitionState();
+        playTransitionSound(pageTransitionDirection(currentRoute, nextRoute), false);
+        if (reducedMotion.matches) {
+          setMusicEntryPhase("all");
+          commitRoute(nextRoute);
+        }
+        else {
+          setMusicEntryPhase("prepare");
+          setMusicEntryTransition({
+            id: currentSequence,
+            onCover: () => {
+              setMusicEntryPhase("turntable");
+              commitRoute(nextRoute);
+            },
+          });
+        }
+        return;
+      }
 
       if (!canAnimate) {
         clearTransitionState();
@@ -304,6 +332,7 @@ export function App() {
     const visibleTextElements = () => {
       const targets = [];
       const visit = (element) => {
+        if (element.closest?.("#rows")) return;
         if (!element.textContent.trim()) return;
         const bounds = element.getBoundingClientRect();
         if (bounds.bottom < 0 || bounds.top > window.innerHeight) return;
@@ -317,7 +346,11 @@ export function App() {
         [...element.children].forEach(visit);
       };
 
-      [document.querySelector(".archive-nav nav"), motionRootRef.current]
+      [
+        document.querySelector(".archive-nav nav"),
+        motionRootRef.current,
+        document.querySelector(".music-box-host:not([hidden])")?.shadowRoot?.querySelector(".page"),
+      ]
         .filter(Boolean)
         .forEach(visit);
       return targets;
@@ -376,8 +409,10 @@ export function App() {
   useEffect(() => {
     const customTitle = String(content.site.browserTitle || "").trim();
     const archiveName = String(content.site.archiveName || "HAKUNE ARCHIVE").trim();
-    const title = customTitle || `${archiveName} — 写真作品集`;
-    const description = siteShareDescription(content.site);
+    const title = customTitle || (language === "ja" ? `${archiveName} — 写真アーカイブ` : `${archiveName} — 摄影作品集`);
+    const description = language === "ja"
+      ? (String(content.site.shareDescriptionJa || "").trim() || `${archiveName}：光と街、日常のあいだを記録する写真アーカイブ。`)
+      : siteShareDescription(content.site);
 
     document.title = title;
     setDocumentMeta('meta[name="description"]', { name: "description" }, description);
@@ -386,7 +421,7 @@ export function App() {
     setDocumentMeta('meta[property="og:type"]', { property: "og:type" }, "website");
     setDocumentMeta('meta[name="twitter:title"]', { name: "twitter:title" }, title);
     setDocumentMeta('meta[name="twitter:description"]', { name: "twitter:description" }, description);
-  }, [content.site.archiveName, content.site.browserTitle, content.site.shareDescription]);
+  }, [content.site.archiveName, content.site.browserTitle, content.site.shareDescription, content.site.shareDescriptionJa, language]);
 
   useEffect(() => {
     setDocumentFavicon(content.site.faviconSrc);
@@ -746,7 +781,7 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [route.id, route.page]);
 
-  if (!defaultCollection || !heroWork) return <main className="empty-archive">当前没有可展示的摄影分类。</main>;
+  if (!defaultCollection || !heroWork) return <main className="empty-archive">{language === "ja" ? "表示できる写真コレクションがありません。" : "当前没有可展示的摄影分类。"}</main>;
 
   const contactEmail = String(content.site.contactEmail || "2228055359@qq.com").trim();
   const themeStyle = {
@@ -766,6 +801,16 @@ export function App() {
       <div className="reading-progress" aria-hidden="true" />
       <AmbientField />
       <PageTransitionWipe />
+      <MusicEntryTransition
+        transition={musicEntryTransition}
+        paper={resolvedTheme.paper}
+        accent={resolvedTheme.accent}
+        onCover={musicEntryTransition?.onCover}
+        onComplete={() => {
+          setMusicEntryTransition(null);
+          setMusicEntryPhase("index");
+        }}
+      />
       <ArchiveNavigation
         archiveName={content.site.archiveName}
         language={language}
@@ -775,10 +820,18 @@ export function App() {
       >
         <div className="site-preference-controls">
           <LanguageSwitcher language={language} onChange={changeLanguage} />
-          {!isStudioPreview && <ThemeModeSwitcher mode={themeMode} onChange={setThemeMode} language={language} />}
-          {!isStudioPreview && <SoundSwitcher enabled={soundEnabled} onToggle={toggleSound} labels={(content.site.soundLabels || portfolioContent.site.soundLabels)[language]} />}
+          {!isStudioPreview && <PreferenceMenu
+            language={language}
+            themeMode={themeMode}
+            onThemeModeChange={setThemeMode}
+            soundEnabled={soundEnabled}
+            onSoundToggle={toggleSound}
+            soundLabels={(content.site.soundLabels || portfolioContent.site.soundLabels)[language]}
+          />}
         </div>
       </ArchiveNavigation>
+
+      <MusicBoxPage tracks={content.musicTracks || []} active={route.page === "music"} entryPhase={musicEntryPhase} themeMode={themeMode} language={language} onControlSound={() => playSound("select")} />
 
       <div ref={motionRootRef} className={`page-transition-layer page-transition-layer--${route.page} motion-root`} key={`${route.page}-${route.id || ""}`}>
         {route.page === "home" && (

@@ -12,6 +12,7 @@ export function routeFromHashValue(hashValue = "") {
   if (raw === "/collections") return { page: "collections" };
   if (raw === "/archive") return { page: "archive" };
   if (raw === "/about") return { page: "about" };
+  if (raw === "/music") return { page: "music" };
   if (raw.startsWith("/collection/")) return { page: "collection", id: raw.slice("/collection/".length) };
   return { page: "home", anchor: "top" };
 }

@@ -27,7 +27,7 @@ export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, lan
     <main className={`collection-page density-${collection.density || "standard"}`}>
       <header className="collection-hero" id={categoryId} data-category-id={collection.id} aria-labelledby={`${categoryId}-title`}>
         <div className="collection-hero__copy reveal">
-          <a className="back-link" href="#/collections"><ArrowLeft size={17} weight="thin" /><span>{language === "zh" ? "返回作品集" : "作品集へ戻る"}</span></a>
+        <a className="back-link" href="#/collections"><ArrowLeft size={17} weight="thin" /><span>{language === "zh" ? "返回作品集" : "コレクション一覧へ戻る"}</span></a>
           <p className="collection-hero__eyebrow">{collection.eyebrow}</p>
           <h1 id={`${categoryId}-title`} lang={language === "zh" ? "zh-CN" : "ja"}>
             {titleLines.map((line, index) => <span key={`${line}-${index}`}>{line}{index < titleLines.length - 1 && <br />}</span>)}
@@ -45,7 +45,7 @@ export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, lan
               type="button"
               className="cover-drafting-frame__media"
               onClick={() => onOpen(cover.id)}
-              aria-label={`全屏查看作品 ${coverPublicNumber}：${coverDisplayTitle}`}
+              aria-label={language === "ja" ? `写真 ${coverPublicNumber} を全画面で表示：${coverDisplayTitle}` : `全屏查看作品 ${coverPublicNumber}：${coverDisplayTitle}`}
             >
               <DeferredImage src={cover.src} alt={cover.alt || coverDisplayTitle} fetchPriority="high" />
             </button>
@@ -140,7 +140,7 @@ export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, lan
         </div>
       </div>
 
-      <nav className="collection-end" aria-label="分类结束导航">
+      <nav className="collection-end" aria-label={language === "zh" ? "分类结束导航" : "コレクション末尾のナビゲーション"}>
         <a href="#/collections"><ArrowLeft size={18} weight="thin" /><span>{language === "zh" ? "其他作品集" : "ほかの作品集"}</span></a>
         <a href="#/archive"><span>{language === "zh" ? "全部照片" : "全写真"}</span><ArrowRight size={18} weight="thin" /></a>
       </nav>

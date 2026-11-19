@@ -331,11 +331,11 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
             <ShareNetwork size={18} weight="thin" />
             <span className="visually-hidden" aria-live="polite">{shareFeedback}</span>
           </button>
-          <button type="button" data-ui-sound="none" className="icon-button" onClick={requestClose} aria-label="关闭全屏查看"><X size={22} weight="thin" /></button>
+          <button type="button" data-ui-sound="none" className="icon-button" onClick={requestClose} aria-label={language === "ja" ? "全画面表示を閉じる" : "关闭全屏查看"}><X size={22} weight="thin" /></button>
         </div>
       </div>
       <div className="lightbox__stage">
-        <button type="button" data-ui-sound="none" className="icon-button lightbox__previous" onClick={() => onMove(-1)} aria-label="上一张作品" disabled={zoom > 1}><ArrowLeft size={24} weight="thin" /></button>
+        <button type="button" data-ui-sound="none" className="icon-button lightbox__previous" onClick={() => onMove(-1)} aria-label={language === "ja" ? "前の写真" : "上一张作品"} disabled={zoom > 1}><ArrowLeft size={24} weight="thin" /></button>
         <div
           ref={viewportRef}
           className={`lightbox__image-viewport${isDragging ? " is-dragging" : ""}`}
@@ -361,7 +361,7 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
             <span className="lightbox__zoom-status" aria-hidden="true">{Math.round(zoom * 100)}%</span>
           )}
         </div>
-        <button type="button" data-ui-sound="none" className="icon-button lightbox__next" onClick={() => onMove(1)} aria-label="下一张作品" disabled={zoom > 1}><ArrowRight size={24} weight="thin" /></button>
+        <button type="button" data-ui-sound="none" className="icon-button lightbox__next" onClick={() => onMove(1)} aria-label={language === "ja" ? "次の写真" : "下一张作品"} disabled={zoom > 1}><ArrowRight size={24} weight="thin" /></button>
       </div>
       <div className="lightbox__caption has-location">
         <div className="lightbox__identity">

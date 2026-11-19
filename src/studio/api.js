@@ -50,6 +50,10 @@ export function uploadStudioPhoto(payload, options = {}) {
   });
 }
 
+export function uploadStudioAudio(payload, options = {}) {
+  return requestStudioJson("/__studio/audio", { ...options, method: "POST", body: payload });
+}
+
 export function discardStudioUploads(ids, options = {}) {
   return requestStudioJson("/__studio/uploads", {
     ...options,

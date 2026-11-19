@@ -298,6 +298,11 @@ button {
   letter-spacing: 0.2em;
 }
 
+.collections-page .collection-overview .section-intro > div > span,
+.archive-page__intro > div > span {
+  font-size: 12px;
+}
+
 .section-intro > p:last-child {
   font-family: var(--serif);
   font-size: 11px;

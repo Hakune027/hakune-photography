@@ -39,7 +39,7 @@ export function WorkCard({
         "--work-card-aspect-ratio": renderedAspectRatio,
       }}
     >
-      <button type="button" className="work-card__image reveal" onClick={() => onOpen(work.id)} aria-label={`全屏查看作品 ${publicNumber}：${displayTitle}`}>
+      <button type="button" className="work-card__image reveal" onClick={() => onOpen(work.id)} aria-label={language === "ja" ? `作品 ${publicNumber} を全画面で表示：${displayTitle}` : `全屏查看作品 ${publicNumber}：${displayTitle}`}>
         <DeferredImage
           src={work.src}
           alt={work.alt || `${displayTitle}，${work.date}`}

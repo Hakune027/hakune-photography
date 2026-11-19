@@ -1,24 +1,60 @@
-.sound-switcher {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 34px;
+.preference-switcher button[aria-pressed="true"] { color: var(--ink); }
+.preference-switcher i { color: color-mix(in srgb, var(--ink) 22%, transparent); font-style: normal; }
+.preference-switcher button:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+
+.preference-menu__panel .preference-switcher {
+  position: static;
+  inset: auto;
+  display: grid;
+  width: 100%;
   height: 34px;
-  padding: 0;
+  align-items: center;
+  grid-template-columns: 44px minmax(0, 1fr) 12px minmax(0, 1fr);
+  min-height: 28px;
+  gap: 7px;
+  padding: 7px 10px;
   border: 1px solid var(--rule);
-  background: color-mix(in srgb, var(--paper) 92%, transparent);
   color: var(--muted);
-  cursor: pointer;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
-.sound-switcher[aria-pressed="true"] { color: var(--ink); }
-.sound-switcher:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+.preference-menu__panel .preference-switcher > span {
+  display: initial;
+  margin-right: 3px;
+  font-size: 6px;
+  letter-spacing: 0.17em;
+}
+
+.preference-menu__panel .preference-switcher button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font-family: var(--serif);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.preference-menu__panel .preference-switcher i {
+  justify-self: center;
+  font-size: 8px;
+  font-style: normal;
+  line-height: 1;
+}
 
 @media (max-width: 960px) {
-  .site-preference-controls .sound-switcher { width: 32px; height: 32px; }
+  .preference-menu__panel .preference-switcher { height: 32px; }
+  .site-preference-controls .preference-menu > summary { width: 32px; height: 32px; }
 }
 
 @media (max-width: 760px) {
-  .site-preference-controls .sound-switcher { width: 28px; height: 28px; }
+  .preference-menu__panel .preference-switcher { height: 28px; }
+  .site-preference-controls .preference-menu > summary { width: 28px; height: 28px; }
 }

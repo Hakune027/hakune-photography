@@ -1,0 +1,70 @@
+import { useRef, useState } from "react";
+import { MusicNotes, Trash, UploadSimple } from "@phosphor-icons/react";
+import { uploadStudioAudio } from "../../api.js";
+import { useStudioLanguage } from "../core/index.js";
+import { Field } from "../forms/index.js";
+import { PanelHeading, StudioCard } from "../layout/index.js";
+import { extractAudioMetadata } from "./audio-metadata.js";
+
+const audioTypes = { mp3: "audio/mpeg", flac: "audio/flac", wav: "audio/wav", m4a: "audio/mp4", mp4: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/opus", webm: "audio/webm" };
+
+function dataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+function readDuration(file) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const audio = new Audio();
+    let finished = false;
+    const finish = (duration) => { if (finished) return; finished = true; window.clearTimeout(timer); URL.revokeObjectURL(url); audio.src = ""; resolve(Number.isFinite(duration) && duration > 0 ? duration : 0); };
+    audio.preload = "metadata";
+    audio.onloadedmetadata = () => finish(audio.duration);
+    audio.onerror = () => finish(0);
+    audio.src = url;
+    const timer = window.setTimeout(() => finish(0), 3500);
+  });
+}
+
+export function MusicPanel({ draft, mutate }) {
+  const { ui } = useStudioLanguage();
+  const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [error, setError] = useState("");
+  const input = useRef(null);
+  const tracks = draft.musicTracks || [];
+  const update = (id, key, value) => mutate((next) => { next.musicTracks ||= []; const item = next.musicTracks.find((track) => track.id === id); if (item) item[key] = value; });
+  const remove = (id) => mutate((next) => { next.musicTracks = (next.musicTracks || []).filter((track) => track.id !== id); });
+  const addFiles = async (files) => {
+    const accepted = [...files].filter((file) => audioTypes[file.name.split(".").pop()?.toLowerCase()] && file.size <= 25 * 1024 * 1024);
+    if (!accepted.length) { setError(ui("请选择支持的音频文件（每首不超过 25 MB）。", "対応する音声ファイルを選択してください（1曲25 MB以下）。")); return; }
+    setBusy(true); setError("");
+    try {
+      for (const file of accepted) {
+        const metadata = await extractAudioMetadata(file);
+        const cover = metadata.cover ? { type: metadata.cover.type || "image/jpeg", data: await dataUrl(metadata.cover) } : null;
+        const data = await dataUrl(file);
+        const id = crypto.randomUUID();
+        const type = audioTypes[file.name.split(".").pop()?.toLowerCase()];
+        const stored = await uploadStudioAudio({ id, type, data, cover });
+        const duration = await readDuration(file);
+        const track = { id, src: stored.src, coverSrc: stored.coverSrc || "", title: metadata.title || file.name.replace(/\.[^.]+$/, ""), artist: metadata.artist || "HAKUNE ARCHIVE", duration };
+        mutate((next) => { next.musicTracks = [...(next.musicTracks || []), track]; });
+      }
+    } catch (uploadError) { setError(uploadError.message || ui("上传失败", "アップロードに失敗しました")); }
+    finally { setBusy(false); if (input.current) input.current.value = ""; }
+  };
+  return <div className="studio-panel-content"><PanelHeading eyebrow="MUSIC BOX" title={ui("音乐盒曲目", "音楽箱の曲目")} description={ui("上传曲目并编辑公开曲目名称。更改遵循 Studio 的撤销、重做与显式保存流程。", "曲目をアップロードし、公開タイトルを編集します。変更はStudioの取り消し・やり直し・明示保存に従います。")} action={<label className="studio-button studio-button--secondary"><UploadSimple size={16}/>{busy ? ui("上传中…", "アップロード中…") : ui("上传音频", "音声をアップロード")}<input ref={input} type="file" accept="audio/*,.mp3,.flac,.wav,.m4a,.aac,.ogg,.opus,.webm" multiple hidden disabled={busy} onChange={(e) => void addFiles(e.target.files || [])}/></label>} />
+    <StudioCard eyebrow="TRACK INDEX" title={ui("曲目列表", "曲目一覧")} description={ui("导入时读取音频内嵌的标题、演奏者和封面；可继续手动调整，单首不超过 25 MB。", "読み込み時に音声内のタイトル、演奏者、カバーを取得します。後から編集でき、1曲25 MB以下です。")}>
+      {error && <p role="alert">{error}</p>}
+      <div className={`studio-music-drop${dragging ? " is-dragging" : ""}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); }} onDrop={(event) => { event.preventDefault(); setDragging(false); void addFiles(event.dataTransfer.files || []); }}><UploadSimple size={18}/><span>{ui("拖入音频文件，或使用右上角“上传音频”", "音声ファイルをドロップするか、右上の「音声をアップロード」を使用")}</span></div>
+      {!tracks.length && <div className="studio-empty-inline"><MusicNotes size={24} weight="thin"/><span>{ui("还没有曲目，上传音频开始建立声音索引。", "曲目がありません。音声をアップロードしてください。")}</span></div>}
+      <div className="studio-music-tracks">{tracks.map((track, index) => <div className="studio-music-track" key={track.id}><span>{String(index+1).padStart(2,"0")}</span>{track.coverSrc && <img className="studio-music-cover" src={track.coverSrc} alt=""/>}<div><Field label={ui("曲目名称", "曲目名")} value={track.title || ""} onChange={(value) => update(track.id,"title",value)}/><Field label={ui("演奏者 / 来源", "演奏者 / 出典")} value={track.artist || ""} onChange={(value) => update(track.id,"artist",value)}/><audio controls preload="none" src={track.src}/></div><button type="button" className="studio-icon-button" onClick={() => remove(track.id)} aria-label={ui("移除曲目", "曲目を削除")}><Trash size={16}/></button></div>)}</div>
+    </StudioCard>
+  </div>;
+}

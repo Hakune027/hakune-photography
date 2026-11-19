@@ -23,6 +23,7 @@ import { LoadingScreen } from "./studio/LoadingScreen";
 import { ChapterPanel } from "./studio/modules/chapters/index.js";
 import { CollectionPanel, CollectionTree } from "./studio/modules/collections/index.js";
 import { PhotosPanel } from "./studio/modules/photos/index.js";
+import { MusicPanel } from "./studio/modules/music/MusicPanel.jsx";
 import { SitePanel } from "./studio/modules/site/index.js";
 import { StudioLanguageProvider } from "./studio/modules/core/index.js";
 import { clone } from "./studio/utils";
@@ -358,8 +359,8 @@ export function Studio() {
   }
 
   const viewLabels = uiLanguage === "ja"
-    ? { site: "サイト設定", collection: "作品集設定", chapter: "章の編集", photos: "写真ライブラリ", social: "リアクション管理" }
-    : { site: "网站设置", collection: "分类设置", chapter: "章节编排", photos: "照片资料库", social: "互动管理" };
+    ? { site: "サイト設定", collection: "作品集設定", chapter: "章の編集", photos: "写真ライブラリ", music: "音楽箱", social: "リアクション管理" }
+    : { site: "网站设置", collection: "分类设置", chapter: "章节编排", photos: "照片资料库", music: "音乐盒", social: "互动管理" };
   const studioViewKey = view === "collection"
     ? `${view}-${activeCollection.id}`
     : view === "chapter"
@@ -411,6 +412,7 @@ export function Studio() {
               {view === "collection" && <CollectionPanel draft={draft} selectedId={activeCollection.id} mutate={mutate} setView={setView} setSelectedExhibitId={setSelectedExhibitId} />}
               {view === "chapter" && <ChapterPanel draft={draft} selectedCollectionId={activeCollection.id} selectedExhibitId={activeExhibit?.id || ""} setSelectedExhibitId={setSelectedExhibitId} setSelectedPhotoId={setSelectedPhotoId} setView={setView} mutate={mutate} />}
               {view === "photos" && <PhotosPanel draft={draft} selectedPhotoId={selectedPhotoId} setSelectedPhotoId={setSelectedPhotoId} mutate={mutate} onPhotoUploaded={(photoId) => pendingUploadIdsRef.current.add(photoId)} onUploadStateChange={setPhotoUploadActive} />}
+              {view === "music" && <MusicPanel draft={draft} mutate={mutate} />}
               {view === "social" && <SocialAdminPanel draft={draft} language={uiLanguage} ui={ui} />}
             </div>
           </section>

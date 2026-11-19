@@ -152,8 +152,13 @@ POST /__studio/upload    写入正图与缩略图
 #/collections         画集入口
 #/archive             全部照片
 #/about               关于
+#/music               音乐盒
 #/collection/<id>     单个画集
 ```
+
+音乐盒曲目保存在 `content/site.json` 顶层 `musicTracks` 中；Studio 上传的音频与内嵌专辑封面位于 `public/audio/`。导入时复用声音索引组件的浏览器端元数据读取，尝试提取标题、演奏者、时长和封面。
+
+公开音乐盒由 `src/public/modules/music/MusicBoxPage.jsx` 挂载到站点应用中，沿用站点路由与明暗主题状态。播放器模板与运行逻辑继续保存在 `public/music-box.html` 和同目录组件模块中，样式限制在组件的 Shadow DOM 内，避免影响其他页面。
 
 这样静态站刷新时不依赖服务器理解每个 React 页面路径。
 
