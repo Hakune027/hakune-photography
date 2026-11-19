@@ -32,7 +32,7 @@
     "shareDescription": "時よ止まれ、お前はあまりにも美しい",
     "heroCoverPreset": "editorial",
     "heroPhotoId": "16",
-    "nextPublicPhotoNumber": 155,
+    "nextPublicPhotoNumber": 156,
     "soundLabels": {
       "zh": {
         "enable": "开启操作音效",
@@ -43,7 +43,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-11-19T06:11:21.702Z"
+    "updatedAt": "2026-11-19T14:22:35.332Z"
   },
   "theme": {
     "paper": "#f7f5f0",
@@ -4489,6 +4489,36 @@
       "tags": [],
       "importedAt": "2026-11-15T06:26:40.618Z",
       "publicNumber": 154
+    },
+    {
+      "id": "167",
+      "src": "/photos/studio/167.webp",
+      "thumbSrc": "/photos/studio/thumbs/167.webp",
+      "ja": "DSCF0607 (2)",
+      "zh": "DSCF0607 (2)",
+      "en": "",
+      "descriptionJa": "",
+      "descriptionZh": "",
+      "descriptionEn": "",
+      "date": "19.11.2026",
+      "shape": "square",
+      "alt": "",
+      "capturedAt": "19.11.2026 / 16:33",
+      "camera": "FUJIFILM X-T50",
+      "focal35": "54 mm",
+      "focal": "36.3 mm",
+      "aperture": "f/4",
+      "shutter": "1/180 s",
+      "iso": "ISO 250",
+      "dimensions": "4033 × 4638",
+      "latitude": 30.257808,
+      "longitude": 119.726076,
+      "locationZh": "",
+      "locationJa": "",
+      "locationEn": "",
+      "tags": [],
+      "importedAt": "2026-11-19T14:22:30.210Z",
+      "publicNumber": 155
     }
   ],
   "collections": [
@@ -4822,7 +4852,8 @@
         "162",
         "163",
         "164",
-        "166"
+        "166",
+        "167"
       ],
       "exhibits": [
         {
@@ -4855,7 +4886,8 @@
             "163",
             "164",
             "165",
-            "166"
+            "166",
+            "167"
           ],
           "mark": "square",
           "noteJa": "",
