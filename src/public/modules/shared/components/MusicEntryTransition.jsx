@@ -32,10 +32,10 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
       return undefined;
     }
 
-    const outlineDuration = 430;
-    const coverDuration = 320;
+    const outlineDuration = 500;
+    const coverDuration = 380;
     const revealDelay = 32;
-    const revealDuration = revealDelay + 620;
+    const revealDuration = revealDelay + 690;
     const coverAt = outlineDuration + coverDuration;
     const startedAt = performance.now();
     let frame = 0;
@@ -74,7 +74,8 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
         if (rect?.width) {
           cx = rect.left + rect.width / 2;
           cy = rect.top + rect.height / 2;
-          radius = rect.width * (286 / 600);
+          // Match the visible platter boundary in the 600×600 music-box SVG.
+          radius = rect.width * (305 / 600);
         }
       } catch { /* Use the component's responsive dimensions as a fallback. */ }
 
@@ -85,7 +86,7 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
           : Math.max(260, Math.min(width * 0.365, height - 148, 520));
         cx = mobile ? width / 2 : width * 0.25 - Math.min(10, width * 0.008);
         cy = mobile ? 102 + diameter / 2 : height / 2 + Math.min(18, height * 0.02);
-        radius = diameter * (286 / 600);
+        radius = diameter * (305 / 600);
       }
 
       if (wasHidden) {
@@ -142,7 +143,7 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
           callbacksRef.current.onCover?.();
         }
         const revealElapsed = elapsed - coverAt;
-        const pageProgress = ease((revealElapsed - revealDelay) / 620);
+        const pageProgress = ease((revealElapsed - revealDelay) / 690);
         ctx.globalAlpha = 1 - pageProgress;
         ctx.fillStyle = colorsRef.current.paper;
         ctx.fillRect(0, 0, width, height);

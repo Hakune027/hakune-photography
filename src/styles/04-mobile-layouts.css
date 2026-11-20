@@ -2524,3 +2524,75 @@ body.lightbox-open {
     opacity: 1 !important;
   }
 }
+
+/* v107: mobile header spacing, typography, and alignment ----------------- */
+@media (max-width: 640px) {
+  :root {
+    --mobile-header-height: 88px;
+  }
+
+  .archive-nav {
+    min-height: var(--mobile-header-height);
+    grid-template-rows: 48px 40px;
+    padding: 0 var(--mobile-gutter);
+  }
+
+  .archive-nav__brand {
+    max-width: calc(100vw - 156px);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+  }
+
+  .language-switcher {
+    top: 9px;
+    right: var(--mobile-gutter);
+    min-height: 30px;
+    gap: 6px;
+    padding: 4px 8px;
+  }
+
+  .language-switcher button {
+    min-height: 22px;
+    padding-inline: 2px;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+  }
+
+  .archive-nav nav {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .archive-nav nav a {
+    flex: 0 0 auto;
+    padding: 8px 2px;
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+  }
+
+  .archive-nav nav a::after {
+    right: 0;
+    left: 0;
+    bottom: 4px;
+  }
+}
+
+@media (max-width: 390px) {
+  .archive-nav__brand {
+    max-width: calc(100vw - 144px);
+    font-size: 10px;
+  }
+
+  .archive-nav nav {
+    gap: 8px;
+  }
+
+  .archive-nav nav a {
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+  }
+}
