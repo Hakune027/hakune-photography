@@ -2081,7 +2081,9 @@
          HTMLAudioElement + Web Audio API (Vinyl Crackle & Needle Thump)
          ========================================================================= */
       var audioEl = new Audio();
-      audioEl.preload = 'metadata';
+      // Start buffering the selected track while the record-swap animation runs.
+      // The browser still streams the resource and does not need the full file first.
+      audioEl.preload = 'auto';
       var volumeLevel = 0.60;
       audioEl.volume = volumeLevel;
       var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2317,6 +2319,9 @@
         transport.intent = autoPlay ? 'play' : 'pause';
         setNeedleContact(false);
         stopAudio();
+        // Begin the media request immediately so network buffering overlaps the
+        // mechanical swap animation; playback remains gated until the needle lands.
+        loadTrackSource(newIdx, true);
         if (transport.intent === 'play' && initAudio() && ac.state === 'suspended') {
           try { ac.resume(); } catch (e) {}
         }
@@ -2358,7 +2363,6 @@
             omega = 0;
             recAngle = 0;
             rec.style.transform = 'rotate(0deg)';
-            loadTrackSource(idx, true);
             renderUI();
 
             animateDiscEntry(function () {

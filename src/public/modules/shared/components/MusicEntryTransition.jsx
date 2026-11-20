@@ -32,10 +32,10 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
       return undefined;
     }
 
-    const outlineDuration = 360;
-    const coverDuration = 270;
+    const outlineDuration = 430;
+    const coverDuration = 320;
     const revealDelay = 32;
-    const revealDuration = revealDelay + 560;
+    const revealDuration = revealDelay + 620;
     const coverAt = outlineDuration + coverDuration;
     const startedAt = performance.now();
     let frame = 0;
@@ -48,13 +48,17 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
     let radius = 0;
     let farthestCorner = 0;
 
-    const resize = () => {
+    const updateGeometry = () => {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       width = window.innerWidth;
       height = window.innerHeight;
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const pixelWidth = Math.round(width * dpr);
+      const pixelHeight = Math.round(height * dpr);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
 
       const host = document.querySelector(".music-box-host");
       const wasHidden = Boolean(host?.hidden);
@@ -96,8 +100,13 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
         Math.hypot(width - cx, height - cy),
       );
     };
+    const resize = () => updateGeometry();
 
     const paint = (now) => {
+      // The music box is fetched and mounted asynchronously. Re-read its real
+      // disc bounds during the transition so an early fallback measurement
+      // cannot leave the outline at the wrong size for the whole animation.
+      updateGeometry();
       const elapsed = now - startedAt;
       ctx.clearRect(0, 0, width, height);
 
@@ -133,7 +142,7 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
           callbacksRef.current.onCover?.();
         }
         const revealElapsed = elapsed - coverAt;
-        const pageProgress = ease((revealElapsed - revealDelay) / 560);
+        const pageProgress = ease((revealElapsed - revealDelay) / 620);
         ctx.globalAlpha = 1 - pageProgress;
         ctx.fillStyle = colorsRef.current.paper;
         ctx.fillRect(0, 0, width, height);
