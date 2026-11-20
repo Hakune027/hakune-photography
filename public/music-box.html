@@ -2496,6 +2496,15 @@
       }
 
       function onEnd() {
+        // Some media engines can still dispatch `ended` around loop-state
+        // changes. Keep the selected record and audio source in sync by
+        // restarting the current track instead of advancing its cover only.
+        if (repeatOne) {
+          elapsed = 0;
+          try { audioEl.currentTime = 0; } catch (e) {}
+          syncAudioTransport();
+          return;
+        }
         if (idx < tracks.length - 1) {
           swapToTrack(idx + 1, true);
         } else {
