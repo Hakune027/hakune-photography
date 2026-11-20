@@ -2329,6 +2329,7 @@
         if (reduceMotion || newIdx === idx) {
           idx = newIdx;
           loadTrackSource(idx, true);
+          if (transport.intent === 'play') setNeedleContact(true);
           syncAudioTransport();
           renderUI();
           return;
@@ -2368,6 +2369,7 @@
             animateDiscEntry(function () {
               swapping = false;
               deck.classList.remove('is-swapping');
+              if (transport.intent === 'play') setNeedleContact(true);
               syncAudioTransport();
             });
           }, 310);
