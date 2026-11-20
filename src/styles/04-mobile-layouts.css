@@ -2596,3 +2596,149 @@ body.lightbox-open {
     letter-spacing: 0.05em;
   }
 }
+
+/* v108: Option A vermilion equalizer ticks on active music playback -------- */
+.archive-nav nav a[data-music-nav="true"],
+.archive-nav nav a[data-nav="music"],
+.archive-nav nav a[href*="music"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+
+.archive-nav .nav-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1px;
+  width: 0;
+  height: 9px;
+  margin-left: 0;
+  overflow: hidden;
+  opacity: 0;
+  flex: none;
+  transform: translateY(-0.5px);
+  transition:
+    width 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    margin-left 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 220ms ease;
+  pointer-events: none;
+}
+
+.archive-nav.is-music-playing .nav-eq {
+  width: 5px;
+  margin-left: 6px;
+  opacity: 1;
+}
+
+.archive-nav .nav-eq + small {
+  margin-left: 6px;
+  transition: margin-left 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.archive-nav .nav-eq i {
+  display: block;
+  width: 1px;
+  height: 9px;
+  background: var(--accent, #B83B32);
+  transform-origin: bottom;
+  animation: navEqPulse 820ms ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+.archive-nav .nav-eq i:nth-child(2) {
+  width: 1px;
+}
+
+.archive-nav.is-music-playing .nav-eq i {
+  animation-play-state: running;
+}
+
+.archive-nav .nav-eq i:nth-child(2) {
+  animation-delay: -260ms;
+}
+
+.archive-nav .nav-eq i:nth-child(3) {
+  animation-delay: -520ms;
+}
+
+.archive-nav.is-music-playing nav a[data-music-nav="true"][aria-current="page"]::after,
+.archive-nav.is-music-playing nav a[data-nav="music"][aria-current="page"]::after,
+.archive-nav.is-music-playing nav a[href*="music"][aria-current="page"]::after,
+.archive-nav.is-music-playing nav a[data-music-nav="true"].is-active::after,
+.archive-nav.is-music-playing nav a[data-nav="music"].is-active::after,
+.archive-nav.is-music-playing nav a[href*="music"].is-active::after {
+  opacity: 0.45;
+}
+
+@keyframes navEqPulse {
+  from {
+    transform: scaleY(0.28);
+  }
+  to {
+    transform: scaleY(calc(0.6 + var(--music-breath, 0.35) * 0.4));
+  }
+}
+
+@media (max-width: 640px) {
+  .archive-nav nav a[data-music-nav="true"],
+  .archive-nav nav a[data-nav="music"],
+  .archive-nav nav a[href*="music"] {
+    gap: 5px;
+  }
+
+  .archive-nav .nav-eq {
+    height: 8px;
+    transform: translateY(-0.5px);
+  }
+
+  .archive-nav .nav-eq i {
+    height: 8px;
+  }
+
+  .archive-nav.is-music-playing .nav-eq {
+    width: 5px;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 390px) {
+  .archive-nav nav a[data-music-nav="true"],
+  .archive-nav nav a[data-nav="music"],
+  .archive-nav nav a[href*="music"] {
+    gap: 4px;
+  }
+
+  .archive-nav.is-music-playing .nav-eq {
+    width: 5px;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .archive-nav .nav-eq {
+    transition: none;
+  }
+
+  .archive-nav .nav-eq + small {
+    transition: none;
+  }
+
+  .archive-nav .nav-eq i {
+    animation: none !important;
+  }
+
+  .archive-nav.is-music-playing .nav-eq i:nth-child(1) {
+    height: 4px;
+    transform: none;
+  }
+
+  .archive-nav.is-music-playing .nav-eq i:nth-child(2) {
+    height: 7.5px;
+    transform: none;
+  }
+
+  .archive-nav.is-music-playing .nav-eq i:nth-child(3) {
+    height: 5px;
+    transform: none;
+  }
+}

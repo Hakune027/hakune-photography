@@ -74,8 +74,12 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
         if (rect?.width) {
           cx = rect.left + rect.width / 2;
           cy = rect.top + rect.height / 2;
-          // Match the visible platter boundary in the 600×600 music-box SVG.
-          radius = rect.width * (305 / 600);
+          // Match the vinyl's outer edge (r=286 in the 600×600 SVG), not the
+          // larger platter mat (r=305).
+          // `getBoundingClientRect()` includes the SVG's rotation transform, so
+          // its width grows and shrinks as the record spins. `offsetWidth` is
+          // the untransformed layout size and keeps the transition ring steady.
+          radius = record.offsetWidth * (286 / 600);
         }
       } catch { /* Use the component's responsive dimensions as a fallback. */ }
 

@@ -43,7 +43,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-11-19T14:22:35.332Z"
+    "updatedAt": "2026-11-20T04:48:17.813Z"
   },
   "theme": {
     "paper": "#f7f5f0",
@@ -5143,52 +5143,60 @@
   ],
   "musicTracks": [
     {
-      "id": "bf1c0454-f3d1-4d22-af65-207c7a931838",
-      "src": "/audio/bf1c0454-f3d1-4d22-af65-207c7a931838.mp3",
-      "coverSrc": "/audio/bf1c0454-f3d1-4d22-af65-207c7a931838-cover.jpg",
+      "id": "3aeab865-b594-4308-b561-15b73a003bb0",
+      "src": "/audio/3aeab865-b594-4308-b561-15b73a003bb0.mp3",
+      "coverSrc": "/audio/3aeab865-b594-4308-b561-15b73a003bb0-cover.jpg",
       "title": "風車の丘で (在风车之丘)",
       "artist": "忍",
       "duration": 196.572494
     },
     {
-      "id": "2dbea647-c9cb-4092-beb1-92947351e31a",
-      "src": "/audio/2dbea647-c9cb-4092-beb1-92947351e31a.mp3",
-      "coverSrc": "/audio/2dbea647-c9cb-4092-beb1-92947351e31a-cover.jpg",
+      "id": "8a2978c7-fcbb-488d-83aa-1b37da92f554",
+      "src": "/audio/8a2978c7-fcbb-488d-83aa-1b37da92f554.mp3",
+      "coverSrc": "/audio/8a2978c7-fcbb-488d-83aa-1b37da92f554-cover.jpg",
       "title": "花日 (治愈版)",
       "artist": "Diary",
       "duration": 128
     },
     {
-      "id": "16e830ef-ffc1-43eb-ba3d-15a536c6c344",
-      "src": "/audio/16e830ef-ffc1-43eb-ba3d-15a536c6c344.mp3",
-      "coverSrc": "/audio/16e830ef-ffc1-43eb-ba3d-15a536c6c344-cover.jpg",
+      "id": "6d169bc0-90e2-464d-8c27-a4e16e956822",
+      "src": "/audio/6d169bc0-90e2-464d-8c27-a4e16e956822.mp3",
+      "coverSrc": "/audio/6d169bc0-90e2-464d-8c27-a4e16e956822-cover.jpg",
       "title": "星の海",
       "artist": "project lights",
       "duration": 91.114671
     },
     {
-      "id": "461d6219-0be8-446e-9b40-46d3afd7f172",
-      "src": "/audio/461d6219-0be8-446e-9b40-46d3afd7f172.mp3",
-      "coverSrc": "/audio/461d6219-0be8-446e-9b40-46d3afd7f172-cover.jpg",
+      "id": "2b2155bd-b04a-4c93-b1c4-eec0e7d9eeae",
+      "src": "/audio/2b2155bd-b04a-4c93-b1c4-eec0e7d9eeae.mp3",
+      "coverSrc": "/audio/2b2155bd-b04a-4c93-b1c4-eec0e7d9eeae-cover.jpg",
       "title": "おかえりなさい",
       "artist": "project lights",
       "duration": 92.031995
     },
     {
-      "id": "2bd92305-968e-45ae-8262-53f3b3e43e85",
-      "src": "/audio/2bd92305-968e-45ae-8262-53f3b3e43e85.mp3",
-      "coverSrc": "/audio/2bd92305-968e-45ae-8262-53f3b3e43e85-cover.png",
-      "title": "our beginning",
-      "artist": "まつむー",
-      "duration": 110.04
-    },
-    {
-      "id": "a06547d0-9e7a-4a09-9d22-a66fa1598106",
-      "src": "/audio/a06547d0-9e7a-4a09-9d22-a66fa1598106.mp3",
-      "coverSrc": "/audio/a06547d0-9e7a-4a09-9d22-a66fa1598106-cover.png",
+      "id": "2ccf2a5f-ab5d-499f-9d71-e097b13cb52f",
+      "src": "/audio/2ccf2a5f-ab5d-499f-9d71-e097b13cb52f.mp3",
+      "coverSrc": "/audio/2ccf2a5f-ab5d-499f-9d71-e097b13cb52f-cover.png",
       "title": "風花のブーケ（piano ver.）",
       "artist": "project lights",
       "duration": 94.6
+    },
+    {
+      "id": "949fa8d9-b8ae-43cd-a2bb-7df9cdd70f9a",
+      "src": "/audio/949fa8d9-b8ae-43cd-a2bb-7df9cdd70f9a.mp3",
+      "coverSrc": "/audio/949fa8d9-b8ae-43cd-a2bb-7df9cdd70f9a-cover.jpg",
+      "title": "アナタに言いたい3つのコトバ",
+      "artist": "まつむー",
+      "duration": 114.973333
+    },
+    {
+      "id": "df7827e1-3a63-4e91-9e42-41994ce4bd58",
+      "src": "/audio/df7827e1-3a63-4e91-9e42-41994ce4bd58.mp3",
+      "coverSrc": "/audio/df7827e1-3a63-4e91-9e42-41994ce4bd58-cover.png",
+      "title": "our beginning",
+      "artist": "まつむー",
+      "duration": 110.04
     }
   ]
 }

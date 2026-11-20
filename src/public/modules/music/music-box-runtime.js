@@ -523,6 +523,7 @@ export function initializeMusicBox(musicRoot) {
   
         var ac = null, master, cGain, mediaSrc = null;
         var musicAnalyser = null, analyserData = null, innerBreath = 0, outerBreath = 0;
+        var lastBroadcastPlaying = null, lastBroadcastTitle = null, lastBroadcastIndex = -1, lastBreathPost = 0;
         var guideArcsEl = document.querySelector('.guide-arcs');
         var fxEnabled = true;
         var noiseLevel = 0.48;
@@ -657,7 +658,7 @@ export function initializeMusicBox(musicRoot) {
         /* =========================================================================
            Tactile Record-Swap Choreography (Lift Arm -> Slide Out -> Slide In -> Cue)
            ========================================================================= */
-        var idx = 0, elapsed = 0, playing = false, settled = false, swapping = false;
+        var idx = 0, selectedIdx = 0, elapsed = 0, playing = false, settled = false, swapping = false;
         var omega = 0, recAngle = 0, armTheta = REST, lift = 0.22;
         var deck = $('#deck'), discCarrier = $('#discCarrier'), rec = $('#rec'), shimmer = $('#vinylShimmer'), plinthRpmVal = $('#plinthRpmVal'), lastRpmStr = '';
         var arm = $('#tonearmPivotGroup'), armSh = $('#tonearmShadowGroup');
@@ -737,6 +738,13 @@ export function initializeMusicBox(musicRoot) {
         function swapToTrack(newIdx, autoPlay) {
           if (newIdx < 0 || newIdx >= tracks.length) return;
           if (swapping) return;
+          selectedIdx = newIdx;
+          var items = rowsEl.querySelectorAll('.track-item');
+          items.forEach(function (li, i) {
+            li.classList.toggle('active', i === newIdx);
+            var button = li.querySelector('.track-btn');
+            if (button) button.setAttribute('aria-current', i === newIdx ? 'true' : 'false');
+          });
           try { localStorage.setItem('hakune-music-last-track', tracks[newIdx].audioUrl || ''); } catch (e) {}
           clearSwapTimers();
   
@@ -760,6 +768,7 @@ export function initializeMusicBox(musicRoot) {
   
           if (reduceMotion || newIdx === idx) {
             idx = newIdx;
+            selectedIdx = idx;
             renderUI();
             return;
           }
@@ -768,15 +777,8 @@ export function initializeMusicBox(musicRoot) {
           swapping = true;
           deck.classList.add('is-swapping');
   
-          /* Highlight target track in the tracklist immediately for crisp UI feedback */
-          var items = rowsEl.querySelectorAll('.track-item');
-          items.forEach(function (li, i) {
-            li.classList.toggle('active', i === newIdx);
-            var button = li.querySelector('.track-btn');
-            if (button) button.setAttribute('aria-current', i === newIdx ? 'true' : 'false');
-          });
-          updateTrackIndicator(newIdx);
           document.body.classList.toggle('is-playing', playing);
+          broadcastPlaybackState(false);
   
           var armClearDelay = armTheta > -4 ? 170 : 40;
   
@@ -793,6 +795,7 @@ export function initializeMusicBox(musicRoot) {
             swapTimer2 = setTimeout(function () {
               /* Step 3: Swap track state, update center label cover art, reset platter angle, and seat new disc */
               idx = newIdx;
+              selectedIdx = idx;
               omega = 0;
               recAngle = 0;
               rec.style.transform = 'rotate(0deg)';
@@ -842,13 +845,9 @@ export function initializeMusicBox(musicRoot) {
           rowsEl.hidden = false;
           rowsEl.innerHTML = '';
 
-          var indicator = document.createElement('span');
-          indicator.className = 'track-active-indicator';
-          indicator.setAttribute('aria-hidden', 'true');
-  
           tracks.forEach(function (tr, i) {
             var li = document.createElement('li');
-            li.className = 'track-item' + (i === idx ? ' active' : '');
+            li.className = 'track-item' + (i === selectedIdx ? ' active' : '');
             li.style.setProperty('--track-delay', (i * 45) + 'ms');
   
             var thumbHtml = tr.coverUrl
@@ -856,7 +855,7 @@ export function initializeMusicBox(musicRoot) {
               : '';
   
             li.innerHTML =
-              '<button type="button" class="track-btn" aria-current="' + (i === idx ? 'true' : 'false') + '">' +
+              '<button type="button" class="track-btn" aria-current="' + (i === selectedIdx ? 'true' : 'false') + '">' +
                 '<span class="track-idx">' +
                   '<span class="idx-num">' + String(i + 1).padStart(2, '0') + '</span>' +
                   '<span class="eq-bars"><i></i><i></i><i></i></span>' +
@@ -883,32 +882,40 @@ export function initializeMusicBox(musicRoot) {
             rowsEl.appendChild(li);
           });
 
-          rowsEl.appendChild(indicator);
-          updateTrackIndicator();
-  
           updateDiscCover();
-        }
-
-        function updateTrackIndicator(targetIndex) {
-          var indicator = rowsEl.querySelector('.track-active-indicator');
-          var items = rowsEl.querySelectorAll('.track-item');
-          var activeItem = items[targetIndex == null ? idx : targetIndex];
-          if (!indicator || !activeItem) return;
-          indicator.style.setProperty('--indicator-y', activeItem.offsetTop + 'px');
-          indicator.style.height = activeItem.offsetHeight + 'px';
         }
   
         function renderUI() {
           var items = rowsEl.querySelectorAll('.track-item');
           items.forEach(function (li, i) {
-            li.classList.toggle('active', i === idx);
+            li.classList.toggle('active', i === selectedIdx);
             var button = li.querySelector('.track-btn');
-            if (button) button.setAttribute('aria-current', i === idx ? 'true' : 'false');
+            if (button) button.setAttribute('aria-current', i === selectedIdx ? 'true' : 'false');
           });
-          updateTrackIndicator();
           document.body.classList.toggle('is-playing', playing && tracks.length > 0);
+          broadcastPlaybackState(false);
           if (arm) arm.setAttribute('aria-pressed', String(playing));
           updateDiscCover();
+        }
+
+        function broadcastBreath(value) {
+          var detail = { type: 'hakune-music-breath', breath: Number(Math.max(0, Math.min(1, value || 0)).toFixed(3)) };
+          window.dispatchEvent(new CustomEvent('hakune-music-breath', { detail: detail }));
+        }
+
+        function broadcastPlaybackState(force) {
+          var isPlayingNow = playing && tracks.length > 0;
+          var currentTrack = tracks[idx];
+          var title = currentTrack ? currentTrack.title || '' : '';
+          var currentIndex = tracks.length > 0 ? idx : -1;
+          if (!force && isPlayingNow === lastBroadcastPlaying && title === lastBroadcastTitle && currentIndex === lastBroadcastIndex) return;
+          lastBroadcastPlaying = isPlayingNow;
+          lastBroadcastTitle = title;
+          lastBroadcastIndex = currentIndex;
+          window.dispatchEvent(new CustomEvent('hakune-music-playback', {
+            detail: { type: 'hakune-music-playback', playing: isPlayingNow, title: title, index: currentIndex },
+          }));
+          if (!isPlayingNow) broadcastBreath(0);
         }
   
         function setPlaying(v) {
@@ -983,6 +990,7 @@ export function initializeMusicBox(musicRoot) {
             if (settled) lifted();
             playing = false;
             idx = 0;
+            selectedIdx = idx;
             loadTrackSource(-1, true);
             renderTracklist();
             renderUI();
@@ -993,12 +1001,14 @@ export function initializeMusicBox(musicRoot) {
             if (settled) lifted();
             var nextIdx = Math.min(idx, tracks.length - 1);
             idx = nextIdx;
+            selectedIdx = idx;
             loadTrackSource(idx, true);
             renderTracklist();
             renderUI();
             animateDiscEntry();
           } else {
             if (i < idx) idx -= 1;
+            selectedIdx = idx;
             renderTracklist();
             renderUI();
           }
@@ -1220,6 +1230,10 @@ export function initializeMusicBox(musicRoot) {
           var outerBreathRate = targetBreath > outerBreath ? 0.38 : 0.58;
           innerBreath += (targetBreath - innerBreath) * (1 - Math.exp(-dt / innerBreathRate));
           outerBreath += (targetBreath - outerBreath) * (1 - Math.exp(-dt / outerBreathRate));
+          if (activePlay && now - lastBreathPost >= 33) {
+            lastBreathPost = now;
+            broadcastBreath(innerBreath);
+          }
           if (guideArcsEl && !reduceMotion) {
             guideArcsEl.style.setProperty('--guide-inner-scale', (1 + innerBreath * 0.055).toFixed(4));
             guideArcsEl.style.setProperty('--guide-outer-scale', (1 + outerBreath * 0.09).toFixed(4));
@@ -1331,7 +1345,7 @@ export function initializeMusicBox(musicRoot) {
           var lastTrackUrl = '';
           try { lastTrackUrl = localStorage.getItem('hakune-music-last-track') || ''; } catch (e) {}
           var restoredIndex = tracks.findIndex(function (track) { return track.audioUrl === lastTrackUrl; });
-          idx = restoredIndex >= 0 ? restoredIndex : 0; playing = false; swapping = false;
+          idx = restoredIndex >= 0 ? restoredIndex : 0; selectedIdx = idx; playing = false; swapping = false;
           if (restoredIndex < 0 && tracks.length) {
             try { localStorage.setItem('hakune-music-last-track', tracks[idx].audioUrl || ''); } catch (e) {}
           }
