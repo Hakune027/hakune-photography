@@ -70,27 +70,24 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
 
       try {
         const record = host?.shadowRoot?.querySelector("#rec");
-        const rect = record?.getBoundingClientRect();
-        if (rect?.width) {
-          cx = rect.left + rect.width / 2;
-          cy = rect.top + rect.height / 2;
-          // Match the vinyl's outer edge (r=286 in the 600×600 SVG), not the
-          // larger platter mat (r=305).
-          // `getBoundingClientRect()` includes the SVG's rotation transform, so
-          // its width grows and shrinks as the record spins. `offsetWidth` is
-          // the untransformed layout size and keeps the transition ring steady.
-          radius = record.offsetWidth * (286 / 600);
+        const matrix = record?.getScreenCTM();
+        if (matrix) {
+          // Use SVG user-space coordinates so parent scaling, the music-box
+          // layout, and the disc's own rotation all match the visible record.
+          cx = matrix.a * 300 + matrix.c * 300 + matrix.e;
+          cy = matrix.b * 300 + matrix.d * 300 + matrix.f;
+          radius = 286 * Math.hypot(matrix.a, matrix.b);
         }
       } catch { /* Use the component's responsive dimensions as a fallback. */ }
 
       if (!radius) {
         const mobile = width <= 820;
         const diameter = mobile
-          ? Math.max(220, Math.min(width * 0.62, 324))
-          : Math.max(260, Math.min(width * 0.365, height - 148, 520));
-        cx = mobile ? width / 2 : width * 0.25 - Math.min(10, width * 0.008);
-        cy = mobile ? 102 + diameter / 2 : height / 2 + Math.min(18, height * 0.02);
-        radius = diameter * (305 / 600);
+          ? Math.max(190, Math.min(width * 0.56, height * 0.33, 290))
+          : Math.max(240, Math.min(width * 0.345, height - 224, 480));
+        cx = mobile ? width / 2 : width * 0.25;
+        cy = mobile ? 84 + diameter * (22 / 600 + 0.5) + 34 : height / 2;
+        radius = diameter * (286 / 600);
       }
 
       if (wasHidden) {
