@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { MusicNotes, Trash, UploadSimple } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp, DotsSixVertical, MusicNotes, Trash, UploadSimple } from "@phosphor-icons/react";
 import { uploadStudioAudio } from "../../api.js";
 import { useStudioLanguage } from "../core/index.js";
 import { Field } from "../forms/index.js";
@@ -35,11 +35,27 @@ export function MusicPanel({ draft, mutate }) {
   const { ui } = useStudioLanguage();
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [dropTrackId, setDropTrackId] = useState(null);
   const [error, setError] = useState("");
   const input = useRef(null);
+  const dragTrackId = useRef(null);
   const tracks = draft.musicTracks || [];
   const update = (id, key, value) => mutate((next) => { next.musicTracks ||= []; const item = next.musicTracks.find((track) => track.id === id); if (item) item[key] = value; });
   const remove = (id) => mutate((next) => { next.musicTracks = (next.musicTracks || []).filter((track) => track.id !== id); });
+  const moveTrack = (sourceId, targetId) => {
+    if (!sourceId || !targetId || sourceId === targetId) return;
+    const from = tracks.findIndex((track) => track.id === sourceId);
+    const to = tracks.findIndex((track) => track.id === targetId);
+    if (from < 0 || to < 0) return;
+    mutate((next) => {
+      const sourceIndex = (next.musicTracks || []).findIndex((track) => track.id === sourceId);
+      const targetIndex = (next.musicTracks || []).findIndex((track) => track.id === targetId);
+      if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return;
+      const [track] = next.musicTracks.splice(sourceIndex, 1);
+      next.musicTracks.splice(targetIndex, 0, track);
+    });
+  };
+  const endTrackDrag = () => { dragTrackId.current = null; setDropTrackId(null); };
   const addFiles = async (files) => {
     const accepted = [...files].filter((file) => audioTypes[file.name.split(".").pop()?.toLowerCase()] && file.size <= 25 * 1024 * 1024);
     if (!accepted.length) { setError(ui("请选择支持的音频文件（每首不超过 25 MB）。", "対応する音声ファイルを選択してください（1曲25 MB以下）。")); return; }
@@ -64,7 +80,49 @@ export function MusicPanel({ draft, mutate }) {
       {error && <p role="alert">{error}</p>}
       <div className={`studio-music-drop${dragging ? " is-dragging" : ""}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); }} onDrop={(event) => { event.preventDefault(); setDragging(false); void addFiles(event.dataTransfer.files || []); }}><UploadSimple size={18}/><span>{ui("拖入音频文件，或使用右上角“上传音频”", "音声ファイルをドロップするか、右上の「音声をアップロード」を使用")}</span></div>
       {!tracks.length && <div className="studio-empty-inline"><MusicNotes size={24} weight="thin"/><span>{ui("还没有曲目，上传音频开始建立声音索引。", "曲目がありません。音声をアップロードしてください。")}</span></div>}
-      <div className="studio-music-tracks">{tracks.map((track, index) => <div className="studio-music-track" key={track.id}><span>{String(index+1).padStart(2,"0")}</span>{track.coverSrc && <img className="studio-music-cover" src={track.coverSrc} alt=""/>}<div><Field label={ui("曲目名称", "曲目名")} value={track.title || ""} onChange={(value) => update(track.id,"title",value)}/><Field label={ui("演奏者 / 来源", "演奏者 / 出典")} value={track.artist || ""} onChange={(value) => update(track.id,"artist",value)}/><audio controls preload="none" src={track.src}/></div><button type="button" className="studio-icon-button" onClick={() => remove(track.id)} aria-label={ui("移除曲目", "曲目を削除")}><Trash size={16}/></button></div>)}</div>
+      <div className="studio-music-tracks" aria-label={ui("曲目排序", "曲目の並び順")}>
+        {tracks.map((track, index) => <div
+          className={`studio-music-track${dropTrackId === track.id ? " is-drop-target" : ""}`}
+          key={track.id}
+          onDragOver={(event) => {
+            if (!dragTrackId.current) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            setDropTrackId(dragTrackId.current === track.id ? null : track.id);
+          }}
+          onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDropTrackId(null); }}
+          onDrop={(event) => {
+            if (!dragTrackId.current) return;
+            event.preventDefault();
+            moveTrack(dragTrackId.current, track.id);
+            endTrackDrag();
+          }}
+        >
+          <div className="studio-music-track-order">
+            <span>{String(index + 1).padStart(2, "0")}</span>
+            <button
+              type="button"
+              className="studio-music-drag-handle"
+              draggable={tracks.length > 1}
+              aria-label={`${ui("拖动排序", "ドラッグして並べ替え")}：${track.title || track.artist || index + 1}`}
+              title={ui("拖动排序", "ドラッグして並べ替え")}
+              onDragStart={(event) => {
+                dragTrackId.current = track.id;
+                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.setData("text/plain", track.id);
+              }}
+              onDragEnd={endTrackDrag}
+            ><DotsSixVertical size={16} /></button>
+          </div>
+          {track.coverSrc ? <img className="studio-music-cover" src={track.coverSrc} alt="" draggable="false"/> : <div className="studio-music-cover-placeholder" aria-hidden="true" />}
+          <div><Field label={ui("曲目名称", "曲目名")} value={track.title || ""} onChange={(value) => update(track.id,"title",value)}/><Field label={ui("演奏者 / 来源", "演奏者 / 出典")} value={track.artist || ""} onChange={(value) => update(track.id,"artist",value)}/><audio controls preload="none" src={track.src}/></div>
+          <div className="studio-music-track-actions">
+            <button type="button" onClick={() => moveTrack(track.id, tracks[index - 1]?.id)} disabled={index === 0} aria-label={`${ui("上移曲目", "曲目を上へ移動")}：${track.title || track.artist || index + 1}`} title={ui("上移", "上へ移動")}><ArrowUp size={14} /></button>
+            <button type="button" onClick={() => moveTrack(track.id, tracks[index + 1]?.id)} disabled={index === tracks.length - 1} aria-label={`${ui("下移曲目", "曲目を下へ移動")}：${track.title || track.artist || index + 1}`} title={ui("下移", "下へ移動")}><ArrowDown size={14} /></button>
+            <button type="button" className="studio-music-remove" onClick={() => remove(track.id)} aria-label={ui("移除曲目", "曲目を削除")} title={ui("删除曲目", "曲目を削除")}><Trash size={16}/></button>
+          </div>
+        </div>)}
+      </div>
     </StudioCard>
   </div>;
 }

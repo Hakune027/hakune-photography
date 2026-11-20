@@ -158,7 +158,11 @@ POST /__studio/upload    写入正图与缩略图
 
 音乐盒曲目保存在 `content/site.json` 顶层 `musicTracks` 中；Studio 上传的音频与内嵌专辑封面位于 `public/audio/`。导入时复用声音索引组件的浏览器端元数据读取，尝试提取标题、演奏者、时长和封面。
 
+Studio 删除曲目遵循 draft 与显式保存流程。保存内容成功后，对照保存前后的曲目引用删除不再使用的 `public/audio/` 音频和封面文件；清理范围只包含先前已保存曲目引用的文件，不删除上传者的原始输入文件或其他未关联资源。
+
 公开音乐盒由 `src/public/modules/music/MusicBoxPage.jsx` 挂载到站点应用中，沿用站点路由与明暗主题状态。播放器模板与运行逻辑继续保存在 `public/music-box.html` 和同目录组件模块中，样式限制在组件的 Shadow DOM 内，避免影响其他页面。
+
+访客上次选择的曲目 ID 保存在浏览器 `localStorage`（`hakune-music-last-track-v2`），重新打开音乐盒时恢复唱片选择但不会自动播放；旧版按音频地址保存的记录仍可迁移读取。
 
 这样静态站刷新时不依赖服务器理解每个 React 页面路径。
 

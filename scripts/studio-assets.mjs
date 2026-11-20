@@ -86,6 +86,38 @@ export async function cleanupUnreferencedStudioPhotos(content, photoDirectory, t
   return { displayFiles, thumbnailFiles };
 }
 
+function referencedAudioFiles(content) {
+  const files = new Set();
+  for (const track of content?.musicTracks || []) {
+    for (const value of [track?.src, track?.coverSrc]) {
+      const pathname = String(value || "").split(/[?#]/, 1)[0];
+      const match = /^\/audio\/([^/\\]+)$/.exec(pathname);
+      if (match && match[1] !== "." && match[1] !== "..") files.add(match[1]);
+    }
+  }
+  return files;
+}
+
+// Only remove audio assets that were referenced by the previous saved content.
+// This keeps unrelated files in public/audio and any original input files safe.
+export async function cleanupRemovedStudioAudio(previousContent, content, audioDirectory) {
+  const previousFiles = referencedAudioFiles(previousContent);
+  const currentFiles = referencedAudioFiles(content);
+  const removedFiles = [];
+
+  for (const filename of previousFiles) {
+    if (currentFiles.has(filename)) continue;
+    try {
+      await fs.unlink(path.join(audioDirectory, filename));
+      removedFiles.push(filename);
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw error;
+    }
+  }
+
+  return { audioFiles: removedFiles };
+}
+
 export async function discardUnreferencedStudioUploads(ids, content, photoDirectory, thumbnailDirectory) {
   const { displayIds, thumbnailIds } = referencedStudioAssetIds(content);
   const referencedIds = new Set([...displayIds, ...thumbnailIds]);

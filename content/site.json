@@ -43,7 +43,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-11-20T04:48:17.813Z"
+    "updatedAt": "2026-11-20T09:14:49.677Z"
   },
   "theme": {
     "paper": "#f7f5f0",
@@ -5143,6 +5143,14 @@
   ],
   "musicTracks": [
     {
+      "id": "2ccf2a5f-ab5d-499f-9d71-e097b13cb52f",
+      "src": "/audio/2ccf2a5f-ab5d-499f-9d71-e097b13cb52f.mp3",
+      "coverSrc": "/audio/2ccf2a5f-ab5d-499f-9d71-e097b13cb52f-cover.png",
+      "title": "風花のブーケ（piano ver.）",
+      "artist": "project lights",
+      "duration": 94.6
+    },
+    {
       "id": "3aeab865-b594-4308-b561-15b73a003bb0",
       "src": "/audio/3aeab865-b594-4308-b561-15b73a003bb0.mp3",
       "coverSrc": "/audio/3aeab865-b594-4308-b561-15b73a003bb0-cover.jpg",
@@ -5173,14 +5181,6 @@
       "title": "おかえりなさい",
       "artist": "project lights",
       "duration": 92.031995
-    },
-    {
-      "id": "2ccf2a5f-ab5d-499f-9d71-e097b13cb52f",
-      "src": "/audio/2ccf2a5f-ab5d-499f-9d71-e097b13cb52f.mp3",
-      "coverSrc": "/audio/2ccf2a5f-ab5d-499f-9d71-e097b13cb52f-cover.png",
-      "title": "風花のブーケ（piano ver.）",
-      "artist": "project lights",
-      "duration": 94.6
     },
     {
       "id": "949fa8d9-b8ae-43cd-a2bb-7df9cdd70f9a",

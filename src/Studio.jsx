@@ -289,8 +289,8 @@ export function Studio() {
 
       if (saveResult?.cleanupWarning) {
         window.alert(ui(
-          `内容已经保存，但未能清理部分未使用的 WebP：${saveResult.cleanupWarning}`,
-          `内容は保存されましたが、一部の未使用 WebP を削除できませんでした：${saveResult.cleanupWarning}`,
+          `内容已经保存，但未能清理部分未使用的媒体文件：${saveResult.cleanupWarning}`,
+          `内容は保存されましたが、一部の未使用メディアを削除できませんでした：${saveResult.cleanupWarning}`,
         ));
       }
     } catch (saveError) {

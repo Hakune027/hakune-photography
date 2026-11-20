@@ -3,7 +3,7 @@ import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { validateContentModel } from "./src/content-model.js";
-import { cleanupUnreferencedStudioPhotos, discardUnreferencedStudioUploads, saveStudioPhotoContent } from "./scripts/studio-assets.mjs";
+import { cleanupRemovedStudioAudio, cleanupUnreferencedStudioPhotos, discardUnreferencedStudioUploads, saveStudioPhotoContent } from "./scripts/studio-assets.mjs";
 
 const MAX_BODY_BYTES = 64 * 1024 * 1024;
 
@@ -129,6 +129,7 @@ function studioApi() {
             const errors = validateContentModel(content);
             if (errors.length) return jsonResponse(response, 400, { error: "内容校验失败", details: errors });
 
+            const previousContent = JSON.parse(await fs.readFile(contentPath, "utf8"));
             await fs.mkdir(path.dirname(contentPath), { recursive: true });
             content.site.updatedAt = new Date().toISOString();
             content = await saveStudioPhotoContent(content, photoDirectory, thumbnailDirectory,
@@ -141,6 +142,13 @@ function studioApi() {
             } catch (cleanupError) {
               cleanupWarning = cleanupError?.message || "未能清理未使用的 Studio 图片";
               server.config.logger.warn(`[studio] 图片清理失败：${cleanupWarning}`);
+            }
+            try {
+              Object.assign(cleanup, await cleanupRemovedStudioAudio(previousContent, content, audioDirectory));
+            } catch (cleanupError) {
+              const warning = cleanupError?.message || "未能清理已删除曲目的音频文件";
+              cleanupWarning = [cleanupWarning, warning].filter(Boolean).join("；");
+              server.config.logger.warn(`[studio] 音频清理失败：${warning}`);
             }
 
             return jsonResponse(response, 200, {

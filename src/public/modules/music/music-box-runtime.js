@@ -666,6 +666,18 @@ export function initializeMusicBox(musicRoot) {
         var audioInput = $('#audioInput');
         var swapTimer1 = null, swapTimer2 = null, swapTimer3 = null;
 
+        function saveLastTrack(track) {
+          try {
+            if (track && track.id) {
+              localStorage.setItem('hakune-music-last-track-v2', track.id);
+              localStorage.removeItem('hakune-music-last-track');
+            } else {
+              localStorage.removeItem('hakune-music-last-track-v2');
+              localStorage.removeItem('hakune-music-last-track');
+            }
+          } catch (e) {}
+        }
+
         if (arm) {
           function toggleArmPlayback(event) {
             event.stopPropagation();
@@ -745,7 +757,7 @@ export function initializeMusicBox(musicRoot) {
             var button = li.querySelector('.track-btn');
             if (button) button.setAttribute('aria-current', i === newIdx ? 'true' : 'false');
           });
-          try { localStorage.setItem('hakune-music-last-track', tracks[newIdx].audioUrl || ''); } catch (e) {}
+          saveLastTrack(tracks[newIdx]);
           clearSwapTimers();
   
           if (settled) lifted();
@@ -991,6 +1003,7 @@ export function initializeMusicBox(musicRoot) {
             playing = false;
             idx = 0;
             selectedIdx = idx;
+            saveLastTrack(null);
             loadTrackSource(-1, true);
             renderTracklist();
             renderUI();
@@ -1002,6 +1015,7 @@ export function initializeMusicBox(musicRoot) {
             var nextIdx = Math.min(idx, tracks.length - 1);
             idx = nextIdx;
             selectedIdx = idx;
+            saveLastTrack(tracks[idx]);
             loadTrackSource(idx, true);
             renderTracklist();
             renderUI();
@@ -1341,14 +1355,17 @@ export function initializeMusicBox(musicRoot) {
             return;
           }
           if (data.type !== "hakune-music-tracks") return;
-          tracks = (data.tracks || []).map(function (track) { return { title: track.title || "", sub: track.artist || "HAKUNE ARCHIVE", dur: Number(track.duration) || 180, audioUrl: track.src, coverUrl: track.coverSrc || null }; });
+          tracks = (data.tracks || []).map(function (track) { return { id: track.id || '', title: track.title || "", sub: track.artist || "HAKUNE ARCHIVE", dur: Number(track.duration) || 180, audioUrl: track.src, coverUrl: track.coverSrc || null }; });
+          var lastTrackId = '';
           var lastTrackUrl = '';
-          try { lastTrackUrl = localStorage.getItem('hakune-music-last-track') || ''; } catch (e) {}
-          var restoredIndex = tracks.findIndex(function (track) { return track.audioUrl === lastTrackUrl; });
+          try {
+            lastTrackId = localStorage.getItem('hakune-music-last-track-v2') || '';
+            lastTrackUrl = localStorage.getItem('hakune-music-last-track') || '';
+          } catch (e) {}
+          var restoredIndex = tracks.findIndex(function (track) { return track.id && track.id === lastTrackId; });
+          if (restoredIndex < 0 && lastTrackUrl) restoredIndex = tracks.findIndex(function (track) { return track.audioUrl === lastTrackUrl; });
           idx = restoredIndex >= 0 ? restoredIndex : 0; selectedIdx = idx; playing = false; swapping = false;
-          if (restoredIndex < 0 && tracks.length) {
-            try { localStorage.setItem('hakune-music-last-track', tracks[idx].audioUrl || ''); } catch (e) {}
-          }
+          if (tracks.length) saveLastTrack(tracks[idx]);
           loadTrackSource(tracks.length ? idx : -1, true); buildGrooves(tracks.length); renderTracklist(); renderUI();
         });
         renderTracklist();
