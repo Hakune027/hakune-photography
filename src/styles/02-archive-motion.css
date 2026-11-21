@@ -436,7 +436,8 @@
 
 .archive-nav nav a span,
 .archive-nav nav a small,
-.language-switcher button {
+.language-switcher button,
+.preference-switcher button {
   transition: color 260ms ease, opacity 260ms ease, transform 420ms var(--motion-ease);
 }
 
@@ -446,6 +447,11 @@
 }
 
 .language-switcher button:hover {
+  transform: translateY(-1px);
+  opacity: 0.68;
+}
+
+.preference-switcher button:hover {
   transform: translateY(-1px);
   opacity: 0.68;
 }
