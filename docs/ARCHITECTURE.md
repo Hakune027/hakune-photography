@@ -82,7 +82,7 @@ collections[]
 
 如果修改 `site.json` 的结构，优先检查这里以及对应 tests。
 
-首页封面 preset 的有效 ID 集中在 `src/hero-cover-presets.js`；公开站、内容模型和 Studio 都复用这份规则，避免三处各自维护。
+首页封面 preset 的有效 ID 集中在 `src/hero-cover-presets.js`；公开站、内容模型和 Studio 都复用这份规则，避免三处各自维护。画集入口样式（`editorial` / `ink-bloom` 浮世 · 墨迹显影）及诗句、排印坐标与叠层浮水印规则集中在 `src/collection-entry-style.js`，由 `CollectionOverview`、内容模型和 Studio 的 `CollectionPanel` 共用。
 
 ### `src/App.jsx`
 

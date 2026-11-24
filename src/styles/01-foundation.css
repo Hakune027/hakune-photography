@@ -612,8 +612,8 @@ footer {
   justify-items: start;
 }
 
-.collection-overview__item:nth-child(even) .collection-overview__image { grid-column: 7 / -1; }
-.collection-overview__item:nth-child(even) .collection-overview__copy { grid-column: 2 / span 4; grid-row: 1; }
+.collection-overview__item--reverse .collection-overview__image { grid-column: 7 / -1; }
+.collection-overview__item--reverse .collection-overview__copy { grid-column: 2 / span 4; grid-row: 1; }
 
 .collection-overview__number {
   margin: 0 0 clamp(30px, 4.5vh, 52px);
@@ -636,10 +636,10 @@ footer {
 }
 
 
-@media (min-width: 961px) {
+@media (min-width: 1181px) {
   .collection-overview__copy {
     /* Keep the copy near the image centerline, with a subtle upward bias. */
-    transform: translateY(50px);
+    margin-top: 50px;
   }
 }
 
@@ -1514,6 +1514,8 @@ footer p { margin: 0; }
   .hero__facts { grid-column: 1 / span 5; }
   .collection-overview__image { grid-column: 1 / span 6; }
   .collection-overview__copy { grid-column: 8 / -1; }
+  .collection-overview__item--reverse .collection-overview__image { grid-column: 7 / -1; }
+  .collection-overview__item--reverse .collection-overview__copy { grid-column: 1 / span 5; }
   .archive-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .exhibit--layout-grid .work-card { grid-column: span 6; }
 }
@@ -1567,9 +1569,9 @@ footer p { margin: 0; }
 
   .collection-overview__item { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
   .collection-overview__image,
-  .collection-overview__item:nth-child(even) .collection-overview__image { grid-column: 1 / span 4; }
+  .collection-overview__item--reverse .collection-overview__image { grid-column: 1 / span 4; }
   .collection-overview__copy,
-  .collection-overview__item:nth-child(even) .collection-overview__copy { grid-column: 5 / -1; grid-row: 1; }
+  .collection-overview__item--reverse .collection-overview__copy { grid-column: 5 / -1; grid-row: 1; }
   .collection-overview__number { margin-bottom: 3.5vh; }
   .collection-overview__copy dl { grid-template-columns: 1fr; gap: 12px; margin: 26px 0; }
 

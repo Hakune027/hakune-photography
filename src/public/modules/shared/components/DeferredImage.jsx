@@ -29,13 +29,25 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
       const imageHeight = image.offsetHeight;
       if (imageWidth <= 0 || imageHeight <= 0) return;
 
-      // The image can become narrower than its shell when a portrait reaches a
-      // height limit. Keep the drafting placeholder tied to the actual image
-      // layout box instead of the wider shell so its border can never leak out.
-      const left = image.offsetLeft;
-      const top = image.offsetTop;
-      const right = Math.max(0, shell.clientWidth - left - imageWidth);
-      const bottom = Math.max(0, shell.clientHeight - top - imageHeight);
+      const computed = window.getComputedStyle(image);
+      const intrinsicWidth = image.naturalWidth || Number(image.getAttribute("width")) || 0;
+      const intrinsicHeight = image.naturalHeight || Number(image.getAttribute("height")) || 0;
+      let renderedWidth = imageWidth;
+      let renderedHeight = imageHeight;
+
+      if (intrinsicWidth > 0 && intrinsicHeight > 0 && (computed.objectFit === "contain" || computed.objectFit === "scale-down")) {
+        const containScale = Math.min(imageWidth / intrinsicWidth, imageHeight / intrinsicHeight);
+        const scale = computed.objectFit === "scale-down" ? Math.min(1, containScale) : containScale;
+        renderedWidth = intrinsicWidth * scale;
+        renderedHeight = intrinsicHeight * scale;
+      }
+
+      // Tie the drafting placeholder to the actual painted image area so
+      // letterboxed narrow portraits never let the border leak out on the sides.
+      const left = Math.max(0, image.offsetLeft + (imageWidth - renderedWidth) / 2);
+      const top = Math.max(0, image.offsetTop + (imageHeight - renderedHeight) / 2);
+      const right = Math.max(0, shell.clientWidth - left - renderedWidth);
+      const bottom = Math.max(0, shell.clientHeight - top - renderedHeight);
 
       shell.style.setProperty("--deferred-image-box-left", `${left}px`);
       shell.style.setProperty("--deferred-image-box-top", `${top}px`);

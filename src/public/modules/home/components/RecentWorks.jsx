@@ -2,6 +2,7 @@ import { ArrowDownRight } from "@phosphor-icons/react";
 import {
   asDateTime,
   photoFeatureId,
+  photoIntrinsicSize,
   publicPhotoEnglishTitle,
   publicPhotoTitle,
 } from "../../../photo-utils";
@@ -33,6 +34,7 @@ export function RecentWorks({ works, onOpen, language, publicNumberMap }) {
                 const publicNumber = publicNumberMap.get(work.id) || String(sourceIndex + 1).padStart(2, "0");
                 const displayTitle = publicPhotoTitle(work, language, publicNumber);
                 const displayEnglish = publicPhotoEnglishTitle(work);
+                const intrinsicSize = photoIntrinsicSize(work);
                 return (
                   <article
                     className={`recent-card recent-card--${work.shape || "portrait"} reveal`}
@@ -41,7 +43,13 @@ export function RecentWorks({ works, onOpen, language, publicNumberMap }) {
                     key={work.id}
                   >
                     <button type="button" onClick={() => onOpen(work.id)} aria-label={language === "ja" ? `写真 ${publicNumber} を全画面で表示：${displayTitle}` : `全屏查看作品 ${publicNumber}：${displayTitle}`}>
-                      <DeferredImage src={work.src} alt={work.alt || displayTitle} loading={displayIndex < 2 ? "eager" : "lazy"} />
+                      <DeferredImage
+                        src={work.src}
+                        alt={work.alt || displayTitle}
+                        loading={displayIndex < 2 ? "eager" : "lazy"}
+                        width={intrinsicSize.width}
+                        height={intrinsicSize.height}
+                      />
                     </button>
                     <div className="recent-card__meta">
                       <span>{publicNumber}</span>

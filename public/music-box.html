@@ -758,67 +758,143 @@
     }
 
     .track-list {
+      --top-fade: 0px;
+      --bottom-fade: 0px;
       max-height: min(56dvh, 500px);
       margin: 0;
       padding: 0;
       overflow-y: auto;
       border-top: 1px solid var(--index-rule);
       list-style: none;
-      scrollbar-color: var(--index-rule) transparent;
-      scrollbar-width: thin;
     }
 
-    .track-list::-webkit-scrollbar { width: 4px; }
-    .track-list::-webkit-scrollbar-track { background: transparent; }
+    @supports not selector(::-webkit-scrollbar) {
+      .track-list {
+        scrollbar-color: var(--index-rule) transparent;
+        scrollbar-width: thin;
+      }
+    }
+
+    .track-list::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .track-list::-webkit-scrollbar-button {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+    .track-list::-webkit-scrollbar-track,
+    .track-list::-webkit-scrollbar-corner {
+      background: transparent;
+      margin-block: 6px;
+    }
     .track-list::-webkit-scrollbar-thumb {
+      min-height: 36px;
+      border: 2px solid transparent;
       border-radius: 999px;
-      background: var(--index-rule);
+      background-color: color-mix(in srgb, var(--index-ink) 15%, transparent);
+      background-clip: content-box;
+    }
+    .track-list:hover::-webkit-scrollbar-thumb {
+      background-color: color-mix(in srgb, var(--index-ink) 28%, transparent);
+    }
+    .track-list::-webkit-scrollbar-thumb:hover {
+      background-color: color-mix(in srgb, var(--index-ink) 46%, transparent);
+    }
+    .track-list::-webkit-scrollbar-thumb:active {
+      background-color: var(--index-accent);
     }
 
     .track-edge-blur {
-      position: sticky;
-      z-index: 3;
-      left: 0;
-      display: block;
-      width: calc(100% - 4px);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 240ms var(--motion-ease);
-      -webkit-backdrop-filter: blur(6px);
-      backdrop-filter: blur(6px);
+      display: none !important;
     }
 
-    .track-edge-blur--top {
-      top: 0;
-      height: 28px;
-      margin-bottom: -28px;
-      background: linear-gradient(
+    .track-list.has-top-blur:not(.has-bottom-blur) {
+      -webkit-mask-image: linear-gradient(
         to bottom,
-        color-mix(in srgb, var(--bg-paper) 88%, transparent) 0%,
-        color-mix(in srgb, var(--bg-paper) 42%, transparent) 52%,
-        transparent 100%
+        transparent 0px,
+        rgba(0, 0, 0, 0.06) calc(var(--top-fade) * 0.16),
+        rgba(0, 0, 0, 0.22) calc(var(--top-fade) * 0.34),
+        rgba(0, 0, 0, 0.50) calc(var(--top-fade) * 0.54),
+        rgba(0, 0, 0, 0.78) calc(var(--top-fade) * 0.74),
+        rgba(0, 0, 0, 0.94) calc(var(--top-fade) * 0.90),
+        #000 var(--top-fade),
+        #000 100%
       );
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 48%, transparent 100%);
-      mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 48%, transparent 100%);
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0px,
+        rgba(0, 0, 0, 0.06) calc(var(--top-fade) * 0.16),
+        rgba(0, 0, 0, 0.22) calc(var(--top-fade) * 0.34),
+        rgba(0, 0, 0, 0.50) calc(var(--top-fade) * 0.54),
+        rgba(0, 0, 0, 0.78) calc(var(--top-fade) * 0.74),
+        rgba(0, 0, 0, 0.94) calc(var(--top-fade) * 0.90),
+        #000 var(--top-fade),
+        #000 100%
+      );
     }
 
-    .track-edge-blur--bottom {
-      bottom: 0;
-      height: 34px;
-      margin-top: -34px;
-      background: linear-gradient(
-        to top,
-        color-mix(in srgb, var(--bg-paper) 90%, transparent) 0%,
-        color-mix(in srgb, var(--bg-paper) 45%, transparent) 52%,
+    .track-list.has-bottom-blur:not(.has-top-blur) {
+      -webkit-mask-image: linear-gradient(
+        to bottom,
+        #000 0px,
+        #000 calc(100% - var(--bottom-fade)),
+        rgba(0, 0, 0, 0.94) calc(100% - var(--bottom-fade) * 0.90),
+        rgba(0, 0, 0, 0.78) calc(100% - var(--bottom-fade) * 0.74),
+        rgba(0, 0, 0, 0.50) calc(100% - var(--bottom-fade) * 0.54),
+        rgba(0, 0, 0, 0.22) calc(100% - var(--bottom-fade) * 0.34),
+        rgba(0, 0, 0, 0.06) calc(100% - var(--bottom-fade) * 0.16),
         transparent 100%
       );
-      -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.72) 48%, transparent 100%);
-      mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.72) 48%, transparent 100%);
+      mask-image: linear-gradient(
+        to bottom,
+        #000 0px,
+        #000 calc(100% - var(--bottom-fade)),
+        rgba(0, 0, 0, 0.94) calc(100% - var(--bottom-fade) * 0.90),
+        rgba(0, 0, 0, 0.78) calc(100% - var(--bottom-fade) * 0.74),
+        rgba(0, 0, 0, 0.50) calc(100% - var(--bottom-fade) * 0.54),
+        rgba(0, 0, 0, 0.22) calc(100% - var(--bottom-fade) * 0.34),
+        rgba(0, 0, 0, 0.06) calc(100% - var(--bottom-fade) * 0.16),
+        transparent 100%
+      );
     }
 
-    .track-list.has-top-blur .track-edge-blur--top,
-    .track-list.has-bottom-blur .track-edge-blur--bottom {
-      opacity: 1;
+    .track-list.has-top-blur.has-bottom-blur {
+      -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0px,
+        rgba(0, 0, 0, 0.06) calc(var(--top-fade) * 0.16),
+        rgba(0, 0, 0, 0.22) calc(var(--top-fade) * 0.34),
+        rgba(0, 0, 0, 0.50) calc(var(--top-fade) * 0.54),
+        rgba(0, 0, 0, 0.78) calc(var(--top-fade) * 0.74),
+        rgba(0, 0, 0, 0.94) calc(var(--top-fade) * 0.90),
+        #000 var(--top-fade),
+        #000 calc(100% - var(--bottom-fade)),
+        rgba(0, 0, 0, 0.94) calc(100% - var(--bottom-fade) * 0.90),
+        rgba(0, 0, 0, 0.78) calc(100% - var(--bottom-fade) * 0.74),
+        rgba(0, 0, 0, 0.50) calc(100% - var(--bottom-fade) * 0.54),
+        rgba(0, 0, 0, 0.22) calc(100% - var(--bottom-fade) * 0.34),
+        rgba(0, 0, 0, 0.06) calc(100% - var(--bottom-fade) * 0.16),
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0px,
+        rgba(0, 0, 0, 0.06) calc(var(--top-fade) * 0.16),
+        rgba(0, 0, 0, 0.22) calc(var(--top-fade) * 0.34),
+        rgba(0, 0, 0, 0.50) calc(var(--top-fade) * 0.54),
+        rgba(0, 0, 0, 0.78) calc(var(--top-fade) * 0.74),
+        rgba(0, 0, 0, 0.94) calc(var(--top-fade) * 0.90),
+        #000 var(--top-fade),
+        #000 calc(100% - var(--bottom-fade)),
+        rgba(0, 0, 0, 0.94) calc(100% - var(--bottom-fade) * 0.90),
+        rgba(0, 0, 0, 0.78) calc(100% - var(--bottom-fade) * 0.74),
+        rgba(0, 0, 0, 0.50) calc(100% - var(--bottom-fade) * 0.54),
+        rgba(0, 0, 0, 0.22) calc(100% - var(--bottom-fade) * 0.34),
+        rgba(0, 0, 0, 0.06) calc(100% - var(--bottom-fade) * 0.16),
+        transparent 100%
+      );
     }
 
     .track-item {
@@ -1682,9 +1758,9 @@
                 <div class="drawer-fader-wrap" id="drawerVolumeControl" role="slider" tabindex="0" aria-label="音量调节" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60"><div class="drawer-fader-slot"><div class="drawer-fader-fill" id="drawerVolumeFill" style="width:60%"></div><div class="drawer-fader-thumb" id="drawerVolumeThumb" style="left:60%"></div></div></div>
               </div>
               <div class="drawer-item" id="noiseLevelSetting">
-                <div class="drawer-module-head"><span class="drawer-module-label" id="noiseLevelLabel">底噪强度</span><span class="drawer-module-val" id="noiseValue">48%</span></div>
-                <div class="drawer-fader-wrap" id="noiseFaderControl" role="slider" tabindex="0" aria-label="底噪强度" aria-disabled="false" aria-valuemin="0" aria-valuemax="100" aria-valuenow="48"><div class="drawer-fader-slot"><div class="drawer-fader-fill" id="noiseFaderFill" style="width:48%"></div><div class="drawer-fader-thumb" id="noiseFaderThumb" style="left:48%"></div></div></div>
-                <input id="noiseLevel" class="drawer-range" type="range" min="0" max="100" value="48" tabindex="-1" aria-hidden="true">
+                <div class="drawer-module-head"><span class="drawer-module-label" id="noiseLevelLabel">底噪强度</span><span class="drawer-module-val" id="noiseValue">70%</span></div>
+                <div class="drawer-fader-wrap" id="noiseFaderControl" role="slider" tabindex="0" aria-label="底噪强度" aria-disabled="false" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70"><div class="drawer-fader-slot"><div class="drawer-fader-fill" id="noiseFaderFill" style="width:70%"></div><div class="drawer-fader-thumb" id="noiseFaderThumb" style="left:70%"></div></div></div>
+                <input id="noiseLevel" class="drawer-range" type="range" min="0" max="100" value="70" tabindex="-1" aria-hidden="true">
               </div>
               <div class="drawer-item drawer-item-row"><span class="drawer-module-label" id="repeatLabel">单曲循环</span><button type="button" id="repeatToggle" class="flat-switch-btn" role="switch" aria-checked="false" aria-label="单曲循环"></button></div>
               <div class="drawer-item drawer-item-row"><span class="drawer-module-label" id="noiseLabel">胶片底噪</span><button type="button" id="noiseToggle" class="flat-switch-btn is-on" role="switch" aria-checked="true" aria-label="胶片底噪"></button></div>
@@ -2242,7 +2318,7 @@
       }
       var guideArcsEl = document.querySelector('.guide-arcs');
       var fxEnabled = true;
-      var noiseLevel = 0.48;
+      var noiseLevel = 0.70;
       var repeatOne = false;
 
       function initAudio() {
@@ -2677,7 +2753,7 @@
         if (idx < tracks.length - 1) {
           swapToTrack(idx + 1, true);
         } else {
-          swapToTrack(0, false);
+          swapToTrack(0, true);
         }
       }
 
@@ -2885,13 +2961,20 @@
         if (!rowsEl || rowsEl.hidden) {
           if (rowsEl) {
             rowsEl.classList.remove('has-top-blur', 'has-bottom-blur');
+            rowsEl.style.removeProperty('--top-fade');
+            rowsEl.style.removeProperty('--bottom-fade');
           }
           return;
         }
         var st = rowsEl.scrollTop;
-        var maxScroll = rowsEl.scrollHeight - rowsEl.clientHeight;
-        rowsEl.classList.toggle('has-top-blur', st > 2);
-        rowsEl.classList.toggle('has-bottom-blur', maxScroll - st > 2);
+        var maxScroll = Math.max(0, rowsEl.scrollHeight - rowsEl.clientHeight);
+        var remain = Math.max(0, maxScroll - st);
+        var hasTop = st > 1;
+        var hasBottom = remain > 1;
+        rowsEl.classList.toggle('has-top-blur', hasTop);
+        rowsEl.classList.toggle('has-bottom-blur', hasBottom);
+        rowsEl.style.setProperty('--top-fade', (hasTop ? Math.min(48, Math.max(12, st * 1.35)) : 0).toFixed(1) + 'px');
+        rowsEl.style.setProperty('--bottom-fade', (hasBottom ? Math.min(52, Math.max(12, remain * 1.35)) : 0).toFixed(1) + 'px');
       }
 
       rowsEl.addEventListener('scroll', syncListEdgeBlur, { passive: true });

@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
 import { CaretDown, Layout, Plus, Trash } from "@phosphor-icons/react";
+import { normalizeCollectionEntryStyle } from "../../../../collection-entry-style.js";
 import { chapterPhotoIds } from "../../../../content-model";
+import { latestPhotoDate } from "../../../../public/photo-utils";
 import { studioPublicNumberLabel, studioPublicNumberMap } from "../../../utils";
 import { CoverPhotoPicker } from "../../covers/index.js";
 import { Field, SelectField } from "../../forms/index.js";
 import { LanguageTabs, PanelHeading, StatusPill, StudioCard } from "../../layout/index.js";
 import { useStudioLanguage } from "../../core/index.js";
+import { CollectionInkBloomSettings } from "./CollectionInkBloomSettings.jsx";
 
 export function CollectionPanel({ draft, selectedId, mutate, setView, setSelectedExhibitId }) {
   const { ui } = useStudioLanguage();
@@ -19,7 +22,10 @@ export function CollectionPanel({ draft, selectedId, mutate, setView, setSelecte
   const usedPhotoIds = chapterPhotoIds(collection);
   const placements = collection.exhibits.reduce((total, exhibit) => total + exhibit.works.length, 0);
   const cover = draft.photos.find((photo) => photo.id === collection.coverPhotoId) || draft.photos[0];
+  const photoMap = useMemo(() => new Map(draft.photos.map((photo) => [photo.id, photo])), [draft.photos]);
+  const updatedDate = useMemo(() => latestPhotoDate(collection, photoMap), [collection, photoMap]);
   const publicNumberMap = useMemo(() => studioPublicNumberMap(draft), [draft.collections, draft.photos]);
+  const entryStyle = normalizeCollectionEntryStyle(collection.entryStyle);
 
   const languageFields = {
     ja: { title: "titleJa", status: "statusLabelJa", intro: "introJa" },
@@ -69,6 +75,7 @@ export function CollectionPanel({ draft, selectedId, mutate, setView, setSelecte
         <StudioCard eyebrow="PUBLISH" title={ui("发布与版式", "公開とレイアウト")} description={ui("这里只保留会直接影响公开页面的设置。", "公開ページに直接影響する設定だけをまとめています。")}>
           <div className="studio-form-grid studio-form-grid--single">
             <SelectField label={ui("公开状态", "公開状態")} value={collection.status} onChange={(value) => update("status", value)}><option value="published">{ui("公开", "公開")}</option><option value="draft">{ui("草稿", "下書き")}</option></SelectField>
+            <SelectField label={ui("主页入口样式", "ホーム入口スタイル")} value={entryStyle} onChange={(value) => update("entryStyle", value)}><option value="editorial">{ui("标准画册 · 推荐", "標準レイアウト · 推奨")}</option><option value="ink-bloom">{ui("浮世 · 墨迹显影", "浮世・墨跡現像")}</option></SelectField>
             <SelectField label={ui("照片尺寸与留白", "写真サイズと余白")} value={collection.density} onChange={(value) => update("density", value)}><option value="air">{ui("余白 · 图片更小", "余白 · 写真を小さく")}</option><option value="standard">{ui("标准 · 推荐", "標準 · 推奨")}</option><option value="record">{ui("记录 · 更紧凑", "記録 · より密に")}</option></SelectField>
             <Field label={ui("分类标识", "作品集識別子")} value={collection.focus || ""} onChange={(value) => update("focus", value)} hint={ui("例如 STREET / MEMORY", "例：STREET / MEMORY")} />
             <Field label={ui("章节眉题", "章のアイブロウ")} value={collection.eyebrow} onChange={(value) => update("eyebrow", value)} />
@@ -83,6 +90,19 @@ export function CollectionPanel({ draft, selectedId, mutate, setView, setSelecte
             {languageFields.intro ? <Field label={ui("照片集介绍", "作品集紹介")} value={collection[languageFields.intro] || ""} onChange={(value) => update(languageFields.intro, value)} multiline /> : <p className="studio-field-note">{ui("当前公开页面没有单独的英文介绍字段；英文标题与状态会继续显示。", "現在の公開ページには英語紹介の専用欄がありません。英語タイトルと状態は引き続き表示されます。")}</p>}
           </div>
         </StudioCard>
+
+        {entryStyle === "ink-bloom" && (
+          <StudioCard eyebrow="ENTRY STYLE" title={ui("画集入口 · 浮世墨迹显影", "作品集入口 · 浮世墨跡現像")} description={ui("画集名称、英文标题与更新信息映射为左侧浮水印，照片集介绍映射为右侧墨迹诗句，不再在下方重复显示。", "作品集名・英語タイトル・更新情報は左側の透かし、作品集紹介は右側の墨跡詩句に反映され、下部に重複表示されません。")} className="studio-card--full-span">
+            <CollectionInkBloomSettings
+              value={collection.entryInkBloom}
+              collection={collection}
+              updatedDate={updatedDate}
+              photoSrc={cover?.src || cover?.thumbSrc || ""}
+              photoAlt={cover?.zh || cover?.ja || cover?.en || ""}
+              onChange={(value) => update("entryInkBloom", value)}
+            />
+          </StudioCard>
+        )}
 
         <StudioCard eyebrow="CHAPTERS" title={ui("章节", "章")} description={ui("点击某一章后进入独立编排界面。", "章を選ぶと専用の編集画面に移動します。")} className="studio-card--full-span" action={<button className="studio-button studio-button--secondary" type="button" onClick={addExhibit}><Plus size={16} /> {ui("新建章节", "章を追加")}</button>}>
           <div className="studio-chapter-cards">

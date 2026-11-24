@@ -1,3 +1,9 @@
+import {
+  isCollectionEntryStyle,
+  normalizeCollectionEntryStyle,
+  normalizeInkBloomConfig,
+  validateInkBloomConfig,
+} from "./collection-entry-style.js";
 import { DEFAULT_HERO_COVER_PRESET, isHeroCoverPreset } from "./hero-cover-presets.js";
 import { relatedLayoutIds } from "./related-layouts.js";
 import { normalizeSoundVolumes, SOUND_VOLUME_KEYS } from "./shared/interaction-sound-settings.js";
@@ -100,6 +106,16 @@ export function normalizeContent(content) {
     if (!isHeroCoverPreset(content.site.heroCoverPreset)) content.site.heroCoverPreset = DEFAULT_HERO_COVER_PRESET;
     const validPhotoIds = new Set((content.photos || []).map((photo) => photo.id));
     if (content.site.heroPhotoId && !validPhotoIds.has(content.site.heroPhotoId)) delete content.site.heroPhotoId;
+  }
+
+  for (const collection of content?.collections || []) {
+    if (!collection || typeof collection !== "object") continue;
+    if (collection.entryStyle !== undefined) {
+      collection.entryStyle = normalizeCollectionEntryStyle(collection.entryStyle);
+    }
+    if (collection.entryInkBloom !== undefined) {
+      collection.entryInkBloom = normalizeInkBloomConfig(collection.entryInkBloom);
+    }
   }
 
   assignStablePublicPhotoNumbers(content);
@@ -238,6 +254,10 @@ export function validateContentModel(content) {
     if (!collectionId || collectionIds.has(collectionId)) errors.push(`分类编号重复或为空：${collectionId || "未知"}`);
     else collectionIds.add(collectionId);
     if ("slug" in collection) errors.push(`分类 ${collectionId || "未知"} 仍包含已移除字段 slug`);
+    if (collection.entryStyle !== undefined && !isCollectionEntryStyle(collection.entryStyle)) {
+      errors.push(`分类 ${collectionId || "未知"} 的入口样式无效：${collection.entryStyle}`);
+    }
+    errors.push(...validateInkBloomConfig(collection.entryInkBloom, `分类 ${collectionId || "未知"} 的入口墨迹显影`));
 
     if (!Array.isArray(collection.photoIds)) {
       errors.push(`分类 ${collectionId || "未知"} 的照片列表格式错误`);

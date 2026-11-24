@@ -1,0 +1,453 @@
+/* Ink Bloom (浮世 · 墨迹显影) homepage entry preset & reusable stage */
+.ukiyo-ink-bloom {
+  --ib-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ib-vermilion: var(--accent, #c84b31);
+  --ib-poem-font: 'Shippori Mincho', 'Noto Serif JP', 'Noto Serif SC', 'Yu Mincho', serif;
+  --ib-poem-size: 22px;
+  --ib-poem-tracking: 0.38em;
+  --ib-poem-leading: 1.7;
+  --ib-col-gap: 22px;
+  --ib-stage-scale: 1;
+  --ib-poem-offset-x: 0px;
+  --ib-poem-offset-y: 0px;
+  --ib-poem-float-x: 0px;
+  --ib-poem-float-y: 0px;
+  position: relative;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1220 / 540;
+  container-type: inline-size;
+  overflow: hidden;
+  isolation: isolate;
+  background: #1c1b19;
+  border-radius: 2px;
+  cursor: crosshair;
+  font-synthesis: weight style;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 768px) {
+  .ukiyo-ink-bloom {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+.ukiyo-ink-bloom:focus-visible {
+  outline: 1px solid var(--ib-vermilion);
+  outline-offset: 3px;
+}
+
+.ukiyo-ink-bloom.is-draggable {
+  touch-action: none;
+}
+
+.ukiyo-ink-bloom.is-dragging-poem,
+.ukiyo-ink-bloom.is-dragging-wm,
+.ukiyo-ink-bloom.is-dragging-wm .ib-wm {
+  cursor: grabbing;
+}
+
+.ukiyo-photo-base,
+.ukiyo-prism-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  transition: none;
+}
+
+.ukiyo-photo-base {
+  z-index: 1;
+  filter: contrast(1.04) saturate(1.06);
+}
+
+.ukiyo-prism-band {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+  clip-path: polygon(40% 0px, 64% 0px, 44% 100%, 20% 100%);
+}
+
+.ukiyo-prism-photo {
+  filter: contrast(1.1) saturate(1.16) brightness(1.07);
+  transform: scale(1.06);
+  will-change: transform;
+}
+
+.ukiyo-lyric-layer {
+  position: absolute;
+  display: flex;
+  pointer-events: none;
+  font-family: var(--ib-poem-font);
+  font-size: calc(var(--ib-poem-size) * var(--ib-stage-scale, 1));
+  letter-spacing: var(--ib-poem-tracking);
+  line-height: var(--ib-poem-leading);
+  will-change: transform;
+  transform: translate3d(
+    calc(var(--ib-poem-offset-x) * var(--ib-stage-scale, 1) + var(--ib-poem-float-x, 0px)),
+    calc(var(--ib-poem-offset-y) * var(--ib-stage-scale, 1) + var(--ib-poem-float-y, 0px)),
+    0
+  );
+}
+
+.ukiyo-lyric-layer.is-vertical {
+  flex-direction: row-reverse;
+  gap: calc(var(--ib-col-gap) * var(--ib-stage-scale, 1));
+  align-items: flex-start;
+}
+
+.ukiyo-lyric-layer.is-horizontal {
+  flex-direction: column;
+  gap: calc(var(--ib-col-gap) * var(--ib-stage-scale, 1) * 0.55);
+  align-items: flex-start;
+  max-width: 84%;
+}
+
+.ukiyo-ink-bloom.is-draggable .ukiyo-lyric-layer.is-ambient {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.ukiyo-ink-bloom.is-draggable .ukiyo-lyric-layer.is-ambient:hover,
+.ukiyo-ink-bloom.is-dragging-poem .ukiyo-lyric-layer.is-ambient {
+  outline: 1px dashed rgba(255, 255, 255, 0.38);
+  outline-offset: 10px;
+}
+
+.ukiyo-ink-bloom.is-dark-ink.is-draggable .ukiyo-lyric-layer.is-ambient:hover,
+.ukiyo-ink-bloom.is-dark-ink.is-dragging-poem .ukiyo-lyric-layer.is-ambient {
+  outline: 1px dashed rgba(28, 27, 25, 0.36);
+}
+
+.ukiyo-lyric-layer.pos-top-right { top: 12%; right: 8%; }
+.ukiyo-lyric-layer.pos-top-left { top: 12%; left: 8%; }
+.ukiyo-lyric-layer.pos-bottom-right { bottom: 13%; right: 8%; }
+.ukiyo-lyric-layer.pos-bottom-left { bottom: 13%; left: 8%; }
+.ukiyo-lyric-layer.pos-center {
+  top: 50%;
+  left: 50%;
+  transform: translate3d(
+    calc(-50% + var(--ib-poem-offset-x) * var(--ib-stage-scale, 1) + var(--ib-poem-float-x, 0px)),
+    calc(-50% + var(--ib-poem-offset-y) * var(--ib-stage-scale, 1) + var(--ib-poem-float-y, 0px)),
+    0
+  );
+}
+
+.ukiyo-lyric-layer.is-horizontal.pos-top-right,
+.ukiyo-lyric-layer.is-horizontal.pos-bottom-right {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.ukiyo-lyric-layer.is-horizontal.pos-center {
+  align-items: center;
+  text-align: center;
+}
+
+.ukiyo-lyric-layer.is-ambient {
+  z-index: 3;
+  color: rgba(255, 255, 255, 0.82);
+  text-shadow: 0 2px 18px rgba(18, 17, 15, 0.35);
+}
+
+.ukiyo-lyric-layer.is-refracted {
+  color: #ffffff;
+  text-shadow: 0 2px 24px rgba(18, 17, 15, 0.52);
+}
+
+.ukiyo-ink-bloom.is-dark-ink .ukiyo-lyric-layer.is-ambient {
+  color: rgba(28, 27, 25, 0.78);
+  text-shadow: 0 2px 18px rgba(247, 245, 240, 0.55);
+}
+
+.ukiyo-ink-bloom.is-dark-ink .ukiyo-lyric-layer.is-refracted {
+  color: #1c1b19;
+  text-shadow: 0 2px 22px rgba(247, 245, 240, 0.72);
+}
+
+.ukiyo-lyric-layer.is-vertical .ib-poem-col {
+  writing-mode: vertical-rl;
+}
+
+.ukiyo-lyric-layer.is-horizontal .ib-poem-col {
+  writing-mode: horizontal-tb;
+}
+
+.ink-glyph {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(8px);
+  transform: translate3d(0, 8px, 0) scale(1.04);
+  will-change: opacity, filter, transform;
+}
+
+.ukiyo-watermark-plane {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  mix-blend-mode: normal;
+  opacity: 0.72;
+  will-change: transform, opacity;
+  transition: opacity 0.6s var(--ib-ease);
+}
+
+.ukiyo-ink-bloom.is-active .ukiyo-watermark-plane {
+  opacity: 1;
+}
+
+.ib-wm {
+  position: absolute;
+  color: rgba(255, 255, 255, 0.58);
+  white-space: nowrap;
+  transform: translate3d(
+    calc(var(--ib-wm-x, 0px) * var(--ib-stage-scale, 1)),
+    calc(var(--ib-wm-y, 0px) * var(--ib-stage-scale, 1)),
+    0
+  );
+}
+
+.ib-wm-char {
+  color: var(--ib-char-color, inherit);
+  text-shadow: var(--ib-char-shadow, none);
+  transition:
+    color 0.26s var(--ib-ease),
+    text-shadow 0.26s var(--ib-ease),
+    -webkit-text-stroke-color 0.26s var(--ib-ease);
+}
+
+.ukiyo-ink-bloom.is-draggable .ib-wm {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.ukiyo-ink-bloom.is-draggable .ib-wm:hover,
+.ukiyo-ink-bloom.is-draggable .ib-wm.is-dragging {
+  outline: 1px dashed rgba(255, 255, 255, 0.48);
+  outline-offset: 6px;
+}
+
+.ukiyo-ink-bloom.is-dark-ink.is-draggable .ib-wm:hover,
+.ukiyo-ink-bloom.is-dark-ink.is-draggable .ib-wm.is-dragging {
+  outline-color: rgba(28, 27, 25, 0.44);
+}
+
+.ib-wm--mincho {
+  font-family: 'Shippori Mincho', 'Noto Serif JP', 'Noto Serif SC', 'Yu Mincho', serif;
+  font-size: clamp(1.35rem, 5.2cqw, 4rem);
+  letter-spacing: 0.36em;
+}
+
+.ib-wm--outline {
+  font-family: 'Syne', var(--sans, 'Inter', sans-serif);
+  font-weight: 800;
+  font-size: clamp(1.1rem, 4.3cqw, 3.3rem);
+  letter-spacing: 0.2em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.62);
+}
+
+.ib-wm--outline .ib-wm-char {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--ib-char-stroke, rgba(255, 255, 255, 0.62));
+}
+
+.ib-wm--italic {
+  font-family: 'Cormorant Garamond', Georgia, 'Noto Serif SC', 'Noto Serif JP', serif;
+  font-style: italic;
+  font-size: clamp(0.85rem, 2.3cqw, 1.75rem);
+  letter-spacing: 0.16em;
+}
+
+.ib-wm--mono {
+  font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-weight: 300;
+  font-size: clamp(0.62rem, 1.24cqw, 0.94rem);
+  letter-spacing: 0.24em;
+}
+
+.ukiyo-ink-bloom.is-dark-ink .ukiyo-watermark-plane {
+  mix-blend-mode: normal;
+  opacity: 0.72;
+}
+
+.ukiyo-ink-bloom.is-dark-ink.is-active .ukiyo-watermark-plane {
+  opacity: 1;
+}
+
+.ukiyo-ink-bloom.is-dark-ink .ib-wm {
+  color: rgba(28, 27, 25, 0.56);
+}
+
+.ukiyo-ink-bloom.is-dark-ink .ib-wm--outline {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(28, 27, 25, 0.58);
+}
+
+.ukiyo-ink-bloom.is-dark-ink .ib-wm--outline .ib-wm-char {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--ib-char-stroke, rgba(28, 27, 25, 0.58));
+}
+
+.ib-wm-pos--top-left { top: 13%; left: 6%; }
+.ib-wm-pos--mid-left { top: 48%; left: 10%; }
+.ib-wm-pos--bottom-left { bottom: 18%; left: 7%; }
+.ib-wm-pos--bottom-left-sub { bottom: 10%; left: 7%; }
+.ib-wm-pos--top-right { top: 13%; right: 7%; }
+.ib-wm-pos--bottom-right { bottom: 15%; right: 7%; }
+.ib-wm-pos--center {
+  top: 50%;
+  left: 50%;
+  transform: translate3d(
+    calc(-50% + var(--ib-wm-x, 0px) * var(--ib-stage-scale, 1)),
+    calc(-50% + var(--ib-wm-y, 0px) * var(--ib-stage-scale, 1)),
+    0
+  );
+}
+
+.ukiyo-prism-rim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s var(--ib-ease);
+}
+
+.ukiyo-ink-bloom.is-active .ukiyo-prism-rim {
+  opacity: 0.9;
+}
+
+.ukiyo-prism-rim .rim-glass {
+  fill: rgba(255, 255, 255, 0.045);
+}
+
+.ukiyo-prism-rim .rim-l {
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 1;
+}
+
+.ukiyo-prism-rim .rim-r {
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ukiyo-watermark-plane,
+  .ukiyo-prism-rim {
+    transition: none;
+  }
+}
+
+/* Collection overview Ink Bloom entry layout */
+.collection-overview__ink-stage {
+  position: relative;
+  isolation: isolate;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  width: 100%;
+  overflow: visible;
+}
+
+.collection-overview__ink-stage .cover-drafting-frame__corner {
+  --cover-corner-final-opacity: 0.48;
+  opacity: 0.48;
+}
+
+.collection-overview__ink-stage .cover-drafting-frame__corner--start {
+  border-top-color: color-mix(in srgb, var(--accent) 18%, var(--draft-line-mid));
+  border-left-color: color-mix(in srgb, var(--accent) 18%, var(--draft-line-mid));
+}
+
+.collection-overview__ink-stage .cover-drafting-frame__corner--end {
+  border-right-color: color-mix(in srgb, var(--accent) 18%, var(--draft-line-mid));
+  border-bottom-color: color-mix(in srgb, var(--accent) 18%, var(--draft-line-mid));
+}
+
+.collection-overview__ink-link {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  clip-path: inset(0 0 0 0);
+  opacity: 1;
+  transition:
+    clip-path 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 420ms ease;
+}
+
+.collection-overview__item.reveal.is-motion-pending .collection-overview__ink-link {
+  clip-path: inset(0 0 100% 0);
+  opacity: 0.18;
+}
+
+.collection-overview__item.reveal.is-visible .collection-overview__ink-link {
+  clip-path: inset(0 0 0 0);
+  opacity: 1;
+}
+
+.collection-overview__item.reveal.is-motion-pending .ukiyo-watermark-plane {
+  opacity: 0;
+  filter: blur(4px);
+}
+
+.collection-overview__item.reveal.is-visible .ukiyo-watermark-plane {
+  transition:
+    opacity 720ms 220ms var(--motion-ease, cubic-bezier(0.16, 1, 0.3, 1)),
+    filter 720ms 220ms var(--motion-ease, cubic-bezier(0.16, 1, 0.3, 1));
+  filter: blur(0px);
+}
+
+.collection-overview__item.reveal.is-visible .ukiyo-ink-bloom.is-active .ukiyo-watermark-plane {
+  transition: opacity 0.6s var(--ib-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection-overview__ink-link,
+  .collection-overview__item.reveal.is-motion-pending .collection-overview__ink-link,
+  .collection-overview__item.reveal.is-visible .collection-overview__ink-link {
+    clip-path: none !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+
+  .collection-overview__item.reveal.is-motion-pending .ukiyo-watermark-plane,
+  .collection-overview__item.reveal.is-visible .ukiyo-watermark-plane {
+    opacity: 0.72;
+    filter: none !important;
+    transition: none !important;
+  }
+}
+
+.collection-overview__ink-stage .ukiyo-ink-bloom {
+  height: auto;
+  aspect-ratio: 1220 / 540;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+@media (max-width: 960px) {
+  .collection-overview__ink-stage {
+    grid-column: 1 / -1;
+  }
+
+  .collection-overview__ink-stage .ukiyo-ink-bloom {
+    aspect-ratio: 1220 / 540;
+  }
+}
+
+@media (max-width: 640px) {
+  .collection-overview__ink-stage .ukiyo-ink-bloom {
+    aspect-ratio: 16 / 10;
+  }
+}

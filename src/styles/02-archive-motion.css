@@ -472,7 +472,7 @@
     transform 980ms var(--motion-ease) var(--reveal-delay, 0ms);
 }
 
-.collection-overview__item:nth-child(even),
+.collection-overview__item--reverse,
 .recent-row:nth-child(even) .recent-card:first-child {
   --reveal-delay: 70ms;
 }

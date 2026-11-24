@@ -526,7 +526,7 @@ export function initializeMusicBox(musicRoot) {
         var lastBroadcastPlaying = null, lastBroadcastTitle = null, lastBroadcastIndex = -1, lastBreathPost = 0;
         var guideArcsEl = document.querySelector('.guide-arcs');
         var fxEnabled = true;
-        var noiseLevel = 0.48;
+        var noiseLevel = 0.70;
         var repeatOne = false;
         var volumeLevel = 0.60;
         audioEl.volume = volumeLevel;
@@ -769,6 +769,17 @@ export function initializeMusicBox(musicRoot) {
           // Prime playback silently in the click handler so the browser grants media
           // playback, then begin audible playback when the needle lands.
           loadTrackSource(newIdx, true);
+          if (nativeDocument.hidden) {
+            idx = newIdx;
+            selectedIdx = idx;
+            omega = playing ? 200 : 0;
+            recAngle = 0;
+            rec.style.transform = 'rotate(0deg)';
+            armTheta = playing ? thetaFor(needleD(idx, 0)) : REST;
+            renderUI();
+            if (playing) landed();
+            return;
+          }
           if (playing) {
             audioEl.muted = true;
             mutedUntilNeedleLands = true;
@@ -850,12 +861,18 @@ export function initializeMusicBox(musicRoot) {
             rowsEl.hidden = true;
             rowsEl.innerHTML = '';
             updateDiscCover();
+            syncListEdgeBlur();
             return;
           }
   
           emptyDropzone.hidden = true;
           rowsEl.hidden = false;
           rowsEl.innerHTML = '';
+
+          var topBlur = document.createElement('li');
+          topBlur.className = 'track-edge-blur track-edge-blur--top';
+          topBlur.setAttribute('aria-hidden', 'true');
+          rowsEl.appendChild(topBlur);
 
           tracks.forEach(function (tr, i) {
             var li = document.createElement('li');
@@ -894,7 +911,13 @@ export function initializeMusicBox(musicRoot) {
             rowsEl.appendChild(li);
           });
 
+          var bottomBlur = document.createElement('li');
+          bottomBlur.className = 'track-edge-blur track-edge-blur--bottom';
+          bottomBlur.setAttribute('aria-hidden', 'true');
+          rowsEl.appendChild(bottomBlur);
+
           updateDiscCover();
+          requestAnimationFrame(syncListEdgeBlur);
         }
   
         function renderUI() {
@@ -978,7 +1001,7 @@ export function initializeMusicBox(musicRoot) {
           if (idx < tracks.length - 1) {
             swapToTrack(idx + 1, true);
           } else {
-            swapToTrack(0, false);
+            swapToTrack(0, true);
           }
         }
   
@@ -1183,6 +1206,34 @@ export function initializeMusicBox(musicRoot) {
         var drawerToggle = $('#drawerToggle');
         var drawerPanel = $('#drawerPanel');
         var archiveStage = document.querySelector('.archive-stage');
+        function syncListEdgeBlur() {
+          if (!rowsEl || rowsEl.hidden) {
+            if (rowsEl) {
+              rowsEl.classList.remove('has-top-blur', 'has-bottom-blur');
+              rowsEl.style.removeProperty('--top-fade');
+              rowsEl.style.removeProperty('--bottom-fade');
+            }
+            return;
+          }
+          var st = rowsEl.scrollTop;
+          var maxScroll = Math.max(0, rowsEl.scrollHeight - rowsEl.clientHeight);
+          var remain = Math.max(0, maxScroll - st);
+          var hasTop = st > 1;
+          var hasBottom = remain > 1;
+          rowsEl.classList.toggle('has-top-blur', hasTop);
+          rowsEl.classList.toggle('has-bottom-blur', hasBottom);
+          rowsEl.style.setProperty('--top-fade', (hasTop ? Math.min(48, Math.max(12, st * 1.35)) : 0).toFixed(1) + 'px');
+          rowsEl.style.setProperty('--bottom-fade', (hasBottom ? Math.min(52, Math.max(12, remain * 1.35)) : 0).toFixed(1) + 'px');
+        }
+        var listResizeObserver = null;
+        if (rowsEl) {
+          rowsEl.addEventListener('scroll', syncListEdgeBlur, { passive: true });
+          if (typeof ResizeObserver === 'function') {
+            listResizeObserver = new ResizeObserver(syncListEdgeBlur);
+            listResizeObserver.observe(rowsEl);
+          }
+        }
+        window.addEventListener('resize', syncListEdgeBlur, { passive: true });
         drawerToggle.addEventListener('click', function () {
           var open = !archiveStage.classList.contains('has-drawer');
           archiveStage.classList.toggle('has-drawer', open);
@@ -1306,8 +1357,35 @@ export function initializeMusicBox(musicRoot) {
           requestAnimationFrame(frame);
         }
   
+        function handleVisibilityChange() {
+          if (!nativeDocument.hidden) return;
+          if (playing && tracks.length > 0 && (swapping || !settled || mutedUntilNeedleLands)) {
+            var targetIdx = selectedIdx;
+            clearSwapTimers();
+            idx = targetIdx;
+            selectedIdx = idx;
+            var curTrack = tracks[idx];
+            var dur = (curTrack && isFinite(curTrack.dur) && curTrack.dur > 0) ? curTrack.dur : 180;
+            var p = Math.min(1, Math.max(0, elapsed / dur));
+            omega = 200;
+            armTheta = thetaFor(needleD(idx, p));
+            renderUI();
+            landed();
+          }
+        }
+        nativeDocument.addEventListener('visibilitychange', handleVisibilityChange);
+
         musicRoot.addEventListener("hakune-music-message", function (event) {
           var data = event.detail || {};
+          if (data.type === "hakune-music-dispose") {
+            if (listResizeObserver) {
+              listResizeObserver.disconnect();
+              listResizeObserver = null;
+            }
+            window.removeEventListener('resize', syncListEdgeBlur);
+            nativeDocument.removeEventListener('visibilitychange', handleVisibilityChange);
+            return;
+          }
           if (data.type === "hakune-music-language") {
             applyMusicLanguage(data.language);
             return;
@@ -1342,13 +1420,16 @@ export function initializeMusicBox(musicRoot) {
             document.documentElement.classList.add('music-motion-ready');
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
               elements.forEach(function (element) { element.classList.remove('is-motion-pending'); element.classList.add('is-visible'); });
+              syncListEdgeBlur();
             } else {
               requestAnimationFrame(function () {
+                syncListEdgeBlur();
                 requestAnimationFrame(function () {
                   elements.forEach(function (element) {
                     element.classList.remove('is-motion-pending');
                     element.classList.add('is-visible');
                   });
+                  syncListEdgeBlur();
                 });
               });
             }

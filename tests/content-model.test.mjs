@@ -7,6 +7,15 @@ import {
   publicPhotoIds,
   validateContentModel,
 } from "../src/content-model.js";
+import {
+  INK_BLOOM_MAX_WATERMARKS,
+  buildCollectionPoemLines,
+  buildCollectionWatermarks,
+  isCollectionEntryStyle,
+  normalizeCollectionEntryStyle,
+  normalizeInkBloomConfig,
+  resolveCollectionInkBloomConfig,
+} from "../src/collection-entry-style.js";
 import { getStudioExhibitType, resolveExhibitLayout, resolveRelatedGroupLayout } from "../src/exhibit-layout.js";
 
 function createContentFixture() {
@@ -111,6 +120,131 @@ test("content fixture has the required top-level structure", () => {
 test("content normalization passes the same validation used by Studio saves", () => {
   const normalized = normalizeContent(structuredClone(content));
   assert.deepEqual(validateContentModel(normalized), []);
+});
+
+test("collection ink-bloom entry style and workbench config normalize and validate cleanly", () => {
+  assert.equal(isCollectionEntryStyle("editorial"), true);
+  assert.equal(isCollectionEntryStyle("ink-bloom"), true);
+  assert.equal(normalizeCollectionEntryStyle("ink-bloom"), "ink-bloom");
+  assert.equal(normalizeCollectionEntryStyle("unknown"), "editorial");
+
+  const draft = structuredClone(content);
+  draft.collections[0].entryStyle = "ink-bloom";
+  draft.collections[0].entryInkBloom = {
+    poem: ["朝雾漫过石阶", "  ", "风停在松针之间\r"],
+    poemStyle: {
+      orientation: "horizontal",
+      position: "bottom-left",
+      font: "cormorant",
+      size: 99,
+      tracking: 0.123,
+      gap: 2,
+      inkTheme: "dark",
+      offsetX: 999,
+      offsetY: -999,
+    },
+    watermarks: Array.from({ length: 8 }, (_, idx) => ({
+      text: `WM ${idx}`,
+      style: idx === 0 ? "invalid" : "mono",
+      pos: idx === 0 ? "invalid" : "top-right",
+      visible: idx !== 1,
+    })),
+  };
+
+  const normalized = normalizeContent(draft);
+  assert.deepEqual(validateContentModel(normalized), []);
+  assert.equal(normalized.collections[0].entryStyle, "ink-bloom");
+  assert.deepEqual(normalized.collections[0].entryInkBloom.poem, ["朝雾漫过石阶", "风停在松针之间"]);
+  assert.deepEqual(normalized.collections[0].entryInkBloom.poemStyle, {
+    orientation: "horizontal",
+    position: "bottom-left",
+    font: "cormorant",
+    size: 36,
+    tracking: 0.12,
+    gap: 10,
+    inkTheme: "dark",
+    offsetX: 500,
+    offsetY: -400,
+  });
+  assert.equal(normalized.collections[0].entryInkBloom.watermarks.length, INK_BLOOM_MAX_WATERMARKS);
+  assert.equal(normalized.collections[0].entryInkBloom.watermarks[0].style, "mincho");
+  assert.equal(normalized.collections[0].entryInkBloom.watermarks[0].pos, "top-left");
+  assert.equal(normalized.collections[0].entryInkBloom.watermarks[1].visible, false);
+
+  const invalid = structuredClone(content);
+  invalid.collections[0].entryStyle = "unsupported";
+  invalid.collections[0].entryInkBloom = {
+    poem: "not-an-array",
+    poemStyle: "not-an-object",
+    watermarks: Array.from({ length: INK_BLOOM_MAX_WATERMARKS + 1 }, () => ({ text: "x" })),
+  };
+  const errors = validateContentModel(invalid).join("\n");
+  assert.match(errors, /入口样式无效/);
+  assert.match(errors, /入口墨迹显影诗句必须是数组/);
+  assert.match(errors, /入口墨迹显影排版配置必须是对象/);
+  assert.match(errors, /入口墨迹显影水印最多支持/);
+
+  const defaults = normalizeInkBloomConfig(undefined);
+  assert.equal(defaults.poem.length, 2);
+  assert.equal(defaults.poemStyle.orientation, "vertical");
+  assert.equal(defaults.poemStyle.inkTheme, "auto");
+  assert.equal(defaults.syncCollectionPoem, true);
+  assert.equal(defaults.syncCollectionWatermarks, true);
+
+  const sampleCollection = {
+    titleZh: "在临安",
+    titleJa: "臨安に",
+    titleEn: "In Lin'an",
+    introZh: "在临安的那些日子\n光影在屋檐下停留",
+    introJa: "臨安にいたあの頃",
+    photoIds: ["01", "02", "03"],
+  };
+  assert.deepEqual(buildCollectionPoemLines(sampleCollection, { language: "zh" }), [
+    "在临安的那些日子",
+    "光影在屋檐下停留",
+  ]);
+  assert.deepEqual(buildCollectionPoemLines(sampleCollection, { language: "ja" }), [
+    "臨安にいたあの頃",
+  ]);
+  const zhWatermarks = buildCollectionWatermarks(sampleCollection, { language: "zh", updatedDate: "19.11.2026" });
+  assert.deepEqual(zhWatermarks.map((item) => [item.text, item.style, item.pos]), [
+    ["在临安", "mincho", "top-left"],
+    ["IN LIN'AN", "outline", "bottom-left"],
+    ["19.11.2026 · 3 PHOTOGRAPHS", "mono", "bottom-left-sub"],
+  ]);
+  const jaResolved = resolveCollectionInkBloomConfig(sampleCollection, { language: "ja", updatedDate: "19.11.2026" });
+  assert.deepEqual(jaResolved.poem, ["臨安にいたあの頃"]);
+  assert.equal(jaResolved.watermarks[0].text, "臨安に");
+
+  const customResolved = resolveCollectionInkBloomConfig({
+    ...sampleCollection,
+    entryInkBloom: {
+      syncCollectionPoem: false,
+      poem: ["自定义诗句"],
+      syncCollectionWatermarks: false,
+      watermarks: [{ text: "CUSTOM", style: "mono", pos: "center", visible: true, offsetX: 42, offsetY: -18 }],
+    },
+  }, { language: "zh", updatedDate: "19.11.2026" });
+  assert.deepEqual(customResolved.poem, ["自定义诗句"]);
+  assert.deepEqual(customResolved.watermarks, [
+    { text: "CUSTOM", style: "mono", pos: "center", visible: true, offsetX: 42, offsetY: -18 },
+  ]);
+
+  const syncedOffsetResolved = resolveCollectionInkBloomConfig({
+    ...sampleCollection,
+    entryInkBloom: {
+      watermarkOffsets: {
+        title: { x: 24, y: -12 },
+        english: { x: 1000, y: -900 },
+        meta: { x: 15, y: 8 },
+      },
+    },
+  }, { language: "ja", updatedDate: "19.11.2026" });
+  assert.deepEqual(syncedOffsetResolved.watermarks.map((item) => [item.slot, item.offsetX, item.offsetY]), [
+    ["title", 24, -12],
+    ["english", 600, -450],
+    ["meta", 15, 8],
+  ]);
 });
 
 test("identifiers are unique and removed legacy fields stay removed", () => {

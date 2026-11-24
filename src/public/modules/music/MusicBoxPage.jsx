@@ -30,18 +30,26 @@ export function MusicBoxPage({ tracks = [], active = false, entryPhase = "all", 
     let cancelled = false;
 
     async function mountMusicBox() {
-      const response = await fetch("/music-box.html");
+      const response = await fetch("/music-box.html", { cache: "no-cache" });
       if (!response.ok) throw new Error("音乐盒页面载入失败");
       const source = await response.text();
       if (cancelled || !hostRef.current) return;
 
       const parsed = new DOMParser().parseFromString(source, "text/html");
       const root = hostRef.current.shadowRoot || hostRef.current.attachShadow({ mode: "open" });
+      const styles = parsed.querySelector("style")?.textContent || "";
+      const scopedStyles = styles
+        .replace(':root[data-theme-mode="dark"]', ':host([data-theme-mode="dark"])')
+        .replaceAll(":root", ":host")
+        .replaceAll("html:not(.music-motion-ready)", ":host(:not(.music-motion-ready))");
+      const fullStyleText = `:host { display:block; position:fixed; inset:0; z-index:50; color-scheme:light; container-type:inline-size; } :host([hidden]) { display:none; }\n${scopedStyles}`;
       const playControlSound = (event) => {
         if (event.target.closest?.("button")) onControlSound?.();
       };
       root.addEventListener("click", playControlSound, true);
       if (root.childElementCount) {
+        const existingStyle = root.querySelector("style");
+        if (existingStyle) existingStyle.textContent = fullStyleText;
         rootRef.current = root;
         initializedRef.current = true;
         const current = propsRef.current;
@@ -51,13 +59,8 @@ export function MusicBoxPage({ tracks = [], active = false, entryPhase = "all", 
         dispatchMusicPhase(root, current.active ? current.entryPhase : "prepare");
         return;
       }
-      const styles = parsed.querySelector("style")?.textContent || "";
-      const scopedStyles = styles
-        .replace(':root[data-theme-mode="dark"]', ':host([data-theme-mode="dark"])')
-        .replaceAll(":root", ":host")
-        .replaceAll("html:not(.music-motion-ready)", ":host(:not(.music-motion-ready))");
       const style = document.createElement("style");
-      style.textContent = `:host { display:block; position:fixed; inset:0; z-index:50; color-scheme:light; container-type:inline-size; } :host([hidden]) { display:none; }\n${scopedStyles}`;
+      style.textContent = fullStyleText;
       root.append(style);
       for (const child of parsed.body.children) root.append(document.importNode(child, true));
 

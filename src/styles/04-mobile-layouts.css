@@ -1591,7 +1591,6 @@ body.lightbox-open {
 @media (min-width: 961px) {
   .collection-overview__item {
     position: relative;
-    min-height: min(70vh, 690px);
   }
 
   .collection-overview__item::after {
@@ -1664,11 +1663,11 @@ body.lightbox-open {
   pointer-events: none;
 }
 
-.collection-overview__item:nth-child(even) .collection-overview__image::before {
+.collection-overview__item--reverse .collection-overview__image::before {
   inset: 12px 12px -12px -12px;
 }
 
-.collection-overview__item:nth-child(even) .collection-overview__image::after {
+.collection-overview__item--reverse .collection-overview__image::after {
   right: auto;
   left: -18px;
 }
@@ -1689,7 +1688,7 @@ body.lightbox-open {
   pointer-events: none;
 }
 
-.collection-overview__item:nth-child(even) .collection-overview__copy::after {
+.collection-overview__item--reverse .collection-overview__copy::after {
   right: -24px;
   left: auto;
   border-right: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
@@ -1702,7 +1701,7 @@ body.lightbox-open {
     inset: 8px -8px -8px 8px;
   }
 
-  .collection-overview__item:nth-child(even) .collection-overview__image::before {
+  .collection-overview__item--reverse .collection-overview__image::before {
     inset: 8px 8px -8px -8px;
   }
 }
@@ -1718,7 +1717,7 @@ body.lightbox-open {
     width: 30px;
   }
 
-  .collection-overview__item:nth-child(even) .collection-overview__image::after {
+  .collection-overview__item--reverse .collection-overview__image::after {
     right: auto;
     left: -10px;
   }
@@ -1793,21 +1792,34 @@ body.lightbox-open {
 
 /* v96: remove stray red diagonal ornament and tighten desktop collection gaps */
 @media (min-width: 961px) {
-  /* Pull collection entries closer together so the alternated layout keeps
-     breathing room without leaving a large empty band between rows. */
+  /* Keep symmetric vertical breathing room between every collection entry
+     without phantom min-height padding skewing mixed entry styles. */
   .collection-overview__list {
-    gap: clamp(68px, 9vh, 104px);
-    margin-top: clamp(52px, 7vh, 84px);
+    gap: clamp(96px, 12vh, 136px);
+    margin-top: clamp(72px, 9.5vh, 104px);
   }
 
   .collection-overview__item {
-    min-height: min(58vh, 560px);
-    align-items: start;
+    min-height: 0;
+    align-items: center;
   }
 
   .collection-overview__item::after {
     top: 44%;
     opacity: 0.46;
+  }
+}
+
+@media (min-width: 1181px) {
+  .collection-overview__item {
+    align-items: start;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 960px) {
+  .collection-overview__list {
+    gap: clamp(76px, 10vh, 112px);
+    margin-top: clamp(56px, 8vh, 88px);
   }
 }
 

@@ -294,13 +294,8 @@ button {
 }
 
 .section-intro > div > span {
-  font-size: 7px;
-  letter-spacing: 0.2em;
-}
-
-.collections-page .collection-overview .section-intro > div > span,
-.archive-page__intro > div > span {
   font-size: 12px;
+  letter-spacing: 0.2em;
 }
 
 .section-intro > p:last-child {
