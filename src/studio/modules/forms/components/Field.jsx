@@ -1,13 +1,13 @@
-export function Field({ label, value = "", onChange, multiline = false, type = "text", hint }) {
+export function Field({ label, value = "", onChange, multiline = false, rows = 4, type = "text", hint }) {
   const Input = multiline ? "textarea" : "input";
   return (
     <label className={`studio-field${multiline ? " is-multiline" : ""}`}>
       <span>{label}</span>
       <Input
-        type={type}
+        type={multiline ? undefined : type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        rows={multiline ? 4 : undefined}
+        rows={multiline ? rows : undefined}
         step={type === "number" ? "any" : undefined}
         inputMode={type === "number" ? "decimal" : undefined}
       />

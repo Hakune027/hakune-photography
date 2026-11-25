@@ -16,14 +16,31 @@ export function HomeHero({ content, collection, heroWork, workCount, onOpen, onR
   const updatedDate = new Date(Math.max(Date.parse(content.site.updatedAt) || 0, import.meta.env.SITE_BUILT_AT))
     .toLocaleDateString("en-GB", { timeZone: "Asia/Shanghai" }).replaceAll("/", ".");
 
+  const heroTitleLines = String(localizedField(content.site, "heroTitle", language) || "").split(/\r?\n/);
+  const heroEnglishTitleLines = String(content.site.heroTitleEn || "").split(/\r?\n/);
+
   return (
     <section className={`hero hero--${resolveHeroCoverPreset(content.site.heroCoverPreset)}`} id="top" aria-labelledby="hero-title">
       <div className="hero__copy reveal">
         <p className="hero__eyebrow" lang={language === "zh" ? "zh-CN" : "ja"}>
           {language === "zh" ? content.site.heroEyebrowZh || content.site.heroEyebrow : content.site.heroEyebrow}
         </p>
-        <h1 id="hero-title" lang={language === "zh" ? "zh-CN" : "ja"}>{localizedField(content.site, "heroTitle", language)}</h1>
-        <p className="hero__title-en">{content.site.heroTitleEn}</p>
+        <h1 id="hero-title" lang={language === "zh" ? "zh-CN" : "ja"}>
+          {heroTitleLines.map((line, index) => (
+            <span key={`${line}-${index}`}>
+              {line}
+              {index < heroTitleLines.length - 1 && <br />}
+            </span>
+          ))}
+        </h1>
+        <p className="hero__title-en">
+          {heroEnglishTitleLines.map((line, index) => (
+            <span key={`${line}-${index}`}>
+              {line}
+              {index < heroEnglishTitleLines.length - 1 && <br />}
+            </span>
+          ))}
+        </p>
         <div className="hero__actions">
           <a className="hero__action" href="#collections" onClick={(event) => smoothScrollToSection(event, "collections")}>
             <span>

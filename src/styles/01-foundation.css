@@ -80,7 +80,8 @@ img {
 .work-card__image > .deferred-image-shell,
 .archive-card > button > .deferred-image-shell,
 .archive-nav__collection-thumb > .deferred-image-shell,
-.about-page__portrait > .deferred-image-shell {
+.about-page__portrait > .deferred-image-shell,
+.about-preview__portrait > .deferred-image-shell {
   height: 100%;
 }
 
@@ -123,6 +124,14 @@ body.page-transition-open {
   inset: 0;
   overflow: hidden;
   opacity: 0;
+  pointer-events: none;
+}
+
+.click-fireworks {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 999;
   pointer-events: none;
 }
 
@@ -1794,7 +1803,8 @@ footer p { margin: 0; }
   }
   .page-transition-layer,
   .page-transition-wipe__line { view-transition-name: none; }
-  .page-transition-wipe { display: none; }
+  .page-transition-wipe,
+  .click-fireworks { display: none; }
   *,
   *::before,
   *::after {

@@ -62,6 +62,7 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
                         alt={cover?.alt || coverDisplayTitle}
                         config={inkBloomConfig}
                         embeddedInLink
+                        entryCueLabel={language === "zh" ? "进入作品集" : "作品集を見る"}
                         loading={index < 2 ? "eager" : "lazy"}
                       />
                     </a>

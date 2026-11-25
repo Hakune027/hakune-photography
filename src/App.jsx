@@ -22,11 +22,12 @@ import {
   routeFromHashValue,
 } from "./public/route-utils";
 import { removePhotoShareParam, sharedPhotoIdFromSearch } from "./public/share-utils";
-import { AmbientField, LanguageSwitcher, MusicEntryTransition, PageTransitionWipe, PreferenceMenu, useInteractionSound } from "./public/modules/shared/index.js";
+import { AmbientField, ClickFireworks, LanguageSwitcher, MusicEntryTransition, PageTransitionWipe, PreferenceMenu, useInteractionSound } from "./public/modules/shared/index.js";
 import { PhotoSocialControls } from "./public/modules/social/index.js";
 import { normalizeThemeMode, resolveThemeTokens, setDocumentMeta, siteShareDescription } from "./public/theme-utils";
 import { loadStudioContent } from "./studio/api.js";
 import {
+  PUBLIC_CLICK_EFFECT_STORAGE_KEY,
   PUBLIC_LANGUAGE_STORAGE_KEY,
   PUBLIC_THEME_STORAGE_KEY,
   documentLanguage,
@@ -53,6 +54,14 @@ export function App() {
   const [previewCollectionId, setPreviewCollectionId] = useState(null);
   const [language, setLanguage] = useState(() => readStoredChoice(PUBLIC_LANGUAGE_STORAGE_KEY, ["zh", "ja"], "zh"));
   const [themeMode, setThemeMode] = useState(() => readStoredChoice(PUBLIC_THEME_STORAGE_KEY, ["light", "dark"], "light"));
+  const [clickEffectEnabled, setClickEffectEnabled] = useState(() => readStoredChoice(PUBLIC_CLICK_EFFECT_STORAGE_KEY, ["on", "off"], "on") === "on");
+  const toggleClickEffect = useCallback(() => {
+    setClickEffectEnabled((current) => {
+      const next = !current;
+      writeStoredValue(PUBLIC_CLICK_EFFECT_STORAGE_KEY, next ? "on" : "off");
+      return next;
+    });
+  }, []);
   const [readingProgress, setReadingProgress] = useState(readReadingProgress);
   const [route, setRoute] = useState(routeFromHash);
   const [musicEntryTransition, setMusicEntryTransition] = useState(null);
@@ -800,6 +809,7 @@ export function App() {
     }} onChangeCapture={handleSoundChange}>
       <div className="reading-progress" aria-hidden="true" />
       <AmbientField />
+      {clickEffectEnabled && <ClickFireworks themeMode={themeMode} />}
       <PageTransitionWipe />
       <MusicEntryTransition
         transition={musicEntryTransition}
@@ -827,6 +837,8 @@ export function App() {
             soundEnabled={soundEnabled}
             onSoundToggle={toggleSound}
             soundLabels={(content.site.soundLabels || portfolioContent.site.soundLabels)[language]}
+            clickEffectEnabled={clickEffectEnabled}
+            onClickEffectToggle={toggleClickEffect}
           />}
         </div>
       </ArchiveNavigation>

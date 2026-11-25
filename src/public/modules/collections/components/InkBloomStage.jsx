@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { ArrowDownRight } from "@phosphor-icons/react";
 import {
   INK_BLOOM_FONT_FAMILIES,
   INK_BLOOM_POSITIONS,
@@ -282,6 +283,7 @@ function createInkBloomController(root, initialOptions) {
   const tiltDeg = options.tiltDeg || 16;
   const embeddedInLink = !!options.embeddedInLink;
   const reduceMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const mobileMq = window.matchMedia("(max-width: 768px), (hover: none) and (pointer: coarse)");
   const ac = new AbortController();
   const on = (el, type, fn) => el.addEventListener(type, fn, { signal: ac.signal });
 
@@ -292,9 +294,11 @@ function createInkBloomController(root, initialOptions) {
   const rimGlass = rim.querySelector(".rim-glass");
   const rimL = rim.querySelector(".rim-l");
   const rimR = rim.querySelector(".rim-r");
-  const watermark = root.querySelector(".ukiyo-watermark-plane");
-  const ambientBox = root.querySelector(".is-ambient");
-  const refractedBox = root.querySelector(".is-refracted");
+  const watermark = root.querySelector(".ukiyo-watermark-plane.is-ambient");
+  const watermarkRefracted = root.querySelector(".ukiyo-watermark-plane.is-refracted");
+  const ambientBox = root.querySelector(".ukiyo-lyric-layer.is-ambient");
+  const refractedBox = root.querySelector(".ukiyo-lyric-layer.is-refracted");
+  const cueEl = root.querySelector(".ukiyo-ink-cue");
 
   const glyphs = [];
   const poemCols = [];
@@ -416,6 +420,8 @@ function createInkBloomController(root, initialOptions) {
         entry.offsetY = oy;
         entry.el.style.setProperty("--ib-wm-x", `${ox}px`);
         entry.el.style.setProperty("--ib-wm-y", `${oy}px`);
+        entry.refEl.style.setProperty("--ib-wm-x", `${ox}px`);
+        entry.refEl.style.setProperty("--ib-wm-y", `${oy}px`);
         entry.el.classList.toggle("is-dragging", dragMode === "watermark" && dragWmIndex === index);
       });
       return;
@@ -423,11 +429,13 @@ function createInkBloomController(root, initialOptions) {
 
     lastWmStructureKey = structureKey;
     watermark.textContent = "";
+    watermarkRefracted.textContent = "";
     wmNodes.clear();
 
     safeList.forEach((item, index) => {
       if (!item || item.visible === false || !String(item.text || "").trim()) return;
       const span = document.createElement("span");
+      const refSpan = document.createElement("span");
       const st = ["mincho", "outline", "italic", "mono"].includes(item.style) ? item.style : "mincho";
       const ps = [
         "top-left",
@@ -442,11 +450,13 @@ function createInkBloomController(root, initialOptions) {
         : "top-left";
       const ox = Math.round(Number(item.offsetX) || 0);
       const oy = Math.round(Number(item.offsetY) || 0);
-      span.className = `ib-wm ib-wm--${st} ib-wm-pos--${ps}`;
+      span.className = refSpan.className = `ib-wm ib-wm--${st} ib-wm-pos--${ps}`;
       span.dataset.wmIndex = String(index);
       if (item.slot) span.dataset.wmSlot = item.slot;
       span.style.setProperty("--ib-wm-x", `${ox}px`);
       span.style.setProperty("--ib-wm-y", `${oy}px`);
+      refSpan.style.setProperty("--ib-wm-x", `${ox}px`);
+      refSpan.style.setProperty("--ib-wm-y", `${oy}px`);
       if (dragMode === "watermark" && dragWmIndex === index) span.classList.add("is-dragging");
 
       const chars = [];
@@ -454,13 +464,17 @@ function createInkBloomController(root, initialOptions) {
         const charEl = document.createElement("span");
         charEl.className = "ib-wm-char";
         charEl.textContent = ch === " " ? "\u00A0" : ch;
+        const refCharEl = charEl.cloneNode(true);
         span.appendChild(charEl);
-        chars.push({ el: charEl, baseX: 0, baseY: 0, w: 18, h: 18 });
+        refSpan.appendChild(refCharEl);
+        chars.push({ el: charEl, refEl: refCharEl, baseX: 0, baseY: 0, w: 18, h: 18 });
       });
 
       watermark.appendChild(span);
+      watermarkRefracted.appendChild(refSpan);
       wmNodes.set(index, {
         el: span,
+        refEl: refSpan,
         index,
         slot: item.slot || "",
         style: st,
@@ -502,7 +516,13 @@ function createInkBloomController(root, initialOptions) {
 
   function syncClasses() {
     root.classList.toggle("is-active", hover || pinned || kbd || dragging);
+    root.classList.toggle("is-mobile-reveal", mobileMq.matches);
   }
+
+  on(mobileMq, "change", () => {
+    syncClasses();
+    wake();
+  });
 
   function wake() {
     if (!raf && !destroyed && visible) raf = requestAnimationFrame(frame);
@@ -546,15 +566,29 @@ function createInkBloomController(root, initialOptions) {
         ch.el.style.setProperty("--ib-char-color", st.color);
         ch.el.style.setProperty("--ib-char-stroke", st.stroke);
         ch.el.style.setProperty("--ib-char-shadow", st.shadow);
+        ch.refEl.style.setProperty("--ib-char-color", st.color);
+        ch.refEl.style.setProperty("--ib-char-stroke", st.stroke);
+        ch.refEl.style.setProperty("--ib-char-shadow", st.shadow);
       }
     });
+
+    if (cueEl) {
+      const cr = cueEl.getBoundingClientRect();
+      const rr = root.getBoundingClientRect();
+      const cx = cr.left - rr.left + cr.width / 2;
+      const cy = cr.top - rr.top + cr.height / 2;
+      const cueSample = sampler.sampleRect(cx, cy, Math.max(48, cr.width), Math.max(20, cr.height), W, H);
+      const cueStyle = computeAdaptiveCharStyle({ ...cueSample, smoothedLum: cueSample.lum }, curInkTheme, "poem");
+      cueEl.style.setProperty("--ib-cue-color", cueStyle.color);
+      cueEl.style.setProperty("--ib-cue-shadow", cueStyle.shadow);
+    }
   }
 
   function measure() {
     const r = root.getBoundingClientRect();
     W = r.width || 1;
     H = r.height || 1;
-    stageScale = clamp(W / REFERENCE_STAGE_WIDTH, 0.36, 1.35);
+    stageScale = clamp(W / REFERENCE_STAGE_WIDTH, 0.24, 1.35);
     root.style.setProperty("--ib-stage-scale", stageScale.toFixed(4));
     rim.setAttribute("viewBox", `0 0 ${fx(W)} ${fx(H)}`);
     measuredPoemOx = curOffsetX;
@@ -638,6 +672,11 @@ function createInkBloomController(root, initialOptions) {
     const wmFx = nx * 22 * stageScale * floatAmp;
     const wmFy = ny * 14 * stageScale * floatAmp;
     watermark.style.transform = floatAmp ? `translate3d(${fx(wmFx)}px,${fx(wmFy)}px,0)` : "";
+    const wmRefFx = wmFx - nx * sx * 0.72 * floatAmp;
+    const wmRefFy = wmFy - ny * sy * 0.72 * floatAmp;
+    watermarkRefracted.style.transform = floatAmp
+      ? `translate3d(${fx(wmRefFx)}px,${fx(wmRefFy)}px,0) scale(1.028)`
+      : "";
 
     const poemFx = nx * 13 * stageScale * floatAmp;
     const poemFy = ny * 8.5 * stageScale * floatAmp;
@@ -648,6 +687,7 @@ function createInkBloomController(root, initialOptions) {
     refractedBox.style.setProperty("--ib-poem-float-x", `${fx(refractedFx)}px`);
     refractedBox.style.setProperty("--ib-poem-float-y", `${fx(refractedFy)}px`);
 
+    const alwaysRevealPoem = mobileMq.matches;
     const R = clamp(W * 0.3, 160, 340);
     const px = cx * W;
     const py = cy * H;
@@ -657,7 +697,7 @@ function createInkBloomController(root, initialOptions) {
       const off = slant * (1 - (2 * g.y) / H);
       const edge = Math.min(g.x - (centerPx - halfW + off), (centerPx + halfW + off) - g.x);
       const cover = smooth(edge / 40 + 0.5);
-      const target = (pinned || dragging) ? 1 : env * Math.max(prox, cover * 0.92);
+      const target = (pinned || dragging || alwaysRevealPoem) ? 1 : env * Math.max(prox, cover * 0.92);
 
       const rate = reduce ? 1 : (target > g.val ? 0.14 : 0.03);
       g.val += (target - g.val) * rate;
@@ -719,6 +759,8 @@ function createInkBloomController(root, initialOptions) {
     entry.offsetY = Math.round(Number(oy) || 0);
     entry.el.style.setProperty("--ib-wm-x", `${entry.offsetX}px`);
     entry.el.style.setProperty("--ib-wm-y", `${entry.offsetY}px`);
+    entry.refEl.style.setProperty("--ib-wm-x", `${entry.offsetX}px`);
+    entry.refEl.style.setProperty("--ib-wm-y", `${entry.offsetY}px`);
     applyDynamicColors();
   }
 
@@ -977,6 +1019,7 @@ export function InkBloomStage({
   draggable = false,
   pinned = false,
   embeddedInLink = false,
+  entryCueLabel = "",
   loading = "eager",
   onOffsetChange,
   onWatermarkOffsetChange,
@@ -1048,6 +1091,7 @@ export function InkBloomStage({
         }}
       />
       <div className="ukiyo-lyric-layer is-ambient is-vertical pos-top-right" role="img" />
+      <div className="ukiyo-watermark-plane is-ambient" aria-hidden="true" />
 
       <div className="ukiyo-prism-band">
         <img
@@ -1062,15 +1106,21 @@ export function InkBloomStage({
           }}
         />
         <div className="ukiyo-lyric-layer is-refracted is-vertical pos-top-right" aria-hidden="true" />
+        <div className="ukiyo-watermark-plane is-refracted" aria-hidden="true" />
       </div>
-
-      <div className="ukiyo-watermark-plane" aria-hidden="true" />
 
       <svg className="ukiyo-prism-rim" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <polygon className="rim-glass" points="" />
         <line className="rim-l" x1="0" y1="0" x2="0" y2="0" />
         <line className="rim-r" x1="0" y1="0" x2="0" y2="0" />
       </svg>
+
+      {embeddedInLink && entryCueLabel && (
+        <span className="ukiyo-ink-cue" aria-hidden="true">
+          <span>{entryCueLabel}</span>
+          <ArrowDownRight size={14} weight="thin" />
+        </span>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 export const PUBLIC_LANGUAGE_STORAGE_KEY = "hakune-language-v4";
 export const PUBLIC_THEME_STORAGE_KEY = "hakune-theme-mode-v2";
 export const PUBLIC_SOUND_STORAGE_KEY = "hakune-interaction-sound-v1";
+export const PUBLIC_CLICK_EFFECT_STORAGE_KEY = "hakune-click-effect-v1";
 export const PUBLIC_READING_PROGRESS_STORAGE_KEY = "hakune-reading-progress-v1";
 export const STUDIO_LANGUAGE_STORAGE_KEY = "hakune-studio-ui-language";
 export const STUDIO_THEME_STORAGE_KEY = "hakune-studio-theme-mode-v1";

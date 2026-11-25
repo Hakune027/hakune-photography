@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { GearSix } from "@phosphor-icons/react";
+import { ClickEffectSwitcher } from "./ClickEffectSwitcher.jsx";
 import { SoundSwitcher } from "./SoundSwitcher.jsx";
 import { ThemeModeSwitcher } from "./ThemeModeSwitcher.jsx";
 
-export function PreferenceMenu({ language, themeMode, onThemeModeChange, soundEnabled, onSoundToggle, soundLabels }) {
+export function PreferenceMenu({
+  language,
+  themeMode,
+  onThemeModeChange,
+  soundEnabled,
+  onSoundToggle,
+  soundLabels,
+  clickEffectEnabled,
+  onClickEffectToggle,
+}) {
   const menuRef = useRef(null);
   const closeTimerRef = useRef(null);
   const [open, setOpen] = useState(false);
@@ -12,11 +22,17 @@ export function PreferenceMenu({ language, themeMode, onThemeModeChange, soundEn
 
   const closeMenu = () => {
     if (!open || closing) return;
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reducedMotion) {
+      setOpen(false);
+      setClosing(false);
+      return;
+    }
     setClosing(true);
     closeTimerRef.current = window.setTimeout(() => {
       setOpen(false);
       setClosing(false);
-    }, 260);
+    }, 250);
   };
 
   useEffect(() => {
@@ -56,6 +72,7 @@ export function PreferenceMenu({ language, themeMode, onThemeModeChange, soundEn
       <div className="preference-menu__panel">
         <ThemeModeSwitcher mode={themeMode} onChange={onThemeModeChange} language={language} />
         <SoundSwitcher enabled={soundEnabled} onToggle={onSoundToggle} labels={soundLabels} language={language} />
+        <ClickEffectSwitcher enabled={clickEffectEnabled} onToggle={onClickEffectToggle} language={language} />
       </div>
     </details>
   );

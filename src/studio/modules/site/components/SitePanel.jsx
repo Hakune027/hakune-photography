@@ -156,7 +156,14 @@ export function SitePanel({ draft, mutate }) {
               <h3>{ui("首页封面", "ホームカバー")}</h3>
               <div className="studio-form-grid studio-form-grid--single">
                 {heroFields.eyebrow && <Field label={ui("眉题", "アイブロウ")} value={draft.site[heroFields.eyebrow] || ""} onChange={(value) => updateSite(heroFields.eyebrow, value)} />}
-                <Field label={ui("主标题", "メインタイトル")} value={draft.site[heroFields.title] || ""} onChange={(value) => updateSite(heroFields.title, value)} />
+                <Field
+                  label={ui("主标题", "メインタイトル")}
+                  value={draft.site[heroFields.title] || ""}
+                  onChange={(value) => updateSite(heroFields.title, value)}
+                  multiline
+                  rows={2}
+                  hint={ui("按回车键手动换行，可控制首页主标题断行。", "Enter キーで手動改行し、ホームのメインタイトルの折返し位置を調整できます。")}
+                />
                 <Field label={ui("入口按钮", "入口ボタン")} value={draft.site[heroFields.action] || ""} onChange={(value) => updateSite(heroFields.action, value)} />
               </div>
             </section>
