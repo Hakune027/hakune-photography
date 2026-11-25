@@ -191,36 +191,47 @@ function smoothSamples(samples) {
   });
 }
 
-function computeAdaptiveCharStyle(sample, inkTheme, kind) {
-  const { lum, smoothedLum, spread, hue, sat } = sample;
-  let useDarkInk = false;
-  if (inkTheme === "dark") {
-    useDarkInk = !(smoothedLum < 0.22 && lum < 0.25);
-  } else if (inkTheme === "light") {
-    useDarkInk = smoothedLum > 0.72 && lum > 0.68;
-  } else {
-    useDarkInk = smoothedLum > 0.62;
+function resolveGroupUseDarkInk(samples, inkTheme) {
+  if (!samples.length) return inkTheme === "dark";
+  let sumLum = 0;
+  let minLum = 1;
+  let maxLum = 0;
+  for (let i = 0; i < samples.length; i += 1) {
+    const l = samples[i].lum;
+    sumLum += l;
+    if (l < minLum) minLum = l;
+    if (l > maxLum) maxLum = l;
   }
+  const avgLum = sumLum / samples.length;
+  if (inkTheme === "dark") {
+    return !(avgLum < 0.24 && maxLum < 0.34);
+  }
+  if (inkTheme === "light") {
+    return avgLum > 0.74 && minLum > 0.62;
+  }
+  return avgLum > 0.62;
+}
 
+function computeAdaptiveCharStyle(sample, useDarkInk, kind) {
+  const { lum, spread, hue, sat } = sample;
   const h = Math.round(hue);
   if (!useDarkInk) {
     const s = Math.round(clamp(sat * 32, 6, 26));
     const l = Math.round(clamp(94 + (0.62 - lum) * 5, 93, 98));
 
     if (kind === "poem") {
-      const shadowA = clamp(0.18 + spread * 0.22 + (lum > 0.4 ? (lum - 0.4) * 0.45 : 0), 0.18, 0.42);
+      const shadowA = clamp(0.18 + spread * 0.24 + (lum > 0.4 ? (lum - 0.4) * 0.55 : 0), 0.18, 0.48);
       return {
-        color: `hsla(${h}, ${s}%, ${l}%, 0.84)`,
+        color: `hsla(${h}, ${s}%, ${l}%, 0.86)`,
         refractedColor: `hsla(${h}, ${Math.min(34, s + 4)}%, ${Math.min(99, l + 2)}%, 0.96)`,
         shadow: `0 2px 16px rgba(14, 13, 11, ${shadowA.toFixed(2)})`,
       };
     }
 
-    // Airy, translucent light-etched watermark: readable over dark shadows without heavy shadows or opaque stickers.
     const edgeLift = spread * 0.12;
     const midLift = lum > 0.36 ? (lum - 0.36) * 0.34 : (0.24 - Math.min(0.24, lum)) * 0.36;
     const baseAlpha = clamp(0.46 + midLift + edgeLift, 0.46, 0.66);
-    const softShadowA = clamp(0.08 + spread * 0.14 + (lum > 0.42 ? (lum - 0.42) * 0.35 : 0), 0.08, 0.24);
+    const softShadowA = clamp(0.08 + spread * 0.16 + (lum > 0.42 ? (lum - 0.42) * 0.42 : 0), 0.08, 0.28);
     const shadow = `0 1px 12px rgba(14, 13, 11, ${softShadowA.toFixed(2)})`;
 
     if (kind === "outline") {
@@ -241,17 +252,16 @@ function computeAdaptiveCharStyle(sample, inkTheme, kind) {
   const l = Math.round(clamp(19 - (lum - 0.60) * 18, 11, 19));
 
   if (kind === "poem") {
-    const haloA = clamp(0.26 + spread * 0.22 + (0.82 - Math.min(0.82, lum)) * 0.35, 0.26, 0.48);
+    const haloA = clamp(0.26 + spread * 0.24 + (0.82 - Math.min(0.82, lum)) * 0.42, 0.26, 0.52);
     return {
-      color: `hsla(${h}, ${s}%, ${l}%, 0.82)`,
+      color: `hsla(${h}, ${s}%, ${l}%, 0.84)`,
       refractedColor: `hsla(${h}, ${Math.min(34, s + 4)}%, ${Math.max(8, l - 3)}%, 0.94)`,
       shadow: `0 1px 14px rgba(252, 249, 243, ${haloA.toFixed(2)})`,
     };
   }
 
-  // Diluted sumi-wash translucency over bright clouds or white architecture.
   const baseAlpha = clamp(0.46 + (lum - 0.60) * 0.28 + spread * 0.12, 0.46, 0.66);
-  const softHaloA = clamp(0.14 + spread * 0.16, 0.14, 0.30);
+  const softHaloA = clamp(0.14 + spread * 0.18 + (0.68 - Math.min(0.68, lum)) * 0.35, 0.14, 0.36);
   const shadow = `0 1px 10px rgba(252, 249, 243, ${softHaloA.toFixed(2)})`;
 
   if (kind === "outline") {
@@ -543,9 +553,10 @@ function createInkBloomController(root, initialOptions) {
         return sampler.sampleRect(gx, gy, g.w, g.h, W, H);
       });
       const smoothed = smoothSamples(rawSamples);
+      const colUseDark = resolveGroupUseDarkInk(smoothed, curInkTheme);
       for (let i = 0; i < col.length; i += 1) {
         const g = col[i];
-        const st = computeAdaptiveCharStyle(smoothed[i], curInkTheme, "poem");
+        const st = computeAdaptiveCharStyle(smoothed[i], colUseDark, "poem");
         g.a.style.color = st.color;
         g.a.style.textShadow = st.shadow;
         g.b.style.color = st.refractedColor;
@@ -560,9 +571,10 @@ function createInkBloomController(root, initialOptions) {
         sampler.sampleRect(ch.baseX + dx, ch.baseY + dy, ch.w, ch.h, W, H)
       ));
       const smoothed = smoothSamples(rawSamples);
+      const wmUseDark = resolveGroupUseDarkInk(smoothed, curInkTheme);
       for (let i = 0; i < entry.chars.length; i += 1) {
         const ch = entry.chars[i];
-        const st = computeAdaptiveCharStyle(smoothed[i], curInkTheme, entry.style);
+        const st = computeAdaptiveCharStyle(smoothed[i], wmUseDark, entry.style);
         ch.el.style.setProperty("--ib-char-color", st.color);
         ch.el.style.setProperty("--ib-char-stroke", st.stroke);
         ch.el.style.setProperty("--ib-char-shadow", st.shadow);
@@ -578,7 +590,8 @@ function createInkBloomController(root, initialOptions) {
       const cx = cr.left - rr.left + cr.width / 2;
       const cy = cr.top - rr.top + cr.height / 2;
       const cueSample = sampler.sampleRect(cx, cy, Math.max(48, cr.width), Math.max(20, cr.height), W, H);
-      const cueStyle = computeAdaptiveCharStyle({ ...cueSample, smoothedLum: cueSample.lum }, curInkTheme, "poem");
+      const cueUseDark = resolveGroupUseDarkInk([cueSample], curInkTheme);
+      const cueStyle = computeAdaptiveCharStyle({ ...cueSample, smoothedLum: cueSample.lum }, cueUseDark, "poem");
       cueEl.style.setProperty("--ib-cue-color", cueStyle.color);
       cueEl.style.setProperty("--ib-cue-shadow", cueStyle.shadow);
     }
@@ -588,7 +601,7 @@ function createInkBloomController(root, initialOptions) {
     const r = root.getBoundingClientRect();
     W = r.width || 1;
     H = r.height || 1;
-    stageScale = clamp(W / REFERENCE_STAGE_WIDTH, 0.24, 1.35);
+    stageScale = mobileMq.matches ? 0 : clamp(W / REFERENCE_STAGE_WIDTH, 0.36, 1.35);
     root.style.setProperty("--ib-stage-scale", stageScale.toFixed(4));
     rim.setAttribute("viewBox", `0 0 ${fx(W)} ${fx(H)}`);
     measuredPoemOx = curOffsetX;
@@ -664,19 +677,22 @@ function createInkBloomController(root, initialOptions) {
     rimR.setAttribute("x2", fx(br));
     rimR.setAttribute("y2", fx(H));
 
-    const sx = reduce ? 0 : Math.min(14, W * 0.02);
-    const sy = reduce ? 0 : Math.min(9, H * 0.02);
-    prismImg.style.transform = `translate3d(${fx(-nx * sx)}px,${fx(-ny * sy)}px,0) scale(1.06)`;
+    const isMobile = mobileMq.matches;
+    const sx = (reduce || isMobile) ? 0 : Math.min(14, W * 0.02);
+    const sy = (reduce || isMobile) ? 0 : Math.min(9, H * 0.02);
+    const prismScale = isMobile ? 1.035 : 1.06;
+    prismImg.style.transform = `translate3d(${fx(-nx * sx)}px,${fx(-ny * sy)}px,0) scale(${prismScale})`;
 
-    const floatAmp = (reduce || dragging) ? 0 : 1;
+    const floatAmp = (reduce || dragging || isMobile) ? 0 : 1;
     const wmFx = nx * 22 * stageScale * floatAmp;
     const wmFy = ny * 14 * stageScale * floatAmp;
     watermark.style.transform = floatAmp ? `translate3d(${fx(wmFx)}px,${fx(wmFy)}px,0)` : "";
     const wmRefFx = wmFx - nx * sx * 0.72 * floatAmp;
     const wmRefFy = wmFy - ny * sy * 0.72 * floatAmp;
+    const wmRefScale = isMobile ? 1.016 : 1.028;
     watermarkRefracted.style.transform = floatAmp
-      ? `translate3d(${fx(wmRefFx)}px,${fx(wmRefFy)}px,0) scale(1.028)`
-      : "";
+      ? `translate3d(${fx(wmRefFx)}px,${fx(wmRefFy)}px,0) scale(${wmRefScale})`
+      : (isMobile ? `scale(${wmRefScale})` : "");
 
     const poemFx = nx * 13 * stageScale * floatAmp;
     const poemFy = ny * 8.5 * stageScale * floatAmp;

@@ -18,7 +18,7 @@ const DARK_PALETTE = {
   circleAlpha: 0.38,
 };
 
-const FIREWORKS_CONFIG = {
+const DESKTOP_FIREWORKS_CONFIG = {
   numberOfParticles: 18,
   orbitRadius: { min: 48, max: 88 },
   particleRadius: { min: 8, max: 16 },
@@ -26,7 +26,25 @@ const FIREWORKS_CONFIG = {
   particleDuration: { min: 850, max: 1380 },
   circleDuration: { min: 1050, max: 1550 },
   circleAlphaDuration: { min: 580, max: 780 },
+  circleLineWidth: 2.8,
+  outlineLineWidth: 1.25,
 };
+
+const MOBILE_FIREWORKS_CONFIG = {
+  numberOfParticles: 14,
+  orbitRadius: { min: 26, max: 48 },
+  particleRadius: { min: 4.5, max: 8.5 },
+  diffuseRadius: { min: 24, max: 50 },
+  particleDuration: { min: 760, max: 1200 },
+  circleDuration: { min: 920, max: 1360 },
+  circleAlphaDuration: { min: 500, max: 680 },
+  circleLineWidth: 2,
+  outlineLineWidth: 1,
+};
+
+const MOBILE_MEDIA_QUERY = "(max-width: 768px), (hover: none) and (pointer: coarse)";
+const TOUCH_TAP_MAX_DISTANCE = 10;
+const TOUCH_TAP_MAX_DURATION_MS = 450;
 
 const TRIANGLE_SIN = Math.sin(Math.PI / 3);
 const TRIANGLE_COS = Math.cos(Math.PI / 3);
@@ -54,17 +72,18 @@ function pickWeightedColor(palette) {
   return palette.particles[0];
 }
 
-function createBurst(x, y, themeMode, now) {
+function createBurst(x, y, themeMode, now, isCompact = false) {
   const palette = themeMode === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
+  const config = isCompact ? MOBILE_FIREWORKS_CONFIG : DESKTOP_FIREWORKS_CONFIG;
   const particleDuration = randomInt(
-    FIREWORKS_CONFIG.particleDuration.min,
-    FIREWORKS_CONFIG.particleDuration.max,
+    config.particleDuration.min,
+    config.particleDuration.max,
   );
-  const particles = Array.from({ length: FIREWORKS_CONFIG.numberOfParticles }, () => {
+  const particles = Array.from({ length: config.numberOfParticles }, () => {
     const directionAngle = (randomRange(0, 360) * Math.PI) / 180;
     const distance = randomRange(
-      FIREWORKS_CONFIG.diffuseRadius.min,
-      FIREWORKS_CONFIG.diffuseRadius.max,
+      config.diffuseRadius.min,
+      config.diffuseRadius.max,
     );
     const rgb = pickWeightedColor(palette);
     const alpha = randomRange(palette.alphaMin, palette.alphaMax);
@@ -76,8 +95,8 @@ function createBurst(x, y, themeMode, now) {
       endX: x + distance * Math.cos(directionAngle),
       endY: y + distance * Math.sin(directionAngle),
       startRadius: randomRange(
-        FIREWORKS_CONFIG.particleRadius.min,
-        FIREWORKS_CONFIG.particleRadius.max,
+        config.particleRadius.min,
+        config.particleRadius.max,
       ),
       rotation: (randomRange(0, 360) * Math.PI) / 180,
       spin: randomRange(-0.4, 0.4),
@@ -87,20 +106,20 @@ function createBurst(x, y, themeMode, now) {
   });
 
   const circleDuration = randomInt(
-    FIREWORKS_CONFIG.circleDuration.min,
-    FIREWORKS_CONFIG.circleDuration.max,
+    config.circleDuration.min,
+    config.circleDuration.max,
   );
   const circleAlphaDuration = randomInt(
-    FIREWORKS_CONFIG.circleAlphaDuration.min,
-    FIREWORKS_CONFIG.circleAlphaDuration.max,
+    config.circleAlphaDuration.min,
+    config.circleAlphaDuration.max,
   );
   const circle = {
     x,
     y,
     color: palette.circle,
     startRadius: 1,
-    endRadius: randomInt(FIREWORKS_CONFIG.orbitRadius.min, FIREWORKS_CONFIG.orbitRadius.max),
-    startLineWidth: 2.8,
+    endRadius: randomInt(config.orbitRadius.min, config.orbitRadius.max),
+    startLineWidth: config.circleLineWidth,
     startAlpha: palette.circleAlpha,
     duration: circleDuration,
     alphaDuration: circleAlphaDuration,
@@ -111,6 +130,7 @@ function createBurst(x, y, themeMode, now) {
     particleDuration,
     particles,
     circle,
+    outlineLineWidth: config.outlineLineWidth,
     totalDuration: Math.max(particleDuration, circleDuration, circleAlphaDuration),
   };
 }
@@ -130,10 +150,20 @@ export function ClickFireworks({ themeMode = "light" }) {
     if (!ctx) return undefined;
 
     const reducedMotionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const mobileQuery = window.matchMedia?.(MOBILE_MEDIA_QUERY);
     let width = 0;
     let height = 0;
     let frameId = null;
     const bursts = [];
+    const activeTouchIds = new Set();
+    let touchCandidate = null;
+
+    const clearTouchTracking = () => {
+      activeTouchIds.clear();
+      touchCandidate = null;
+    };
+
+    const isCompactViewport = () => Boolean(mobileQuery?.matches || width <= 768);
 
     const setCanvasSize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -182,7 +212,7 @@ export function ClickFireworks({ themeMode = "light" }) {
             ctx.closePath();
             if (particle.isOutline) {
               ctx.strokeStyle = particle.color;
-              ctx.lineWidth = 1.25;
+              ctx.lineWidth = burst.outlineLineWidth;
               ctx.stroke();
             } else {
               ctx.fillStyle = particle.color;
@@ -219,32 +249,117 @@ export function ClickFireworks({ themeMode = "light" }) {
       }
     };
 
-    const handlePointerDown = (event) => {
+    const spawnBurst = (x, y) => {
       if (reducedMotionQuery?.matches) return;
-      if (event.pointerType === "mouse" && event.button !== 0) return;
-      if (typeof event.clientX !== "number" || typeof event.clientY !== "number") return;
-
-      bursts.push(createBurst(event.clientX, event.clientY, themeModeRef.current, performance.now()));
+      bursts.push(
+        createBurst(x, y, themeModeRef.current, performance.now(), isCompactViewport()),
+      );
       if (frameId === null) {
         frameId = window.requestAnimationFrame(renderFrame);
       }
     };
 
+    const handlePointerDown = (event) => {
+      if (reducedMotionQuery?.matches) return;
+      if (typeof event.clientX !== "number" || typeof event.clientY !== "number") return;
+
+      if (event.pointerType === "mouse") {
+        if (event.button !== 0) return;
+        spawnBurst(event.clientX, event.clientY);
+        return;
+      }
+
+      const hasOtherTouches = activeTouchIds.size > 0;
+      activeTouchIds.add(event.pointerId);
+      if (hasOtherTouches || event.isPrimary === false) {
+        touchCandidate = null;
+        return;
+      }
+
+      touchCandidate = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        startTime: performance.now(),
+        scrollX: window.scrollX,
+        scrollY: window.scrollY,
+      };
+    };
+
+    const handlePointerMove = (event) => {
+      if (!touchCandidate || event.pointerId !== touchCandidate.pointerId) return;
+      const distance = Math.hypot(
+        event.clientX - touchCandidate.startX,
+        event.clientY - touchCandidate.startY,
+      );
+      if (distance > TOUCH_TAP_MAX_DISTANCE) {
+        touchCandidate = null;
+      }
+    };
+
+    const handlePointerUp = (event) => {
+      if (event.pointerType === "mouse") return;
+      activeTouchIds.delete(event.pointerId);
+
+      const candidate = touchCandidate;
+      if (!candidate || candidate.pointerId !== event.pointerId) return;
+      touchCandidate = null;
+
+      if (typeof event.clientX !== "number" || typeof event.clientY !== "number") return;
+      const distance = Math.hypot(
+        event.clientX - candidate.startX,
+        event.clientY - candidate.startY,
+      );
+      const elapsed = performance.now() - candidate.startTime;
+      const scrolled =
+        window.scrollX !== candidate.scrollX || window.scrollY !== candidate.scrollY;
+
+      if (distance <= TOUCH_TAP_MAX_DISTANCE && elapsed <= TOUCH_TAP_MAX_DURATION_MS && !scrolled) {
+        spawnBurst(event.clientX, event.clientY);
+      }
+    };
+
+    const handlePointerCancel = (event) => {
+      if (event.pointerType === "mouse") return;
+      activeTouchIds.delete(event.pointerId);
+      if (touchCandidate?.pointerId === event.pointerId) {
+        touchCandidate = null;
+      }
+    };
+
+    const handleScroll = () => {
+      if (touchCandidate) {
+        touchCandidate = null;
+      }
+    };
+
     const handleReducedMotionChange = (event) => {
       if (!event.matches) return;
+      clearTouchTracking();
       bursts.length = 0;
       stopLoop();
     };
 
     setCanvasSize();
-    document.addEventListener("pointerdown", handlePointerDown, { passive: true });
+    document.addEventListener("pointerdown", handlePointerDown, { passive: true, capture: true });
+    document.addEventListener("pointermove", handlePointerMove, { passive: true, capture: true });
+    document.addEventListener("pointerup", handlePointerUp, { passive: true, capture: true });
+    document.addEventListener("pointercancel", handlePointerCancel, { passive: true, capture: true });
+    document.addEventListener("scroll", handleScroll, { passive: true, capture: true });
+    window.addEventListener("blur", clearTouchTracking);
     window.addEventListener("resize", setCanvasSize, { passive: true });
     reducedMotionQuery?.addEventListener?.("change", handleReducedMotionChange);
 
     return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+      document.removeEventListener("pointermove", handlePointerMove, true);
+      document.removeEventListener("pointerup", handlePointerUp, true);
+      document.removeEventListener("pointercancel", handlePointerCancel, true);
+      document.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("blur", clearTouchTracking);
       window.removeEventListener("resize", setCanvasSize);
       reducedMotionQuery?.removeEventListener?.("change", handleReducedMotionChange);
+      clearTouchTracking();
       bursts.length = 0;
       stopLoop();
     };
