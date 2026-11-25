@@ -500,7 +500,7 @@
 @media (max-width: 768px) {
   .ukiyo-ink-bloom,
   .collection-overview__ink-stage .ukiyo-ink-bloom {
-    aspect-ratio: 10 / 9;
+    aspect-ratio: 10 / 11;
   }
 
   .ukiyo-prism-photo {
@@ -530,10 +530,10 @@
     gap: clamp(8px, 2.2cqw, 12px);
   }
 
-  .ukiyo-lyric-layer.pos-top-right { top: 9%; right: 6.5%; }
-  .ukiyo-lyric-layer.pos-top-left { top: 9%; left: 6.5%; }
-  .ukiyo-lyric-layer.pos-bottom-right { bottom: 18%; right: 6.5%; }
-  .ukiyo-lyric-layer.pos-bottom-left { bottom: 18%; left: 6.5%; }
+  .ukiyo-lyric-layer.pos-top-right { top: 8%; right: 6.5%; }
+  .ukiyo-lyric-layer.pos-top-left { top: 8%; left: 6.5%; }
+  .ukiyo-lyric-layer.pos-bottom-right { bottom: 20%; right: 6.5%; }
+  .ukiyo-lyric-layer.pos-bottom-left { bottom: 20%; left: 6.5%; }
 
   .ukiyo-ink-bloom.is-mobile-reveal .ukiyo-watermark-plane {
     opacity: 0.84;
@@ -555,20 +555,20 @@
   }
 
   .ib-wm--mono {
-    font-size: clamp(0.65rem, 2.4cqw, 0.78rem);
-    letter-spacing: 0.12em;
+    font-size: clamp(0.62rem, 2.3cqw, 0.74rem);
+    letter-spacing: 0.08em;
   }
 
-  .ib-wm-pos--top-left { top: 9%; left: 6.5%; }
-  .ib-wm-pos--mid-left { top: 48%; left: 6.5%; }
-  .ib-wm-pos--bottom-left { bottom: 17.5%; left: 6.5%; }
-  .ib-wm-pos--bottom-left-sub { bottom: 8%; left: 6.5%; }
-  .ib-wm-pos--top-right { top: 9%; right: 6.5%; }
-  .ib-wm-pos--bottom-right { bottom: 17.5%; right: 6.5%; }
+  .ib-wm-pos--top-left { top: 8%; left: 6.5%; }
+  .ib-wm-pos--mid-left { top: 46%; left: 6.5%; }
+  .ib-wm-pos--bottom-left { bottom: 24%; left: 6.5%; }
+  .ib-wm-pos--bottom-left-sub { bottom: 16.5%; left: 6.5%; }
+  .ib-wm-pos--top-right { top: 8%; right: 6.5%; }
+  .ib-wm-pos--bottom-right { bottom: 24%; right: 6.5%; }
 
   .ukiyo-ink-cue {
     right: 6.5%;
-    bottom: 7.5%;
+    bottom: 6.5%;
     padding: 0 0 5px;
     font-size: 10.5px;
     letter-spacing: 0.12em;
