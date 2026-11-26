@@ -29,8 +29,14 @@ export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, lan
         <div className="collection-hero__copy reveal">
         <a className="back-link" href="#/collections"><ArrowLeft size={17} weight="thin" /><span>{language === "zh" ? "返回作品集" : "コレクション一覧へ戻る"}</span></a>
           <p className="collection-hero__eyebrow">{collection.eyebrow}</p>
-          <LoupeTitle id={`${categoryId}-title`} lang={language === "zh" ? "zh-CN" : "ja"} lines={titleLines} />
-          <p className="collection-hero__english">{collection.titleEn}</p>
+          <LoupeTitle
+            id={`${categoryId}-title`}
+            lang={language === "zh" ? "zh-CN" : "ja"}
+            lines={titleLines}
+            subtitle={collection.titleEn}
+            subtitleTag="p"
+            subtitleClassName="collection-hero__english"
+          />
           <p className="collection-hero__intro" lang={language === "zh" ? "zh-CN" : "ja"}>
             {introLines.map((line, index) => <span key={`${line}-${index}`}>{line}{index < introLines.length - 1 && <br />}</span>)}
           </p>

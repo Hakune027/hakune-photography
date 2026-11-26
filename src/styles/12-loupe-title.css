@@ -11,14 +11,22 @@
   --loupe-surface-edge: rgba(34, 32, 29, 0.96);
   --loupe-grid: rgba(248, 244, 236, 0.09);
   --loupe-ink: #f8f4ec;
+  --loupe-muted: rgba(248, 244, 236, 0.72);
   --loupe-rim: rgba(37, 36, 33, 0.44);
   --loupe-sheen: rgba(255, 255, 255, 0.14);
   position: relative;
-  display: inline-block;
-  margin: calc(var(--loupe-pad-y) * -1) calc(var(--loupe-pad-x) * -1) !important;
-  padding: var(--loupe-pad-y) var(--loupe-pad-x);
+  display: inline-grid;
+  align-content: start;
+  justify-items: inherit;
   isolation: isolate;
   cursor: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .loupe-title {
+    margin: calc(var(--loupe-pad-y) * -1) calc(var(--loupe-pad-x) * -1);
+    padding: var(--loupe-pad-y) var(--loupe-pad-x);
+  }
 }
 
 .site-shell[data-theme-mode="dark"] .loupe-title,
@@ -27,20 +35,23 @@ html[data-theme-mode="dark"] .loupe-title {
   --loupe-surface-edge: rgba(214, 207, 195, 0.96);
   --loupe-grid: rgba(27, 26, 24, 0.085);
   --loupe-ink: #1b1a18;
+  --loupe-muted: rgba(27, 26, 24, 0.68);
   --loupe-rim: rgba(237, 231, 221, 0.38);
   --loupe-sheen: rgba(255, 255, 255, 0.28);
 }
 
-.loupe-title__base {
+.loupe-title > .loupe-title__heading,
+.loupe-title > span,
+.loupe-title > p {
   position: relative;
   z-index: 1;
-  display: block;
 }
 
 .loupe-title__plane {
   position: absolute;
   inset: calc(var(--loupe-bleed) * -1);
   z-index: 2;
+  gap: inherit;
   pointer-events: none;
   opacity: 1;
   clip-path: circle(
@@ -60,15 +71,39 @@ html[data-theme-mode="dark"] .loupe-title {
 .loupe-title__inner {
   position: absolute;
   inset: calc(var(--loupe-pad-y) + var(--loupe-bleed)) calc(var(--loupe-pad-x) + var(--loupe-bleed));
+  display: grid;
+  gap: inherit;
+  align-content: start;
+  justify-items: inherit;
+  text-align: inherit;
   transform-origin: calc(var(--loupe-x) - var(--loupe-pad-x)) calc(var(--loupe-y) - var(--loupe-pad-y));
   transform: scale(1.018);
   will-change: transform;
 }
 
+.section-intro .loupe-title__inner,
+.archive-page__intro .loupe-title__inner {
+  gap: 16px;
+}
+
 .loupe-title__copy {
-  display: block;
   color: var(--loupe-ink);
   text-shadow: 0.75px 0 0 color-mix(in srgb, var(--accent) 68%, transparent);
+}
+
+.loupe-title__plane .loupe-title__sub-copy {
+  color: var(--loupe-muted);
+}
+
+/* Match direct-child span metrics inside SectionIntro and ArchivePage */
+.section-intro .loupe-title__plane .loupe-title__sub-copy {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+}
+
+.archive-page__intro .loupe-title__plane .loupe-title__sub-copy {
+  font-size: 11px;
+  letter-spacing: 0.2em;
 }
 
 .loupe-title__reticle {
@@ -112,7 +147,7 @@ html[data-theme-mode="dark"] .loupe-title {
 
 @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
   .loupe-title {
-    margin: 0 !important;
+    margin: 0;
     padding: 0;
     cursor: auto;
   }

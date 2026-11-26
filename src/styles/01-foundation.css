@@ -1262,6 +1262,8 @@ footer {
   opacity: 0;
   transform: translateY(16px);
   animation: archive-filter-card-in 560ms var(--archive-delay, 0ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
 }
 
 .archive-card > button {

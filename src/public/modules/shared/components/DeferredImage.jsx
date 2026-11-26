@@ -1,5 +1,30 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
+let sharedResizeObserver = null;
+const resizeCallbacks = new WeakMap();
+
+function observeResize(element, callback) {
+  if (typeof ResizeObserver === "undefined" || !element) return () => {};
+  if (!sharedResizeObserver) {
+    sharedResizeObserver = new ResizeObserver((entries) => {
+      const seen = new Set();
+      for (const entry of entries) {
+        const fn = resizeCallbacks.get(entry.target);
+        if (fn && !seen.has(fn)) {
+          seen.add(fn);
+          fn();
+        }
+      }
+    });
+  }
+  resizeCallbacks.set(element, callback);
+  sharedResizeObserver.observe(element);
+  return () => {
+    resizeCallbacks.delete(element);
+    sharedResizeObserver?.unobserve(element);
+  };
+}
+
 export function DeferredImage({ src, alt = "", className = "", shellClassName = "", showPlaceholder = true, minimumPlaceholderMs = 420, ...imgProps }) {
   const shellRef = useRef(null);
   const imageRef = useRef(null);
@@ -10,7 +35,8 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
     const shell = shellRef.current;
     const image = imageRef.current;
     let cancelled = false;
-    let resizeObserver = null;
+    let unobserveShell = null;
+    let unobserveImage = null;
     let entranceFrame = 0;
     let entranceSettleFrame = 0;
     let entranceTimer = 0;
@@ -23,7 +49,7 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
     setPlaceholderVisible(false);
 
     const syncPlaceholderToImage = () => {
-      if (!shell || !image) return;
+      if (!showPlaceholder || !shell || !image) return;
 
       const imageWidth = image.offsetWidth;
       const imageHeight = image.offsetHeight;
@@ -64,7 +90,7 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
     };
 
     const waitForDisplayedImage = () => {
-      if (cancelled || !showPlaceholder) return;
+      if (cancelled || !showPlaceholder || !image) return;
 
       const computed = window.getComputedStyle(image);
       const isComplete = Number(computed.opacity) >= 0.99 && clipPathIsComplete(computed.clipPath);
@@ -110,7 +136,7 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
     }
 
     const finish = () => {
-      syncPlaceholderToImage();
+      if (showPlaceholder) syncPlaceholderToImage();
       imageReady = true;
       startImageReveal();
     };
@@ -123,16 +149,14 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
       image.decode().then(finish).catch(finish);
     };
 
-    if (typeof ResizeObserver !== "undefined" && shell) {
-      resizeObserver = new ResizeObserver(syncPlaceholderToImage);
-      resizeObserver.observe(shell);
-      resizeObserver.observe(image);
+    if (showPlaceholder && shell) {
+      unobserveShell = observeResize(shell, syncPlaceholderToImage);
+      unobserveImage = observeResize(image, syncPlaceholderToImage);
+      syncPlaceholderToImage();
     }
 
     if (image.complete && image.naturalWidth > 0) finalize();
     else image.addEventListener("load", finalize);
-
-    syncPlaceholderToImage();
 
     return () => {
       cancelled = true;
@@ -140,7 +164,8 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
       window.cancelAnimationFrame(entranceSettleFrame);
       window.cancelAnimationFrame(displayFrame);
       window.clearTimeout(entranceTimer);
-      resizeObserver?.disconnect();
+      unobserveShell?.();
+      unobserveImage?.();
       image.removeEventListener("load", finalize);
     };
   }, [minimumPlaceholderMs, showPlaceholder, src]);

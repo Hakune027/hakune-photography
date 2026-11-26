@@ -1,8 +1,14 @@
 import { useEffect, useRef } from "react";
 
-const LOUPE_TARGET_RADIUS = 72;
+const LOUPE_MIN_RADIUS = 42;
+const LOUPE_MAX_RADIUS = 86;
+const LOUPE_FONT_RATIO = 0.88;
 const COARSE_POINTER_QUERY = "(hover: none), (pointer: coarse)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
 
 function normalizeLines(lines) {
   if (Array.isArray(lines)) return lines.map((line) => String(line ?? ""));
@@ -18,9 +24,24 @@ function renderLines(lines) {
   ));
 }
 
-export function LoupeTitle({ id, lang, className = "", lines }) {
+export function LoupeTitle({
+  as = "h1",
+  id,
+  lang,
+  className = "",
+  lines,
+  subtitle,
+  subtitleTag = "p",
+  subtitleClassName = "",
+}) {
+  const HeadingTag = as;
+  const SubtitleTag = subtitleTag;
   const stageRef = useRef(null);
   const resolvedLines = normalizeLines(lines);
+  const hasSubtitle = Array.isArray(subtitle)
+    ? subtitle.some((line) => String(line ?? "").trim().length > 0)
+    : String(subtitle ?? "").trim().length > 0;
+  const resolvedSubtitleLines = hasSubtitle ? normalizeLines(subtitle) : [];
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -33,6 +54,7 @@ export function LoupeTitle({ id, lang, className = "", lines }) {
     }
 
     let stageRect = stage.getBoundingClientRect();
+    let activeRadius = 64;
     let pointerInside = false;
     let pointerX = stageRect.width * 0.5;
     let pointerY = stageRect.height * 0.5;
@@ -44,7 +66,16 @@ export function LoupeTitle({ id, lang, className = "", lines }) {
 
     const measure = () => {
       stageRect = stage.getBoundingClientRect();
+      const heading = stage.querySelector(".loupe-title__heading");
+      const fontSize = heading ? Number.parseFloat(window.getComputedStyle(heading).fontSize) : 0;
+      const estimated = Number.isFinite(fontSize) && fontSize > 0
+        ? fontSize * LOUPE_FONT_RATIO
+        : Math.min(stageRect.width, stageRect.height) * 0.45;
+      activeRadius = Math.round(clamp(estimated, LOUPE_MIN_RADIUS, LOUPE_MAX_RADIUS));
+      stage.style.setProperty("--loupe-bleed", `${activeRadius + 10}px`);
     };
+
+    measure();
 
     const tick = () => {
       rafId = null;
@@ -55,7 +86,7 @@ export function LoupeTitle({ id, lang, className = "", lines }) {
       const targetPresence = pointerInside ? 1 : 0;
       presence += (targetPresence - presence) * (pointerInside ? 0.12 : 0.085);
 
-      const targetLoupeR = pointerInside ? LOUPE_TARGET_RADIUS : 0;
+      const targetLoupeR = pointerInside ? activeRadius : 0;
       loupeRadius += (targetLoupeR - loupeRadius) * 0.14;
 
       stage.style.setProperty("--loupe-x", `${smoothX.toFixed(2)}px`);
@@ -129,20 +160,39 @@ export function LoupeTitle({ id, lang, className = "", lines }) {
     };
   }, []);
 
-  const mergedClassName = className ? `loupe-title ${className}` : "loupe-title";
+  const stageClassName = className ? `loupe-title ${className}` : "loupe-title";
+  const mergedSubtitleClass = subtitleClassName
+    ? `${subtitleClassName} loupe-title__sub-copy`
+    : "loupe-title__sub-copy";
 
   return (
-    <h1 ref={stageRef} id={id} lang={lang} className={mergedClassName}>
-      <span className="loupe-title__base">{renderLines(resolvedLines)}</span>
-      <span className="loupe-title__plane" aria-hidden="true">
-        <span className="loupe-title__inner">
-          <span className="loupe-title__copy">{renderLines(resolvedLines)}</span>
-        </span>
-      </span>
-      <span className="loupe-title__reticle" aria-hidden="true">
+    <div ref={stageRef} className={stageClassName}>
+      <HeadingTag id={id} lang={lang} className="loupe-title__heading">
+        {renderLines(resolvedLines)}
+      </HeadingTag>
+      {hasSubtitle && (
+        <SubtitleTag className={subtitleClassName || undefined}>
+          {renderLines(resolvedSubtitleLines)}
+        </SubtitleTag>
+      )}
+
+      <div className="loupe-title__plane" aria-hidden="true">
+        <div className="loupe-title__inner">
+          <HeadingTag lang={lang} className="loupe-title__heading loupe-title__copy">
+            {renderLines(resolvedLines)}
+          </HeadingTag>
+          {hasSubtitle && (
+            <SubtitleTag className={mergedSubtitleClass}>
+              {renderLines(resolvedSubtitleLines)}
+            </SubtitleTag>
+          )}
+        </div>
+      </div>
+
+      <div className="loupe-title__reticle" aria-hidden="true">
         <span className="loupe-title__ring" />
         <span className="loupe-title__dot" />
-      </span>
-    </h1>
+      </div>
+    </div>
   );
 }

@@ -19,6 +19,23 @@ function dispatchMusicPhase(root, phase) {
   dispatchMusicMessage(root, { type });
 }
 
+let cachedTemplatePromise = null;
+
+export function prefetchMusicBoxTemplate() {
+  if (!cachedTemplatePromise) {
+    cachedTemplatePromise = fetch("/music-box.html")
+      .then((response) => {
+        if (!response.ok) throw new Error("音乐盒页面载入失败");
+        return response.text();
+      })
+      .catch((error) => {
+        cachedTemplatePromise = null;
+        throw error;
+      });
+  }
+  return cachedTemplatePromise;
+}
+
 export function MusicBoxPage({ tracks = [], active = false, entryPhase = "all", themeMode = "light", language = "zh", onControlSound }) {
   const hostRef = useRef(null);
   const rootRef = useRef(null);
@@ -28,11 +45,12 @@ export function MusicBoxPage({ tracks = [], active = false, entryPhase = "all", 
 
   useEffect(() => {
     let cancelled = false;
+    const playControlSound = (event) => {
+      if (event.target.closest?.("button")) onControlSound?.();
+    };
 
     async function mountMusicBox() {
-      const response = await fetch("/music-box.html", { cache: "no-cache" });
-      if (!response.ok) throw new Error("音乐盒页面载入失败");
-      const source = await response.text();
+      const source = await prefetchMusicBoxTemplate();
       if (cancelled || !hostRef.current) return;
 
       const parsed = new DOMParser().parseFromString(source, "text/html");
@@ -43,9 +61,6 @@ export function MusicBoxPage({ tracks = [], active = false, entryPhase = "all", 
         .replaceAll(":root", ":host")
         .replaceAll("html:not(.music-motion-ready)", ":host(:not(.music-motion-ready))");
       const fullStyleText = `:host { display:block; position:fixed; inset:0; z-index:50; color-scheme:light; container-type:inline-size; } :host([hidden]) { display:none; }\n${scopedStyles}`;
-      const playControlSound = (event) => {
-        if (event.target.closest?.("button")) onControlSound?.();
-      };
       root.addEventListener("click", playControlSound, true);
       if (root.childElementCount) {
         const existingStyle = root.querySelector("style");
@@ -71,7 +86,10 @@ export function MusicBoxPage({ tracks = [], active = false, entryPhase = "all", 
       dispatchMusicMessage(root, { type: "hakune-music-theme", mode: current.themeMode });
       dispatchMusicMessage(root, { type: "hakune-music-language", language: current.language });
       dispatchMusicMessage(root, { type: "hakune-music-tracks", tracks: current.tracks });
-      dispatchMusicPhase(root, current.active ? current.entryPhase : "prepare");
+      const initialPhase = current.active
+        ? (current.entryPhase === "index" ? "all" : current.entryPhase)
+        : "prepare";
+      dispatchMusicPhase(root, initialPhase);
     }
 
     mountMusicBox().catch((error) => {

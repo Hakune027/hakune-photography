@@ -70,6 +70,27 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
     return () => window.cancelAnimationFrame(frame);
   }, [work?.id, resetZoom]);
 
+  useEffect(() => {
+    if (!works?.length || works.length <= 1) return undefined;
+    const neighborIndices = [
+      (index + 1) % works.length,
+      (index - 1 + works.length) % works.length,
+    ];
+    const preloaded = [];
+    for (const neighborIndex of neighborIndices) {
+      if (neighborIndex === index) continue;
+      const src = works[neighborIndex]?.src;
+      if (!src) continue;
+      const img = new Image();
+      img.decoding = "async";
+      img.src = src;
+      preloaded.push(img);
+    }
+    return () => {
+      preloaded.length = 0;
+    };
+  }, [index, works]);
+
   useEffect(() => () => {
     window.clearTimeout(closeTimerRef.current);
     window.clearTimeout(shareFeedbackTimerRef.current);

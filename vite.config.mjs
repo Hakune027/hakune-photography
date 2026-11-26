@@ -1,4 +1,4 @@
-import { promises as fs, statSync } from "node:fs";
+import { existsSync, promises as fs, statSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -226,6 +226,49 @@ function studioApi() {
   };
 }
 
+function optimizeFontsourceCss() {
+  return {
+    name: "hakune-optimize-fontsource-css",
+    enforce: "pre",
+    transform(code, id) {
+      const cleanId = id.split("?")[0];
+      if (!cleanId.endsWith(".css") || !cleanId.includes("@fontsource")) return null;
+      const cssDir = path.dirname(cleanId);
+      let changed = false;
+
+      const transformed = code.replace(/@font-face\s*\{[^}]*\}/g, (block) => {
+        const srcMatch = /src:\s*([^;]+);/.exec(block);
+        if (!srcMatch) return block;
+
+        const entries = srcMatch[1].split(",").map((part) => part.trim()).filter(Boolean);
+        const existing = entries.filter((entry) => {
+          const urlMatch = /url\(\s*['"]?(\.\/[^'")\s]+)['"]?\s*\)/.exec(entry);
+          if (!urlMatch) return true;
+          return existsSync(path.resolve(cssDir, urlMatch[1]));
+        });
+
+        if (!existing.length) {
+          changed = true;
+          return "";
+        }
+
+        const hasWoff2 = existing.some((entry) => /format\(['"]?woff2['"]?\)/i.test(entry) || /\.woff2\b/i.test(entry));
+        const filtered = hasWoff2
+          ? existing.filter((entry) => !(/format\(['"]?woff['"]?\)/i.test(entry) && !/format\(['"]?woff2['"]?\)/i.test(entry)))
+          : existing;
+        const nextSrc = `src: ${(filtered.length ? filtered : existing).join(", ")};`;
+        if (nextSrc !== srcMatch[0]) {
+          changed = true;
+          return block.replace(srcMatch[0], nextSrc);
+        }
+        return block;
+      });
+
+      return changed ? { code: transformed, map: null } : null;
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   define: {
     "import.meta.env.SITE_BUILT_AT": JSON.stringify(command === "build"
@@ -234,6 +277,16 @@ export default defineConfig(({ command }) => ({
   },
   build: {
     outDir: "dist/client",
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/") || id.includes("node_modules/scheduler/")) {
+            return "react-vendor";
+          }
+          return undefined;
+        },
+      },
+    },
   },
   optimizeDeps: {
     include: ["react", "react-dom/client"],
@@ -245,5 +298,5 @@ export default defineConfig(({ command }) => ({
       clientFiles: ["./src/main.jsx"],
     },
   },
-  plugins: [react(), studioApi()],
+  plugins: [optimizeFontsourceCss(), react(), studioApi()],
 }));

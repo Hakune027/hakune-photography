@@ -25,15 +25,14 @@ export function HomeHero({ content, collection, heroWork, workCount, onOpen, onR
         <p className="hero__eyebrow" lang={language === "zh" ? "zh-CN" : "ja"}>
           {language === "zh" ? content.site.heroEyebrowZh || content.site.heroEyebrow : content.site.heroEyebrow}
         </p>
-        <LoupeTitle id="hero-title" lang={language === "zh" ? "zh-CN" : "ja"} lines={heroTitleLines} />
-        <p className="hero__title-en">
-          {heroEnglishTitleLines.map((line, index) => (
-            <span key={`${line}-${index}`}>
-              {line}
-              {index < heroEnglishTitleLines.length - 1 && <br />}
-            </span>
-          ))}
-        </p>
+        <LoupeTitle
+          id="hero-title"
+          lang={language === "zh" ? "zh-CN" : "ja"}
+          lines={heroTitleLines}
+          subtitle={heroEnglishTitleLines}
+          subtitleTag="p"
+          subtitleClassName="hero__title-en"
+        />
         <div className="hero__actions">
           <a className="hero__action" href="#collections" onClick={(event) => smoothScrollToSection(event, "collections")}>
             <span>

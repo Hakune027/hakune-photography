@@ -968,6 +968,7 @@ export function initializeMusicBox(musicRoot) {
   
           if (settled) lifted();
           playing = !!autoPlay;
+          ensureLoop();
           if (playing && initAudio() && ac.state === 'suspended') {
             try { ac.resume(); } catch (e) {}
           }
@@ -1004,6 +1005,7 @@ export function initializeMusicBox(musicRoot) {
   
           /* Step 1: Begin swapping — tonearm lifts clear of the vinyl rim while old disc decelerates */
           swapping = true;
+          ensureLoop();
           deck.classList.add('is-swapping');
   
           document.body.classList.toggle('is-playing', playing);
@@ -1172,6 +1174,7 @@ export function initializeMusicBox(musicRoot) {
             return;
           }
           playing = v;
+          ensureLoop();
           if (v) {
             if (initAudio() && ac.state === 'suspended') {
               try { ac.resume(); } catch (e) {}
@@ -1485,10 +1488,21 @@ export function initializeMusicBox(musicRoot) {
           if (!swapping) setPlaying(!playing);
         });
   
-        /* Smooth 60fps Mechanical Turntable & Tonearm Animation Loop */
+        /* Smooth 60fps Mechanical Turntable & Tonearm Animation Loop (on-demand) */
         var last = performance.now();
+        var loopRafId = null;
+        var disposed = false;
+
+        function ensureLoop() {
+          if (disposed || loopRafId !== null) return;
+          last = performance.now();
+          loopRafId = requestAnimationFrame(frame);
+        }
+
         function frame(now) {
-          var dt = Math.min(0.05, (now - last) / 1000);
+          loopRafId = null;
+          if (disposed) return;
+          var dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
           last = now;
   
           var activePlay = playing && tracks.length > 0 && !swapping;
@@ -1576,8 +1590,20 @@ export function initializeMusicBox(musicRoot) {
             'translate(' + (3 + lift * 14).toFixed(2) + 'px,' + (5 + lift * 22).toFixed(2) + 'px) ' +
             'rotate(' + armTheta.toFixed(3) + 'deg)';
           armSh.setAttribute('opacity', (0.30 - lift * 0.12).toFixed(3));
-  
-          requestAnimationFrame(frame);
+
+          var isIdle = !activePlay && !swapping && !settled
+            && Math.abs(omega) < 0.05
+            && Math.abs(target - armTheta) < 0.04
+            && Math.abs(liftT - lift) < 0.005
+            && innerBreath < 0.002
+            && outerBreath < 0.002;
+          if (!isIdle) {
+            loopRafId = requestAnimationFrame(frame);
+          } else {
+            omega = 0;
+            innerBreath = 0;
+            outerBreath = 0;
+          }
         }
   
         function handleVisibilityChange() {
@@ -1601,6 +1627,11 @@ export function initializeMusicBox(musicRoot) {
         musicRoot.addEventListener("hakune-music-message", function (event) {
           var data = event.detail || {};
           if (data.type === "hakune-music-dispose") {
+            disposed = true;
+            if (loopRafId !== null) {
+              cancelAnimationFrame(loopRafId);
+              loopRafId = null;
+            }
             if (bufferingTimer) {
               clearTimeout(bufferingTimer);
               bufferingTimer = null;
@@ -1678,7 +1709,7 @@ export function initializeMusicBox(musicRoot) {
         });
         renderTracklist();
         renderUI();
-        requestAnimationFrame(frame);
+        ensureLoop();
   
       })();
 }

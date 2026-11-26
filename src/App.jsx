@@ -1,16 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import portfolioContent from "../content/site.json";
 import { createPublicPhotoNumberMap, publicPhotoIds } from "./content-model";
 import { createRevealController, notifyContentMotionReleased } from "./motion-controller";
 import { setDocumentFavicon } from "./site-assets";
 import { AboutPage } from "./public/modules/about/index.js";
-import { MusicBoxPage } from "./public/modules/music/MusicBoxPage.jsx";
 import { ArchivePage } from "./public/modules/archive/index.js";
 import { CollectionPage } from "./public/modules/collection/index.js";
 import { CollectionOverview, CollectionsPage } from "./public/modules/collections/index.js";
 import { HomeAbout, HomeHero, RecentWorks } from "./public/modules/home/index.js";
-import { Lightbox } from "./public/modules/lightbox/index.js";
 import { ArchiveNavigation } from "./public/modules/navigation/index.js";
 import { findActiveCollection, photoTimestamp, publicPhotoTitle } from "./public/photo-utils";
 import { copyTextToClipboard } from "./public/clipboard-utils";
@@ -23,9 +21,13 @@ import {
 } from "./public/route-utils";
 import { removePhotoShareParam, sharedPhotoIdFromSearch } from "./public/share-utils";
 import { AmbientField, ClickFireworks, CursorTrail, LanguageSwitcher, MusicEntryTransition, PageTransitionWipe, PreferenceMenu, useInteractionSound } from "./public/modules/shared/index.js";
-import { PhotoSocialControls } from "./public/modules/social/index.js";
 import { normalizeThemeMode, resolveThemeTokens, setDocumentMeta, siteShareDescription } from "./public/theme-utils";
 import { loadStudioContent } from "./studio/api.js";
+
+const loadMusicBoxModule = () => import("./public/modules/music/MusicBoxPage.jsx");
+const Lightbox = lazy(() => import("./public/modules/lightbox/index.js").then((module) => ({ default: module.Lightbox })));
+const MusicBoxPage = lazy(() => loadMusicBoxModule().then((module) => ({ default: module.MusicBoxPage })));
+const PhotoSocialControls = lazy(() => import("./public/modules/social/index.js").then((module) => ({ default: module.PhotoSocialControls })));
 import {
   PUBLIC_CLICK_EFFECT_STORAGE_KEY,
   PUBLIC_CURSOR_TRAIL_STORAGE_KEY,
@@ -73,10 +75,12 @@ export function App() {
   }, []);
   const [readingProgress, setReadingProgress] = useState(readReadingProgress);
   const [route, setRoute] = useState(routeFromHash);
+  const [musicBoxMounted, setMusicBoxMounted] = useState(() => routeFromHash().page === "music");
   const [musicEntryTransition, setMusicEntryTransition] = useState(null);
   const [musicEntryPhase, setMusicEntryPhase] = useState("all");
   const routeRef = useRef(route);
   const motionRootRef = useRef(null);
+  const readingProgressRef = useRef(null);
   const languageTransitionRef = useRef({ active: false, animations: [] });
   const isStudioPreview = useMemo(() => new URLSearchParams(window.location.search).has("studioPreview"), []);
   const { soundEnabled, toggleSound, playSound, stopSound, playTransitionSound, handleSoundClick, handleSoundChange } = useInteractionSound({ preview: isStudioPreview, volumes: content.site.soundVolumes, legacyVolume: content.site.soundVolume });
@@ -99,7 +103,11 @@ export function App() {
     () => createPublicPhotoNumberMap(content, visibleCollections),
     [content, visibleCollections],
   );
-  const recentWorks = useMemo(() => [...works].sort((left, right) => photoTimestamp(right) - photoTimestamp(left)).slice(0, 6), [works]);
+  const archiveWorks = useMemo(
+    () => [...works].sort((left, right) => photoTimestamp(right) - photoTimestamp(left)),
+    [works],
+  );
+  const recentWorks = useMemo(() => archiveWorks.slice(0, 6), [archiveWorks]);
   const heroWork = photoMap.get(content.site.heroPhotoId) || photoMap.get(defaultCollection?.coverPhotoId) || recentWorks[0] || works[0];
   const heroNumber = publicNumberMap.get(heroWork?.id)
     || String(Math.max(0, content.photos.findIndex((photo) => photo.id === heroWork?.id)) + 1).padStart(2, "0");
@@ -270,6 +278,7 @@ export function App() {
       }
 
       if (nextRoute.page === "music" && currentRoute.page !== "music") {
+        setMusicBoxMounted(true);
         clearTransitionState();
         playTransitionSound(pageTransitionDirection(currentRoute, nextRoute), false);
         if (reducedMotion.matches) {
@@ -463,6 +472,27 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (musicBoxMounted || isStudioPreview) return undefined;
+    let cancelled = false;
+    const warmMusicBox = () => {
+      if (cancelled) return;
+      void loadMusicBoxModule().then((module) => module.prefetchMusicBoxTemplate?.()).catch(() => {});
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const idleId = window.requestIdleCallback(warmMusicBox, { timeout: 2500 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(idleId);
+      };
+    }
+    const timer = window.setTimeout(warmMusicBox, 1500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isStudioPreview, musicBoxMounted]);
+
+  useEffect(() => {
     const previousRestoration = window.history.scrollRestoration;
     window.history.scrollRestoration = "manual";
     return () => {
@@ -559,21 +589,54 @@ export function App() {
   }, [route.page, route.id, route.anchor, content]);
 
   useEffect(() => {
-    const updateProgress = () => {
+    const progressEl = readingProgressRef.current;
+    if (!progressEl) return undefined;
+
+    let cachedScrollableHeight = 0;
+    let rafId = null;
+
+    const measureScrollableHeight = () => {
       const root = document.documentElement;
-      const stableViewportHeight = Number.parseFloat(getComputedStyle(root).getPropertyValue("--stable-viewport-height"));
+      const stableViewportHeight = Number.parseFloat(root.style.getPropertyValue("--stable-viewport-height"))
+        || Number.parseFloat(getComputedStyle(root).getPropertyValue("--stable-viewport-height"));
       const viewportHeight = Number.isFinite(stableViewportHeight) && stableViewportHeight > 0
         ? stableViewportHeight
         : window.innerHeight;
-      const height = root.scrollHeight - viewportHeight;
-      root.style.setProperty("--scroll-progress", String(height > 0 ? Math.min(1, Math.max(0, window.scrollY / height)) : 0));
+      cachedScrollableHeight = Math.max(0, root.scrollHeight - viewportHeight);
     };
-    updateProgress();
-    window.addEventListener("scroll", updateProgress, { passive: true });
-    window.addEventListener("orientationchange", updateProgress, { passive: true });
+
+    const applyProgress = () => {
+      rafId = null;
+      const ratio = cachedScrollableHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / cachedScrollableHeight)) : 0;
+      progressEl.style.setProperty("--scroll-progress", String(ratio));
+    };
+
+    const scheduleProgress = () => {
+      if (rafId === null) rafId = window.requestAnimationFrame(applyProgress);
+    };
+
+    const handleResize = () => {
+      measureScrollableHeight();
+      scheduleProgress();
+    };
+
+    measureScrollableHeight();
+    applyProgress();
+
+    const resizeObserver = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(handleResize)
+      : null;
+    resizeObserver?.observe(document.documentElement);
+
+    window.addEventListener("scroll", scheduleProgress, { passive: true });
+    window.addEventListener("resize", handleResize, { passive: true });
+    window.addEventListener("orientationchange", handleResize, { passive: true });
     return () => {
-      window.removeEventListener("scroll", updateProgress);
-      window.removeEventListener("orientationchange", updateProgress);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
+      window.removeEventListener("scroll", scheduleProgress);
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
     };
   }, [route]);
 
@@ -816,7 +879,7 @@ export function App() {
       handleSoundClick(event, routeRef.current);
       handleInternalRouteClick(event);
     }} onChangeCapture={handleSoundChange}>
-      <div className="reading-progress" aria-hidden="true" />
+      <div ref={readingProgressRef} className="reading-progress" aria-hidden="true" />
       <AmbientField />
       {!isStudioPreview && cursorTrailEnabled && <CursorTrail themeMode={themeMode} />}
       {clickEffectEnabled && <ClickFireworks themeMode={themeMode} />}
@@ -855,7 +918,11 @@ export function App() {
         </div>
       </ArchiveNavigation>
 
-      <MusicBoxPage tracks={content.musicTracks || []} active={route.page === "music"} entryPhase={musicEntryPhase} themeMode={themeMode} language={language} onControlSound={() => playSound("select")} />
+      {musicBoxMounted && (
+        <Suspense fallback={null}>
+          <MusicBoxPage tracks={content.musicTracks || []} active={route.page === "music"} entryPhase={musicEntryPhase} themeMode={themeMode} language={language} onControlSound={() => playSound("select")} />
+        </Suspense>
+      )}
 
       <div ref={motionRootRef} className={`page-transition-layer page-transition-layer--${route.page} motion-root`} key={`${route.page}-${route.id || ""}`}>
         {route.page === "home" && (
@@ -899,7 +966,7 @@ export function App() {
           />
         )}
 
-        {route.page === "archive" && <ArchivePage collections={visibleCollections} works={[...works].sort((left, right) => photoTimestamp(right) - photoTimestamp(left))} onOpen={openWork} language={language} publicNumberMap={publicNumberMap} />}
+        {route.page === "archive" && <ArchivePage collections={visibleCollections} works={archiveWorks} onOpen={openWork} language={language} publicNumberMap={publicNumberMap} />}
         {route.page === "about" && <AboutPage content={content} language={language} />}
 
         <footer className="site-footer reveal">
@@ -928,23 +995,29 @@ export function App() {
       </div>
 
       {externalSocialPhotoId && activeIndex === null && (
-        <PhotoSocialControls
-          key={`page-social-${externalSocialPhotoId}`}
-          photoId={externalSocialPhotoId}
-          language={language}
-          open={externalSocialOpen}
-          onOpenChange={(nextOpen) => {
-            if (nextOpen) setExternalSocialOpen(true);
-            else closeExternalSocial();
-          }}
-          showActions={false}
-          panelId="page-social-panel"
-          presentation="modal"
-          contextPhoto={photoMap.get(externalSocialPhotoId)}
-          contextTitle={publicPhotoTitle(photoMap.get(externalSocialPhotoId), language, publicNumberMap.get(externalSocialPhotoId))}
-        />
+        <Suspense fallback={null}>
+          <PhotoSocialControls
+            key={`page-social-${externalSocialPhotoId}`}
+            photoId={externalSocialPhotoId}
+            language={language}
+            open={externalSocialOpen}
+            onOpenChange={(nextOpen) => {
+              if (nextOpen) setExternalSocialOpen(true);
+              else closeExternalSocial();
+            }}
+            showActions={false}
+            panelId="page-social-panel"
+            presentation="modal"
+            contextPhoto={photoMap.get(externalSocialPhotoId)}
+            contextTitle={publicPhotoTitle(photoMap.get(externalSocialPhotoId), language, publicNumberMap.get(externalSocialPhotoId))}
+          />
+        </Suspense>
       )}
-      {activeIndex !== null && <Lightbox index={activeIndex} works={lightboxWorks} archiveName={content.site.archiveName} onClose={closeLightbox} onCloseStart={stopSound} onMove={moveLightbox} language={language} publicNumberMap={lightboxNumberMap} />}
+      {activeIndex !== null && (
+        <Suspense fallback={null}>
+          <Lightbox index={activeIndex} works={lightboxWorks} archiveName={content.site.archiveName} onClose={closeLightbox} onCloseStart={stopSound} onMove={moveLightbox} language={language} publicNumberMap={lightboxNumberMap} />
+        </Suspense>
+      )}
     </div>
   );
 }

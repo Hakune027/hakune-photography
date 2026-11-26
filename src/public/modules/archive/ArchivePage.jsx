@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import {
   asDateTime,
   isPubliclyUnnamedPhoto,
@@ -16,6 +16,7 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
   const [sortMode, setSortMode] = useState("newest");
   const [gridDensity, setGridDensity] = useState("compact");
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const visibleIds = useMemo(() => {
     if (filterId === "all") return null;
     return new Set(collections.find((collection) => collection.id === filterId)?.photoIds || []);
@@ -28,7 +29,7 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
     const filtered = eligibleWorks.filter((work) => archivePhotoMatchesQuery(
       work,
       publicNumberMap.get(work.id),
-      searchQuery,
+      deferredSearchQuery,
     ));
     return [...filtered].sort((left, right) => {
       if (sortMode === "oldest") return photoTimestamp(left) - photoTimestamp(right);
@@ -36,7 +37,7 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
       if (sortMode === "title") return localizedName(left, language).localeCompare(localizedName(right, language), language === "zh" ? "zh-CN" : "ja");
       return photoTimestamp(right) - photoTimestamp(left);
     });
-  }, [eligibleWorks, language, publicNumberMap, searchQuery, sortMode]);
+  }, [eligibleWorks, language, publicNumberMap, deferredSearchQuery, sortMode]);
 
   useEffect(() => {
     if (filterId !== "all" && !collections.some((collection) => collection.id === filterId)) setFilterId("all");
@@ -47,10 +48,12 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
     <main className="archive-page" data-ui-sound="select">
       <header className="section-intro archive-page__intro reveal">
         <p className="section-label">ARCHIVE / {language === "zh" ? "全部照片" : "全写真"}</p>
-        <div>
-          <LoupeTitle lang={language === "zh" ? "zh-CN" : "ja"} lines={language === "zh" ? "影像索引" : "写真索引"} />
-          <span>COMPLETE PHOTOGRAPHIC INDEX</span>
-        </div>
+        <LoupeTitle
+          lang={language === "zh" ? "zh-CN" : "ja"}
+          lines={language === "zh" ? "影像索引" : "写真索引"}
+          subtitle="COMPLETE PHOTOGRAPHIC INDEX"
+          subtitleTag="span"
+        />
         <p>{language === "zh" ? "用于快速查找的完整照片网格。点击任意照片即可查看标题与完整拍摄参数。" : "すべての写真を素早く探すための一覧。写真を開くとタイトルと撮影情報を確認できる。"}</p>
       </header>
 

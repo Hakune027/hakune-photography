@@ -1,6 +1,6 @@
 import { ArrowDownRight } from "@phosphor-icons/react";
 import { localizedAboutLabel } from "../../../photo-utils";
-import { DeferredImage } from "../../shared/index.js";
+import { DeferredImage, LoupeTitle } from "../../shared/index.js";
 
 export function HomeAbout({ content, language }) {
   const avatarSrc = String(content.site.aboutAvatarSrc || "").trim();
@@ -12,7 +12,7 @@ export function HomeAbout({ content, language }) {
       <div className={`about-preview__copy reveal${avatarSrc ? " has-avatar" : ""}`}>
         <p className="about-preview__lead" lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.aboutLeadZh || content.site.aboutLead : content.site.aboutLead}</p>
         <div className="about-preview__main">
-          <h2 id="about-preview-title">{content.site.aboutName}</h2>
+          <LoupeTitle as="h2" id="about-preview-title" lines={content.site.aboutName} />
           <p lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.aboutZh || content.site.aboutJa : content.site.aboutJa}</p>
           <a className="text-link" href="#/about"><span>{language === "zh" ? "了解更多" : "紹介を見る"}</span><ArrowDownRight size={18} weight="thin" /></a>
         </div>
