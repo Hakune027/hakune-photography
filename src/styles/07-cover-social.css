@@ -327,7 +327,7 @@
 .photo-social-quick span {
   min-width: 1em;
   font-family: var(--sans);
-  font-size: 6px;
+  font-size: 8.5px;
   letter-spacing: 0.08em;
   text-align: left;
 }
@@ -370,7 +370,7 @@
 .lightbox__social-button span {
   min-width: 1.4em;
   font-family: var(--sans);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.08em;
   text-align: left;
 }
@@ -448,7 +448,7 @@
 .lightbox-social__counter,
 .lightbox-social__hint {
   font-family: var(--sans);
-  font-size: 7px;
+  font-size: 9px;
   letter-spacing: 0.18em;
 }
 
@@ -549,9 +549,9 @@
 .lightbox-social__comment time {
   flex-shrink: 0;
   font-family: var(--sans);
-  font-size: 7px;
+  font-size: 9px;
   letter-spacing: 0.12em;
-  opacity: 0.42;
+  opacity: 0.4;
 }
 
 .lightbox-social__delete {
@@ -562,11 +562,11 @@
   background: transparent;
   color: inherit;
   font-family: var(--sans);
-  font-size: 7px;
+  font-size: 9px;
   line-height: 1;
   letter-spacing: 0.1em;
   cursor: pointer;
-  opacity: 0.52;
+  opacity: 0.48;
   transition: color 180ms ease, border-color 180ms ease, opacity 180ms ease, background 180ms ease;
 }
 
@@ -932,9 +932,9 @@
 .lightbox-social__photo-copy span,
 .lightbox-social__photo-copy small {
   font-family: var(--sans);
-  font-size: 7px;
+  font-size: 9px;
   letter-spacing: 0.16em;
-  opacity: 0.46;
+  opacity: 0.42;
 }
 
 .lightbox-social__photo-copy b {
@@ -994,7 +994,7 @@
   }
   .lightbox__top-actions { gap: 4px; }
   .lightbox__social-button { min-width: 34px; padding: 0 3px; }
-  .lightbox__social-button span { font-size: 7px; }
+  .lightbox__social-button span { font-size: 8px; }
   .lightbox-social {
     top: auto;
     width: 100%;
@@ -1057,7 +1057,7 @@
   }
   .lightbox-social__hint {
     max-width: none;
-    font-size: 6px;
+    font-size: 7px;
     letter-spacing: 0.12em;
   }
   .lightbox-social__message {

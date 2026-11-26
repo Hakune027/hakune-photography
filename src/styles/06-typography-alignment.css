@@ -171,12 +171,12 @@ html[lang^="zh"] .archive-page h1 {
 }
 
 .work-card:not(.work-card--compact) .work-card__meta > div:not(.photo-display-details) > p {
-  font-size: 8px;
+  font-size: 9px;
   line-height: 1.7;
 }
 
 .work-card:not(.work-card--compact) .photo-display-details__parameters dt {
-  font-size: 7px;
+  font-size: 8px;
   line-height: 1.25;
 }
 
@@ -281,7 +281,7 @@ button {
 }
 
 .section-label {
-  font-size: 8px;
+  font-size: 9.5px;
   letter-spacing: 0.22em;
 }
 
@@ -347,12 +347,12 @@ button {
 }
 
 .hero__action small {
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.16em;
 }
 
 .hero__caption {
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.11em;
 }
 
@@ -369,7 +369,7 @@ button {
 }
 
 .collection-overview__number {
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.18em;
 }
 
@@ -395,18 +395,18 @@ button {
 }
 
 .collection-overview__copy dt {
-  font-size: 7px;
+  font-size: 8.5px;
   letter-spacing: 0.15em;
 }
 
 .collection-overview__copy dd {
-  font-size: 8px;
+  font-size: 9.5px;
   letter-spacing: 0.1em;
 }
 
 .recent-card > div > span,
 .recent-card time {
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.12em;
 }
 
@@ -418,7 +418,7 @@ button {
 }
 
 .recent-card__meta > p small {
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -449,12 +449,12 @@ button {
 }
 
 .collection-hero__ordinal {
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.18em;
 }
 
 .collection-hero__eyebrow {
-  font-size: 7px;
+  font-size: 8.5px;
   letter-spacing: 0.2em;
 }
 
@@ -498,12 +498,12 @@ button {
 
 .chapter-nav > span {
   font-family: var(--serif);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.2em;
 }
 
 .chapter-nav small {
-  font-size: 6px;
+  font-size: 7px;
   letter-spacing: 0.15em;
 }
 
@@ -516,7 +516,7 @@ button {
 
 .exhibit__sequence,
 .exhibit__heading > div > p {
-  font-size: 7px;
+  font-size: 8.5px;
   letter-spacing: 0.17em;
 }
 
@@ -538,13 +538,13 @@ button {
 }
 
 .exhibit__note span:last-child {
-  font-size: 6px;
+  font-size: 7px;
   letter-spacing: 0.17em;
 }
 
 .work-card__meta > span,
 .work-card__meta time {
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.12em;
 }
 
@@ -556,19 +556,19 @@ button {
 }
 
 .work-card__meta > div:not(.photo-display-details) > p {
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
 
 .photo-display-details__parameters dt {
-  font-size: 5px;
+  font-size: 6.5px;
   line-height: 1;
   letter-spacing: 0.17em;
 }
 
 .photo-display-details__parameters dd {
-  font-size: 7px;
+  font-size: 8px;
   line-height: 1.45;
   letter-spacing: 0.08em;
 }
@@ -581,11 +581,11 @@ button {
 }
 
 .photo-display-details--compact .photo-display-details__parameters dt {
-  font-size: 4.5px;
+  font-size: 6px;
 }
 
 .photo-display-details--compact .photo-display-details__parameters dd {
-  font-size: 6px;
+  font-size: 7px;
 }
 
 .photo-display-details--compact .photo-display-details__description {
@@ -611,11 +611,11 @@ button {
 
 .archive-filter small {
   font-family: var(--sans);
-  font-size: 7px;
+  font-size: 8px;
 }
 
 .archive-card__topline {
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.12em;
 }
 
@@ -631,7 +631,7 @@ button {
 }
 
 .archive-card__title small {
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.13em;
   text-transform: uppercase;
 }
@@ -644,7 +644,7 @@ button {
 }
 
 .about-page__body > p:first-child {
-  font-size: 7px;
+  font-size: 8.5px;
   letter-spacing: 0.19em;
 }
 
@@ -677,7 +677,7 @@ footer a {
 }
 
 .studio-unavailable p {
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.22em;
 }
 
@@ -706,7 +706,7 @@ footer a {
 }
 
 .lightbox__identity-en {
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.16em;
 }
 
@@ -718,12 +718,12 @@ footer a {
 }
 
 .lightbox__metadata dt {
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.16em;
 }
 
 .lightbox__metadata dd {
-  font-size: 8px;
+  font-size: 9px;
   line-height: 1.5;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -837,12 +837,12 @@ footer a {
   }
 
   .lightbox__top {
-    font-size: 7px;
+    font-size: 8px;
   }
 }
 
 .archive-controls {
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: .08em;
 }
 
@@ -865,11 +865,11 @@ footer a {
 }
 
 .archive-grid.is-compact .photo-display-details {
-  font-size: 6px;
+  font-size: 7px;
 }
 
 .archive-grid.is-dense .archive-card__topline {
-  font-size: 6px;
+  font-size: 7px;
 }
 
 .archive-grid.is-dense .archive-card__title b {
@@ -878,7 +878,7 @@ footer a {
 }
 
 .archive-grid.is-dense .archive-card__title small {
-  font-size: 5.5px;
+  font-size: 7px;
 }
 
 .archive-grid.is-compact .archive-card__title b,
@@ -887,13 +887,13 @@ footer a {
 }
 
 .lightbox__zoom-status {
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.12em;
 }
 
 @media (max-width: 720px) {
   .lightbox__zoom-status {
-    font-size: 6px;
+    font-size: 7px;
   }
 }
 
@@ -908,7 +908,7 @@ footer a {
 .related-photo-group .work-card__meta > div > p,
 .related-photo-group .work-card__meta > span,
 .related-photo-group .work-card__meta time {
-  font-size: 6px;
+  font-size: 7px;
 }
 
 .related-photo-group .work-card__meta h4 {
@@ -917,7 +917,7 @@ footer a {
 
 .related-photo-group .work-card__meta > span,
 .related-photo-group .work-card__meta time {
-  font-size: 5.5px;
+  font-size: 7px;
 }
 
 .archive-nav__collections-panel-heading > span {
@@ -961,7 +961,7 @@ footer a {
 
 .related-photo-group--contact .work-card__meta h4 {
   font-family: var(--sans);
-  font-size: 6px;
+  font-size: 7px;
   letter-spacing: .08em;
 }
 
@@ -989,11 +989,11 @@ footer a {
   }
 
   .collection-hero__ordinal {
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .collection-hero__eyebrow {
-    font-size: 6px;
+    font-size: 7px;
   }
 
   .collection-hero h1 {
@@ -1013,7 +1013,7 @@ footer a {
   }
 
   .collection-hero__facts dt {
-    font-size: 6px;
+    font-size: 7px;
     letter-spacing: 0.18em;
   }
 
@@ -1023,7 +1023,7 @@ footer a {
   }
 
   .chapter-nav button small {
-    font-size: 6px;
+    font-size: 7px;
   }
 
   .chapter-nav button b {
@@ -1031,7 +1031,7 @@ footer a {
   }
 
   .exhibit__sequence {
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .exhibit__heading h2 {
@@ -1041,16 +1041,16 @@ footer a {
   }
 
   .exhibit__heading > div > p {
-    font-size: 7px;
+    font-size: 8px;
     line-height: 1.7;
   }
 
   .work-card__meta > span {
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .work-card__meta time {
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .work-card__meta h4 {
@@ -1060,13 +1060,13 @@ footer a {
   }
 
   .work-card__meta > div:not(.photo-display-details) > p {
-    font-size: 6px;
+    font-size: 7px;
     line-height: 1.7;
   }
 
   .work-card .photo-display-details__parameters dt,
   .recent-card .photo-display-details__parameters dt {
-    font-size: 5px;
+    font-size: 6.5px;
   }
 
   .work-card .photo-display-details__parameters dd,
@@ -1096,12 +1096,12 @@ footer a {
 @media (max-width: 640px) {
   .chapter-nav > span {
     font-family: var(--serif);
-    font-size: 6px;
+    font-size: 7px;
     letter-spacing: 0.18em;
   }
 
   .chapter-nav button small {
-    font-size: 5.5px;
+    font-size: 6.5px;
     line-height: 1;
     letter-spacing: 0.08em;
   }
@@ -1154,7 +1154,7 @@ footer a {
   .chapter-nav button small,
   .chapter-nav button[aria-current="true"] small {
     font-family: var(--sans);
-    font-size: 5.5px;
+    font-size: 6.5px;
     font-weight: 400;
     line-height: 1;
     letter-spacing: 0.09em;
@@ -1233,7 +1233,7 @@ footer a {
 
 @media (max-width: 640px) {
   .lightbox__zoom-status {
-    font-size: 6px;
+    font-size: 7px;
     letter-spacing: .08em;
   }
 }
@@ -1245,7 +1245,7 @@ footer a {
   }
 
   .about-page__body > p:first-child {
-    font-size: 6px;
+    font-size: 7.5px;
     letter-spacing: .22em;
   }
 
@@ -1269,7 +1269,7 @@ footer a {
   }
 
   .about-page__body > p:first-child {
-    font-size: 6px;
+    font-size: 7.5px;
     letter-spacing: .2em;
   }
 
@@ -1316,7 +1316,7 @@ footer a {
   }
 
   .archive-filter small {
-    font-size: 6px;
+    font-size: 7px;
   }
 
   .archive-controls > span {
@@ -1324,7 +1324,7 @@ footer a {
   }
 
   .archive-controls label > span {
-    font-size: 7px;
+    font-size: 8px;
     line-height: 1.45;
     letter-spacing: 0.12em;
   }
@@ -1338,7 +1338,7 @@ footer a {
   }
 
   .archive-card__topline {
-    font-size: 6.8px;
+    font-size: 7.5px;
     line-height: 1.4;
   }
 
@@ -1349,23 +1349,23 @@ footer a {
   }
 
   .archive-card__title small {
-    font-size: 5.5px;
+    font-size: 6.5px;
     line-height: 1.4;
   }
 
   .archive-grid .photo-display-details__parameters dt {
-    font-size: 4.8px;
+    font-size: 6px;
     line-height: 1;
     letter-spacing: 0.17em;
   }
 
   .archive-grid .photo-display-details__parameters dd {
-    font-size: 6.8px;
+    font-size: 7.5px;
     line-height: 1.45;
   }
 
   .archive-grid.is-large .photo-display-details__description {
-    font-size: 8px;
+    font-size: 8.5px;
     line-height: 1.8;
   }
 }
@@ -1841,11 +1841,11 @@ html[lang^="ja"] :where(.site-shell, .lightbox) {
 }
 
 .archive-nav nav a {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .archive-nav nav small {
-  font-size: 7px;
+  font-size: 8px;
 }
 
 @media (max-width: 900px) {
@@ -1854,7 +1854,7 @@ html[lang^="ja"] :where(.site-shell, .lightbox) {
   }
 
   .archive-nav nav a {
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 
@@ -1865,7 +1865,7 @@ html[lang^="ja"] :where(.site-shell, .lightbox) {
   }
 
   .archive-nav nav a {
-    font-size: 9px;
+    font-size: 10px;
     letter-spacing: .05em;
   }
 }
@@ -1876,7 +1876,7 @@ html[lang^="ja"] :where(.site-shell, .lightbox) {
   }
 
   .archive-nav nav a {
-    font-size: 8.5px;
+    font-size: 9.5px;
   }
 }
 
@@ -1885,5 +1885,196 @@ html[lang^="ja"] :where(.site-shell, .lightbox) {
   .about-preview__copy {
     margin-right: auto;
     margin-left: clamp(120px, 18vw, 420px);
+  }
+}
+
+/* v200: Scheme A — preserve editorial scale contrast while lifting micro-label
+   readability and softening their visual weight so larger small-text stays airy. */
+.section-label {
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  color: color-mix(in srgb, var(--accent) 84%, var(--paper));
+  -webkit-font-smoothing: antialiased;
+}
+
+.section-intro > p:last-child {
+  font-size: 12px;
+  line-height: 2.15;
+  color: color-mix(in srgb, var(--ink) 64%, var(--paper));
+}
+
+.hero__action small,
+.hero__caption,
+.hero__facts dt,
+.collection-overview__number,
+.collection-overview__copy dt,
+.recent-card > div > span,
+.recent-card time,
+.recent-card__meta > p small,
+.collection-hero__ordinal,
+.collection-hero__eyebrow,
+.collection-hero__facts dt,
+.chapter-nav > span,
+.exhibit__sequence,
+.exhibit__heading > div > p,
+.work-card__meta > span,
+.work-card__meta time,
+.work-card__meta > div:not(.photo-display-details) > p,
+.work-card:not(.work-card--compact) .work-card__meta > span,
+.work-card:not(.work-card--compact) .work-card__meta time,
+.work-card:not(.work-card--compact) .work-card__meta > div:not(.photo-display-details) > p,
+.archive-filter small,
+.archive-controls,
+.archive-card__topline,
+.archive-card__title small,
+.about-page__body > p:first-child,
+.studio-unavailable p {
+  font-size: 9.5px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.collection-overview__copy dt,
+.hero__facts dt,
+.collection-hero__facts dt,
+.collection-overview__number,
+.collection-hero__ordinal,
+.collection-hero__eyebrow,
+.exhibit__sequence,
+.exhibit__heading > div > p,
+.about-page__body > p:first-child {
+  color: color-mix(in srgb, var(--muted) 84%, var(--paper));
+}
+
+.collection-overview__copy dd {
+  font-size: 10.5px;
+  color: color-mix(in srgb, var(--ink) 76%, var(--paper));
+  -webkit-font-smoothing: antialiased;
+}
+
+.chapter-nav small,
+.exhibit__note span:last-child,
+.photo-display-details__parameters dt,
+.work-card:not(.work-card--compact) .photo-display-details__parameters dt {
+  font-size: 8.5px;
+  color: color-mix(in srgb, var(--muted) 72%, transparent);
+  -webkit-font-smoothing: antialiased;
+}
+
+.photo-display-details__parameters dd,
+.work-card:not(.work-card--compact) .photo-display-details__parameters dd {
+  font-size: 10px;
+  color: color-mix(in srgb, var(--ink) 78%, var(--paper));
+}
+
+.photo-display-details__description,
+.work-card:not(.work-card--compact) .photo-display-details__description {
+  font-size: 11.5px;
+  line-height: 2.05;
+  color: color-mix(in srgb, var(--ink) 68%, var(--paper));
+}
+
+.photo-display-details--compact .photo-display-details__parameters dt {
+  font-size: 7.5px;
+}
+
+.photo-display-details--compact .photo-display-details__parameters dd {
+  font-size: 8.5px;
+}
+
+footer {
+  font-size: 10px;
+  color: color-mix(in srgb, var(--muted) 86%, var(--paper));
+  -webkit-font-smoothing: antialiased;
+}
+
+.lightbox__top,
+.lightbox__identity-en,
+.lightbox__metadata dd {
+  font-size: 10px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.lightbox__metadata dt,
+.lightbox__zoom-status {
+  font-size: 9px;
+  opacity: 0.42;
+  -webkit-font-smoothing: antialiased;
+}
+
+.lightbox__description {
+  font-size: 10.5px;
+  line-height: 1.95;
+  color: rgba(244, 241, 233, 0.72);
+}
+
+.archive-nav__collections-panel-heading > span {
+  font-size: 11px;
+  color: color-mix(in srgb, var(--ink) 74%, var(--paper));
+}
+
+.archive-nav__collections-panel-heading > small {
+  font-size: 9px;
+  color: color-mix(in srgb, var(--muted) 84%, var(--paper));
+  -webkit-font-smoothing: antialiased;
+}
+
+.archive-nav__collection-copy b {
+  font-size: 12px;
+}
+
+.archive-nav__collection-copy small,
+.archive-nav__collection-number {
+  font-size: 8.5px;
+  color: color-mix(in srgb, var(--muted) 84%, var(--paper));
+  -webkit-font-smoothing: antialiased;
+}
+
+.archive-nav__collections-all {
+  font-size: 11px;
+  color: color-mix(in srgb, var(--ink) 74%, var(--paper));
+}
+
+@media (max-width: 760px) {
+  .collections-page .collection-overview .section-intro > p:last-child,
+  .archive-page__intro > p:last-child {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 640px) {
+  .section-label {
+    font-size: 10px;
+  }
+
+  .section-intro > p:last-child {
+    font-size: 11px;
+  }
+
+  .collection-hero__ordinal,
+  .collection-hero__eyebrow,
+  .collection-hero__facts dt,
+  .exhibit__sequence,
+  .exhibit__heading > div > p,
+  .work-card__meta > span,
+  .work-card__meta time,
+  .work-card__meta > div:not(.photo-display-details) > p,
+  .archive-filter small,
+  .archive-controls > span,
+  .archive-controls label > span,
+  .archive-card__topline,
+  .archive-card__title small {
+    font-size: 8.5px;
+  }
+
+  .work-card .photo-display-details__parameters dt,
+  .recent-card .photo-display-details__parameters dt,
+  .archive-grid .photo-display-details__parameters dt {
+    font-size: 7.5px;
+  }
+
+  .work-card .photo-display-details__parameters dd,
+  .recent-card .photo-display-details__parameters dd,
+  .archive-grid .photo-display-details__parameters dd {
+    font-size: 9px;
   }
 }

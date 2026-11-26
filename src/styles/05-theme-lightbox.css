@@ -993,15 +993,15 @@ footer.site-footer {
 
 .lightbox__location-label {
   margin: 0;
-  font-size: 7px;
-  letter-spacing: .16em;
-  opacity: .42;
+  font-size: 9px;
+  letter-spacing: .17em;
+  opacity: .38;
 }
 
 .lightbox__location-empty {
   margin: 0;
-  color: rgba(244, 241, 233, .5);
-  font-size: 8px;
+  color: rgba(244, 241, 233, .46);
+  font-size: 10px;
   line-height: 1.5;
   letter-spacing: .09em;
 }
@@ -1012,8 +1012,8 @@ footer.site-footer {
   max-width: 100%;
   margin: 0;
   padding-bottom: 7px;
-  color: rgba(244, 241, 233, .82);
-  font-size: 8px;
+  color: rgba(244, 241, 233, .76);
+  font-size: 10px;
   line-height: 1.5;
   letter-spacing: .09em;
   text-transform: uppercase;
@@ -1325,18 +1325,18 @@ footer.site-footer {
 }
 
 .archive-page__intro > div > span {
-  color: var(--muted);
-  font-size: 7px;
+  color: color-mix(in srgb, var(--muted) 86%, var(--paper));
+  font-size: 11px;
   letter-spacing: 0.2em;
 }
 
 .archive-page__intro > p:last-child {
   max-width: 330px;
   margin: 0;
-  color: color-mix(in srgb, var(--ink) 70%, var(--paper));
+  color: color-mix(in srgb, var(--ink) 64%, var(--paper));
   font-family: var(--serif);
-  font-size: 11px;
-  line-height: 2.1;
+  font-size: 12px;
+  line-height: 2.15;
   letter-spacing: 0.07em;
 }
 
@@ -1385,7 +1385,7 @@ footer.site-footer {
 
   .archive-page__intro > p:last-child {
     margin-top: 28px;
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 
@@ -1407,7 +1407,105 @@ footer.site-footer {
 /* v173: keep the v169 page layout, but retain the rebuilt lightbox pan/zoom
    transform from v172. CSS variables prevent old static transform overrides
    from disabling click, wheel, pinch and drag zoom. */
+.lightbox__top {
+  position: relative;
+  z-index: 5;
+  background: transparent;
+}
+
+/* Put backdrop-filter on a pseudo-element rather than .lightbox__top itself
+   so the fixed-position comments drawer inside .lightbox__top stays anchored
+   to the viewport instead of being trapped inside the 68px top bar. */
+.lightbox__top::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(18, 18, 16, 0.68);
+  -webkit-backdrop-filter: blur(20px) saturate(118%);
+  backdrop-filter: blur(20px) saturate(118%);
+  pointer-events: none;
+}
+
+.lightbox__caption,
+.site-shell[data-theme-mode="dark"] .lightbox__caption {
+  position: relative;
+  z-index: 4;
+  background: rgba(18, 18, 16, 0.68);
+  -webkit-backdrop-filter: blur(20px) saturate(118%);
+  backdrop-filter: blur(20px) saturate(118%);
+  box-shadow: none;
+}
+
+.lightbox__stage,
+.lightbox.is-zoomed .lightbox__stage {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+  background: transparent;
+}
+
+.lightbox__previous,
+.lightbox__next {
+  position: relative;
+  z-index: 2;
+  transition: opacity 180ms ease;
+}
+
+.lightbox__previous {
+  grid-column: 1;
+}
+
+.lightbox__next {
+  grid-column: 3;
+}
+
+.lightbox.is-zoomed .lightbox__previous,
+.lightbox.is-zoomed .lightbox__next {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Keep the zoom viewport aligned with the stage so unzoomed photos stay
+   centered between the frosted bars while zoomed photos can extend cleanly
+   behind both bars across the entire viewport. */
+.lightbox__image-viewport,
+.lightbox.is-zoomed .lightbox__image-viewport {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  touch-action: none;
+  overscroll-behavior: contain;
+  cursor: default;
+}
+
+.deferred-image-shell--lightbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  transform: none;
+}
+
 .deferred-image-shell--lightbox > img {
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  max-width: calc(100% - 140px - 3.6vw);
+  max-height: calc(100% - 48px);
+  object-fit: contain;
   transform:
     translate3d(
       var(--lightbox-pan-x, 0px),
@@ -1419,10 +1517,18 @@ footer.site-footer {
   will-change: transform;
 }
 
-.lightbox__image-viewport {
-  touch-action: none;
-  overscroll-behavior: contain;
-  cursor: default;
+@media (max-width: 960px) {
+  .deferred-image-shell--lightbox > img {
+    max-width: calc(100% - 92px);
+    max-height: calc(100% - 48px);
+  }
+}
+
+@media (max-width: 640px) {
+  .deferred-image-shell--lightbox > img {
+    max-width: calc(100% - 68px);
+    max-height: calc(100% - 24px);
+  }
 }
 
 .lightbox.is-zoomed .lightbox__image-viewport {
@@ -1433,10 +1539,10 @@ footer.site-footer {
   cursor: grabbing;
 }
 
-.lightbox.is-zoomed .deferred-image-shell--lightbox > img {
+.lightbox--entered .deferred-image-shell--lightbox > img {
   transition:
     opacity 260ms ease,
-    transform 240ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .lightbox__image-viewport.is-dragging .deferred-image-shell--lightbox > img {

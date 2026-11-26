@@ -100,8 +100,9 @@
 }
 
 .archive-empty > span {
-  font-size: 7px;
+  font-size: 9.5px;
   letter-spacing: 0.2em;
+  opacity: 0.82;
 }
 
 .archive-empty p {

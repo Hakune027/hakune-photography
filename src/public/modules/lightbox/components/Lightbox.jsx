@@ -19,14 +19,42 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [isPinching, setIsPinching] = useState(false);
   const [lightboxState, setLightboxState] = useState("enter");
   const [socialPanelOpen, setSocialPanelOpen] = useState(false);
   const [shareFeedback, setShareFeedback] = useState("");
+  const transformRef = useRef({ zoom: 1, pan: { x: 0, y: 0 } });
+
+  const clampPan = useCallback((nextPan, nextZoom) => {
+    if (nextZoom <= 1) return { x: 0, y: 0 };
+    const viewport = viewportRef.current;
+    const img = viewport?.querySelector("img");
+    if (!viewport || !img) return nextPan;
+    const viewportRect = viewport.getBoundingClientRect();
+    const scaledWidth = img.offsetWidth * nextZoom;
+    const scaledHeight = img.offsetHeight * nextZoom;
+    const maxPanX = Math.max(0, (scaledWidth - viewportRect.width) / 2);
+    const maxPanY = Math.max(0, (scaledHeight - viewportRect.height) / 2);
+    return {
+      x: Math.min(maxPanX, Math.max(-maxPanX, nextPan.x)),
+      y: Math.min(maxPanY, Math.max(-maxPanY, nextPan.y)),
+    };
+  }, []);
+
+  const applyTransform = useCallback((nextZoom, nextPan) => {
+    const clampedZoom = Math.min(4, Math.max(1, nextZoom));
+    const clampedPan = clampPan(nextPan, clampedZoom);
+    transformRef.current = { zoom: clampedZoom, pan: clampedPan };
+    setZoom(clampedZoom);
+    setPan(clampedPan);
+  }, [clampPan]);
 
   const resetZoom = useCallback(() => {
+    transformRef.current = { zoom: 1, pan: { x: 0, y: 0 } };
     setZoom(1);
     setPan({ x: 0, y: 0 });
     setIsDragging(false);
+    setIsPinching(false);
     pinchState.current = null;
     dragState.current = null;
   }, []);
@@ -152,22 +180,24 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
       const midpoint = touchMidpoint(event.touches);
       const viewportRect = viewportRef.current?.getBoundingClientRect();
       if (distance > 0 && midpoint && viewportRect) {
+        const current = transformRef.current;
         pinchState.current = {
           distance,
-          zoom,
-          panX: pan.x,
-          panY: pan.y,
+          zoom: current.zoom,
+          panX: current.pan.x,
+          panY: current.pan.y,
           midpointX: midpoint.x,
           midpointY: midpoint.y,
           centerX: viewportRect.left + viewportRect.width / 2,
           centerY: viewportRect.top + viewportRect.height / 2,
         };
+        setIsPinching(true);
         touchStart.current = null;
       }
       return;
     }
 
-    if (event.touches.length === 1 && zoom === 1) {
+    if (event.touches.length === 1 && transformRef.current.zoom === 1) {
       touchStart.current = event.touches[0].clientX;
     }
   };
@@ -187,8 +217,7 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
 
     const nextZoom = Math.min(4, Math.max(1, pinch.zoom * (distance / pinch.distance)));
     if (nextZoom <= 1) {
-      setZoom(1);
-      setPan({ x: 0, y: 0 });
+      applyTransform(1, { x: 0, y: 0 });
       return;
     }
 
@@ -200,23 +229,23 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
     const nextPanX = midpoint.x - pinch.centerX - localX * nextZoom;
     const nextPanY = midpoint.y - pinch.centerY - localY * nextZoom;
 
-    setZoom(nextZoom);
-    setPan({ x: nextPanX, y: nextPanY });
+    applyTransform(nextZoom, { x: nextPanX, y: nextPanY });
   };
 
   const handleTouchEnd = (event) => {
     if (pinchState.current) {
-      if (event.touches.length < 2) pinchState.current = null;
+      if (event.touches.length < 2) {
+        pinchState.current = null;
+        setIsPinching(false);
+      }
       touchStart.current = null;
-      setZoom((currentZoom) => {
-        if (currentZoom >= 1.04) return currentZoom;
-        setPan({ x: 0, y: 0 });
-        return 1;
-      });
+      if (transformRef.current.zoom < 1.04) {
+        applyTransform(1, { x: 0, y: 0 });
+      }
       return;
     }
 
-    if (zoom > 1 || touchStart.current === null || !event.changedTouches.length) {
+    if (transformRef.current.zoom > 1 || touchStart.current === null || !event.changedTouches.length) {
       touchStart.current = null;
       return;
     }
@@ -230,9 +259,32 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
 
   const handleWheel = (event) => {
     event.preventDefault();
-    const nextZoom = Math.min(4, Math.max(1, zoom + (event.deltaY < 0 ? 0.35 : -0.35)));
-    setZoom(nextZoom);
-    if (nextZoom === 1) setPan({ x: 0, y: 0 });
+    const { zoom: currentZoom, pan: currentPan } = transformRef.current;
+    let deltaY = event.deltaY;
+    if (event.deltaMode === 1) deltaY *= 16;
+    else if (event.deltaMode === 2) deltaY *= window.innerHeight;
+    const clampedDelta = Math.max(-180, Math.min(180, deltaY));
+    const factor = Math.exp(-clampedDelta * 0.0022);
+    let nextZoom = Math.min(4, Math.max(1, currentZoom * factor));
+    if (nextZoom < 1.02 && deltaY > 0) nextZoom = 1;
+
+    if (nextZoom === 1) {
+      applyTransform(1, { x: 0, y: 0 });
+      return;
+    }
+
+    const viewportRect = viewportRef.current?.getBoundingClientRect();
+    if (!viewportRect) {
+      applyTransform(nextZoom, currentPan);
+      return;
+    }
+
+    const cursorX = event.clientX - (viewportRect.left + viewportRect.width / 2);
+    const cursorY = event.clientY - (viewportRect.top + viewportRect.height / 2);
+    const ratio = nextZoom / currentZoom;
+    const nextPanX = cursorX - (cursorX - currentPan.x) * ratio;
+    const nextPanY = cursorY - (cursorY - currentPan.y) * ratio;
+    applyTransform(nextZoom, { x: nextPanX, y: nextPanY });
   };
 
   const handleLightboxWheelCapture = (event) => {
@@ -249,14 +301,15 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
   };
 
   const handlePointerDown = (event) => {
-    if (zoom <= 1 || event.button !== 0) return;
+    const { zoom: currentZoom, pan: currentPan } = transformRef.current;
+    if (currentZoom <= 1 || event.button !== 0) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     dragState.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      panX: pan.x,
-      panY: pan.y,
+      panX: currentPan.x,
+      panY: currentPan.y,
     };
     setIsDragging(true);
   };
@@ -267,7 +320,10 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
     const deltaX = event.clientX - drag.startX;
     const deltaY = event.clientY - drag.startY;
     if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) pointerMovedRef.current = true;
-    setPan({ x: drag.panX + deltaX, y: drag.panY + deltaY });
+    applyTransform(transformRef.current.zoom, {
+      x: drag.panX + deltaX,
+      y: drag.panY + deltaY,
+    });
   };
 
   const stopDragging = (event) => {
@@ -338,7 +394,7 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
         <button type="button" data-ui-sound="none" className="icon-button lightbox__previous" onClick={() => onMove(-1)} aria-label={language === "ja" ? "前の写真" : "上一张作品"} disabled={zoom > 1}><ArrowLeft size={24} weight="thin" /></button>
         <div
           ref={viewportRef}
-          className={`lightbox__image-viewport${isDragging ? " is-dragging" : ""}`}
+          className={`lightbox__image-viewport${isDragging || isPinching ? " is-dragging" : ""}`}
           onWheel={handleWheel}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
