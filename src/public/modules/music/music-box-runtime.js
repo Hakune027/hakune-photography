@@ -40,6 +40,7 @@ export function initializeMusicBox(musicRoot) {
             '#pageTitle': ja ? '音楽箱' : '音乐盒',
             '.empty-title': ja ? '曲はまだありません' : '尚未收录曲目',
             '.empty-hint': ja ? 'Studio の「音楽箱」から音源を追加できます' : '在编辑器的「音乐盒」面板中添加音频',
+            '#progressStatus': ja ? '読込中' : '加载中',
             '#progressControl': ja ? '再生位置' : '播放进度',
             '#rows': ja ? '曲目一覧' : '曲目目录',
           };
@@ -652,10 +653,46 @@ export function initializeMusicBox(musicRoot) {
           }
         }
   
+        audioEl.addEventListener('progress', function () {
+          updateBufferedBar();
+        });
+
+        audioEl.addEventListener('timeupdate', function () {
+          if (buffering && audioEl.readyState >= 3 && !audioEl.paused) setBuffering(false);
+          updateBufferedBar();
+        });
+
+        audioEl.addEventListener('waiting', function () {
+          if (playing && tracks.length > 0 && !swapping) setBuffering(true);
+        });
+
+        audioEl.addEventListener('stalled', function () {
+          if (playing && tracks.length > 0 && !swapping && audioEl.readyState < 3) setBuffering(true);
+        });
+
+        audioEl.addEventListener('seeking', function () {
+          if (playing && tracks.length > 0 && !swapping && audioEl.readyState < 3) setBuffering(true);
+        });
+
+        audioEl.addEventListener('canplay', function () {
+          updateBufferedBar();
+          if (buffering) setBuffering(false);
+        });
+
+        audioEl.addEventListener('playing', function () {
+          updateBufferedBar();
+          setBuffering(false);
+        });
+
+        audioEl.addEventListener('error', function () {
+          setBuffering(false);
+        });
+
         audioEl.addEventListener('loadedmetadata', function () {
           if (tracks[idx] && isFinite(audioEl.duration) && audioEl.duration > 0) {
             tracks[idx].dur = audioEl.duration;
           }
+          updateBufferedBar();
           renderProgress(elapsed, getTrackDuration(), true);
         });
 
@@ -663,10 +700,12 @@ export function initializeMusicBox(musicRoot) {
           if (tracks[idx] && isFinite(audioEl.duration) && audioEl.duration > 0) {
             tracks[idx].dur = audioEl.duration;
           }
+          updateBufferedBar();
           renderProgress(elapsed, getTrackDuration(), true);
         });
 
         audioEl.addEventListener('ended', function () {
+          setBuffering(false);
           onEnd();
         });
   
@@ -678,10 +717,60 @@ export function initializeMusicBox(musicRoot) {
         var deck = $('#deck'), discCarrier = $('#discCarrier'), rec = $('#rec'), shimmer = $('#vinylShimmer'), plinthRpmVal = $('#plinthRpmVal'), lastRpmStr = '';
         var arm = $('#tonearmPivotGroup'), armSh = $('#tonearmShadowGroup');
         var rowsEl = $('#rows'), emptyDropzone = $('#emptyDropzone');
-        var musicProgress = $('#musicProgress'), progressControl = $('#progressControl'), progressFill = $('#progressFill'), progressThumb = $('#progressThumb'), progressCurrent = $('#progressCurrent'), progressDuration = $('#progressDuration');
-        var isSeekingProgress = false, seekPreviewRatio = 0, lastProgressPct = '', lastProgressCurStr = '', lastProgressDurStr = '';
+        var musicProgress = $('#musicProgress'), progressControl = $('#progressControl'), progressBuffered = $('#progressBuffered'), progressFill = $('#progressFill'), progressThumb = $('#progressThumb'), progressCurrent = $('#progressCurrent'), progressDuration = $('#progressDuration'), progressStatus = $('#progressStatus');
+        var isSeekingProgress = false, seekPreviewRatio = 0, lastProgressPct = '', lastProgressCurStr = '', lastProgressDurStr = '', lastBufferedPct = '';
+        var buffering = false, bufferingTimer = null;
         var audioInput = $('#audioInput');
         var swapTimer1 = null, swapTimer2 = null, swapTimer3 = null;
+
+        function applyBufferingUI(active) {
+          buffering = !!active;
+          document.body.classList.toggle('is-buffering', buffering);
+          if (musicProgress) musicProgress.classList.toggle('is-buffering', buffering);
+          if (progressStatus) progressStatus.hidden = !buffering;
+        }
+
+        function setBuffering(active) {
+          if (!active) {
+            if (bufferingTimer) {
+              clearTimeout(bufferingTimer);
+              bufferingTimer = null;
+            }
+            if (buffering) applyBufferingUI(false);
+            return;
+          }
+          if (buffering || bufferingTimer) return;
+          bufferingTimer = setTimeout(function () {
+            bufferingTimer = null;
+            if (playing && tracks.length > 0 && !swapping && audioEl.readyState < 3) {
+              applyBufferingUI(true);
+            }
+          }, 140);
+        }
+
+        function updateBufferedBar() {
+          if (!progressBuffered) return;
+          var dur = getTrackDuration();
+          if (!tracks[idx] || dur <= 0 || !audioEl.buffered || audioEl.buffered.length === 0) {
+            if (lastBufferedPct !== '0%') {
+              lastBufferedPct = '0%';
+              progressBuffered.style.width = '0%';
+            }
+            return;
+          }
+          var end = 0;
+          for (var b = 0; b < audioEl.buffered.length; b++) {
+            if (audioEl.buffered.start(b) <= elapsed + 0.5 && audioEl.buffered.end(b) > end) {
+              end = audioEl.buffered.end(b);
+            }
+          }
+          if (end === 0) end = audioEl.buffered.end(audioEl.buffered.length - 1);
+          var pct = (Math.min(1, Math.max(0, end / dur)) * 100).toFixed(2) + '%';
+          if (pct !== lastBufferedPct) {
+            lastBufferedPct = pct;
+            progressBuffered.style.width = pct;
+          }
+        }
 
         function getTrackDuration() {
           if (isFinite(audioEl.duration) && audioEl.duration > 0) return audioEl.duration;
@@ -969,6 +1058,7 @@ export function initializeMusicBox(musicRoot) {
             elapsed = 0;
             try { audioEl.currentTime = 0; } catch (e) {}
           }
+          updateBufferedBar();
           renderProgress(elapsed, getTrackDuration(), true);
         }
   
@@ -1426,7 +1516,13 @@ export function initializeMusicBox(musicRoot) {
             guideArcsEl.style.setProperty('--guide-inner-opacity', (0.6 + innerBreath * 0.32).toFixed(3));
             guideArcsEl.style.setProperty('--guide-outer-opacity', (0.35 + outerBreath * 0.4).toFixed(3));
           }
-          omega += ((activePlay ? 200 : 0) - omega) * (1 - Math.exp(-dt / (activePlay ? 0.45 : 0.65)));
+          var audioReady = audioEl.readyState >= 3 || (!audioEl.paused && audioEl.currentTime > 0);
+          if (activePlay && !audioReady) setBuffering(true);
+          else if (!activePlay || audioReady) setBuffering(false);
+
+          var targetOmega = activePlay ? (audioReady ? 200 : 100) : 0;
+          var omegaTau = activePlay ? (audioReady ? 0.45 : 0.72) : 0.65;
+          omega += (targetOmega - omega) * (1 - Math.exp(-dt / omegaTau));
           var liveRpm = omega / 6;
           var rpmStr = liveRpm < 0.05 ? '0.0' : (Math.abs(liveRpm - 33.333) < 0.08 ? '33.3' : liveRpm.toFixed(1));
           if (plinthRpmVal && rpmStr !== lastRpmStr) {
@@ -1463,13 +1559,15 @@ export function initializeMusicBox(musicRoot) {
             armTheta += stepArm;
           }
   
-          var near = activePlay && Math.abs(target - armTheta) < 0.35;
+          var near = activePlay && Math.abs(target - armTheta) < 0.35 && (settled || audioReady);
           if (near && !settled) landed();
           else if (!activePlay && settled) lifted();
   
-          /* Lift while traversing or swapping, then seat smoothly into the tonearm rest cradle at REST */
+          /* Lift while traversing, swapping, or waiting for audio buffer before needle drop */
           var liftT = activePlay
-            ? Math.min(1, Math.max(0, (Math.abs(diff) - 0.35) / 5))
+            ? ((!settled && !audioReady && Math.abs(diff) < 1.5)
+                ? 0.55
+                : Math.min(1, Math.max(0, (Math.abs(diff) - 0.35) / 5)))
             : ((Math.abs(diff) > 1.2 || swapping) ? 1 : 0.22);
           lift += (liftT - lift) * (1 - Math.exp(-dt * (activePlay ? 7.5 : 9.5)));
   
@@ -1503,6 +1601,10 @@ export function initializeMusicBox(musicRoot) {
         musicRoot.addEventListener("hakune-music-message", function (event) {
           var data = event.detail || {};
           if (data.type === "hakune-music-dispose") {
+            if (bufferingTimer) {
+              clearTimeout(bufferingTimer);
+              bufferingTimer = null;
+            }
             if (listResizeObserver) {
               listResizeObserver.disconnect();
               listResizeObserver = null;
