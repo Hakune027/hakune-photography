@@ -1,0 +1,124 @@
+/* Contact-Sheet Loupe (显影切面) display title interaction */
+.loupe-title {
+  --loupe-pad-x: 28px;
+  --loupe-pad-y: 20px;
+  --loupe-bleed: 80px;
+  --loupe-x: 50%;
+  --loupe-y: 50%;
+  --loupe-r: 0px;
+  --loupe-presence: 0;
+  --loupe-surface-center: rgba(48, 45, 41, 0.92);
+  --loupe-surface-edge: rgba(34, 32, 29, 0.96);
+  --loupe-grid: rgba(248, 244, 236, 0.09);
+  --loupe-ink: #f8f4ec;
+  --loupe-rim: rgba(37, 36, 33, 0.44);
+  --loupe-sheen: rgba(255, 255, 255, 0.14);
+  position: relative;
+  display: inline-block;
+  margin: calc(var(--loupe-pad-y) * -1) calc(var(--loupe-pad-x) * -1) !important;
+  padding: var(--loupe-pad-y) var(--loupe-pad-x);
+  isolation: isolate;
+  cursor: none;
+}
+
+.site-shell[data-theme-mode="dark"] .loupe-title,
+html[data-theme-mode="dark"] .loupe-title {
+  --loupe-surface-center: rgba(232, 226, 215, 0.93);
+  --loupe-surface-edge: rgba(214, 207, 195, 0.96);
+  --loupe-grid: rgba(27, 26, 24, 0.085);
+  --loupe-ink: #1b1a18;
+  --loupe-rim: rgba(237, 231, 221, 0.38);
+  --loupe-sheen: rgba(255, 255, 255, 0.28);
+}
+
+.loupe-title__base {
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+
+.loupe-title__plane {
+  position: absolute;
+  inset: calc(var(--loupe-bleed) * -1);
+  z-index: 2;
+  pointer-events: none;
+  opacity: 1;
+  clip-path: circle(
+    var(--loupe-r) at calc(var(--loupe-x) + var(--loupe-bleed)) calc(var(--loupe-y) + var(--loupe-bleed))
+  );
+  background:
+    linear-gradient(to right, var(--loupe-grid) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(to bottom, var(--loupe-grid) 1px, transparent 1px) 0 0 / 16px 16px,
+    radial-gradient(
+      circle at calc(var(--loupe-x) + var(--loupe-bleed)) calc(var(--loupe-y) + var(--loupe-bleed)),
+      var(--loupe-surface-center) 0%,
+      var(--loupe-surface-edge) 100%
+    );
+  will-change: clip-path;
+}
+
+.loupe-title__inner {
+  position: absolute;
+  inset: calc(var(--loupe-pad-y) + var(--loupe-bleed)) calc(var(--loupe-pad-x) + var(--loupe-bleed));
+  transform-origin: calc(var(--loupe-x) - var(--loupe-pad-x)) calc(var(--loupe-y) - var(--loupe-pad-y));
+  transform: scale(1.018);
+  will-change: transform;
+}
+
+.loupe-title__copy {
+  display: block;
+  color: var(--loupe-ink);
+  text-shadow: 0.75px 0 0 color-mix(in srgb, var(--accent) 68%, transparent);
+}
+
+.loupe-title__reticle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: var(--loupe-presence);
+  transform: translate3d(var(--loupe-x), var(--loupe-y), 0);
+  transition: opacity 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.loupe-title__ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--loupe-r) * 2);
+  height: calc(var(--loupe-r) * 2);
+  border-radius: 50%;
+  border: 1px solid var(--loupe-rim);
+  box-shadow:
+    inset 0 0 0 1px var(--loupe-sheen),
+    0 8px 22px color-mix(in srgb, var(--shadow-ink) 7%, transparent);
+  transform: translate(-50%, -50%);
+}
+
+.loupe-title__dot {
+  position: absolute;
+  top: -1.5px;
+  left: -1.5px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.55;
+}
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .loupe-title {
+    margin: 0 !important;
+    padding: 0;
+    cursor: auto;
+  }
+
+  .loupe-title__plane,
+  .loupe-title__reticle {
+    display: none;
+  }
+}

@@ -58,3 +58,10 @@
   .preference-menu__panel .preference-switcher { height: 28px; }
   .site-preference-controls .preference-menu > summary { width: 28px; height: 28px; }
 }
+
+@media (hover: none) and (pointer: coarse) {
+  .preference-menu__panel .cursor-trail-switcher,
+  .cursor-trail {
+    display: none;
+  }
+}

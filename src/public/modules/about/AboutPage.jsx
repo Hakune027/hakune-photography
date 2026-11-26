@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight } from "@phosphor-icons/react";
 import { localizedAboutLabel } from "../../photo-utils";
-import { DeferredImage } from "../shared/index.js";
+import { DeferredImage, LoupeTitle } from "../shared/index.js";
 import { copyTextToClipboard } from "../../clipboard-utils";
 
 export function AboutPage({ content, language }) {
@@ -43,7 +43,7 @@ export function AboutPage({ content, language }) {
               <DeferredImage src={avatarSrc} alt={avatarAlt} decoding="async" showPlaceholder={false} />
             </figure>
           )}
-          <h1 id="about-title">{content.site.aboutName}</h1>
+          <LoupeTitle id="about-title" lines={content.site.aboutName} />
         </section>
         <div className="about-page__copy">
           <p lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.aboutZh || content.site.aboutJa : content.site.aboutJa}</p>

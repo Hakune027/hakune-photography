@@ -7,7 +7,7 @@ import {
   publicPhotoTitle,
 } from "../../../photo-utils";
 import { smoothScrollToSection } from "../../../route-utils";
-import { CoverDraftingCorners, DeferredImage } from "../../shared/index.js";
+import { CoverDraftingCorners, DeferredImage, LoupeTitle } from "../../shared/index.js";
 import { resolveHeroCoverPreset } from "../utils/hero-cover.js";
 
 export function HomeHero({ content, collection, heroWork, workCount, onOpen, onResume, resumeTarget, language, publicNumber }) {
@@ -25,14 +25,7 @@ export function HomeHero({ content, collection, heroWork, workCount, onOpen, onR
         <p className="hero__eyebrow" lang={language === "zh" ? "zh-CN" : "ja"}>
           {language === "zh" ? content.site.heroEyebrowZh || content.site.heroEyebrow : content.site.heroEyebrow}
         </p>
-        <h1 id="hero-title" lang={language === "zh" ? "zh-CN" : "ja"}>
-          {heroTitleLines.map((line, index) => (
-            <span key={`${line}-${index}`}>
-              {line}
-              {index < heroTitleLines.length - 1 && <br />}
-            </span>
-          ))}
-        </h1>
+        <LoupeTitle id="hero-title" lang={language === "zh" ? "zh-CN" : "ja"} lines={heroTitleLines} />
         <p className="hero__title-en">
           {heroEnglishTitleLines.map((line, index) => (
             <span key={`${line}-${index}`}>

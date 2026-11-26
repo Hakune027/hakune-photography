@@ -31,6 +31,10 @@ import {
   removePhotoShareParam,
   sharedPhotoIdFromSearch,
 } from "../src/public/share-utils.js";
+import {
+  easeOutExpo,
+  stepSpringPoint,
+} from "../src/public/modules/shared/utils/cursor-trail-math.js";
 
 
 test("Studio language helpers remain pure and normalize unsupported values", () => {
@@ -201,4 +205,17 @@ test("photo share links preserve the public hash route and reopen a specific pho
   assert.equal(cleaned.searchParams.has("photo"), false);
   assert.equal(cleaned.searchParams.get("source"), "archive");
   assert.equal(cleaned.hash, "#/collection/light-city-distance");
+});
+
+
+test("cursor trail spring helper converges smoothly with expo easing bounds", () => {
+  let spring = { x: 0, y: 0, vx: 0, vy: 0, speed: 0 };
+  for (let frame = 0; frame < 12; frame += 1) {
+    spring = stepSpringPoint(spring, 120, 40, 1 / 60);
+  }
+  assert.ok(spring.x > 100 && spring.x <= 122);
+  assert.ok(spring.y > 30 && spring.y <= 41);
+  assert.equal(easeOutExpo(0), 0);
+  assert.equal(easeOutExpo(1), 1);
+  assert.ok(easeOutExpo(0.5) > 0.9);
 });

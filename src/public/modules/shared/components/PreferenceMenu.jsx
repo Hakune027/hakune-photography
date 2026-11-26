@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { GearSix } from "@phosphor-icons/react";
 import { ClickEffectSwitcher } from "./ClickEffectSwitcher.jsx";
+import { CursorTrailSwitcher } from "./CursorTrailSwitcher.jsx";
 import { SoundSwitcher } from "./SoundSwitcher.jsx";
 import { ThemeModeSwitcher } from "./ThemeModeSwitcher.jsx";
 
@@ -13,6 +14,8 @@ export function PreferenceMenu({
   soundLabels,
   clickEffectEnabled,
   onClickEffectToggle,
+  cursorTrailEnabled,
+  onCursorTrailToggle,
 }) {
   const menuRef = useRef(null);
   const closeTimerRef = useRef(null);
@@ -73,6 +76,9 @@ export function PreferenceMenu({
         <ThemeModeSwitcher mode={themeMode} onChange={onThemeModeChange} language={language} />
         <SoundSwitcher enabled={soundEnabled} onToggle={onSoundToggle} labels={soundLabels} language={language} />
         <ClickEffectSwitcher enabled={clickEffectEnabled} onToggle={onClickEffectToggle} language={language} />
+        {typeof onCursorTrailToggle === "function" && (
+          <CursorTrailSwitcher enabled={cursorTrailEnabled} onToggle={onCursorTrailToggle} language={language} />
+        )}
       </div>
     </details>
   );

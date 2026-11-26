@@ -127,12 +127,21 @@ body.page-transition-open {
   pointer-events: none;
 }
 
+.cursor-trail,
 .click-fireworks {
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 999;
   pointer-events: none;
+}
+
+.cursor-trail {
+  z-index: 65;
+  contain: strict;
+}
+
+.click-fireworks {
+  z-index: 999;
 }
 
 .page-transition-wipe::before,
@@ -759,7 +768,8 @@ footer {
 .recent-card__meta > p small { color: var(--muted); }
 
 .section-more {
-  margin: clamp(90px, 13vh, 150px) 0 0 auto;
+  display: flex;
+  margin: clamp(90px, 13vh, 150px) max(0px, calc((100% - 1080px) / 2)) 0 auto;
 }
 
 .about-preview {
@@ -1804,6 +1814,7 @@ footer p { margin: 0; }
   .page-transition-layer,
   .page-transition-wipe__line { view-transition-name: none; }
   .page-transition-wipe,
+  .cursor-trail,
   .click-fireworks { display: none; }
   *,
   *::before,
