@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { getDeviceEnvironment, subscribeDeviceEnvironment } from "../../../../shared/device-environment.js";
 import { easeOutExpo, stepSpringPoint } from "../utils/cursor-trail-math.js";
 
 const LIGHT_TRAIL_PALETTE = {
@@ -24,7 +25,6 @@ const PHOTO_GLINT_PALETTE = {
   alphaMax: 0.38,
 };
 
-const COARSE_POINTER_QUERY = "(hover: none) and (pointer: coarse)";
 const INTERACTIVE_SELECTOR = 'a, button, summary, [role="button"], select, label';
 const PHOTO_SURFACE_SELECTOR = "img, picture, .deferred-image-shell, .cover-drafting-frame__media";
 const SUPPRESSED_SURFACE_SELECTOR = ".archive-nav, .site-preference-controls, .preference-menu__panel, .ukiyo-ink-bloom, .loupe-title, .lightbox__image-viewport.is-dragging";
@@ -255,7 +255,7 @@ export function CursorTrail({ themeMode = "light" }) {
     if (!ctx) return undefined;
 
     const reducedMotionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    const coarsePointerQuery = window.matchMedia?.(COARSE_POINTER_QUERY);
+    let deviceEnv = getDeviceEnvironment();
     const glintSprites = createGlintSprites();
 
     let width = 0;
@@ -328,7 +328,7 @@ export function CursorTrail({ themeMode = "light" }) {
         if (
           pointerInside
           && !reducedMotionQuery?.matches
-          && !coarsePointerQuery?.matches
+          && deviceEnv.hoverCapable
           && !document.documentElement.classList.contains("lightbox-open")
         ) {
           targetPageX = clientX + scrollX;
@@ -425,7 +425,7 @@ export function CursorTrail({ themeMode = "light" }) {
     };
 
     const handlePointerMove = (event) => {
-      if (reducedMotionQuery?.matches || coarsePointerQuery?.matches) return;
+      if (reducedMotionQuery?.matches || !deviceEnv.hoverCapable) return;
       if (event.pointerType && event.pointerType !== "mouse") return;
       if (typeof event.clientX !== "number" || typeof event.clientY !== "number") return;
 
@@ -484,10 +484,17 @@ export function CursorTrail({ themeMode = "light" }) {
     };
 
     const handleMotionOrPointerChange = () => {
-      if (reducedMotionQuery?.matches || coarsePointerQuery?.matches) {
+      if (reducedMotionQuery?.matches || !deviceEnv.hoverCapable) {
         stopAndClear();
       }
     };
+
+    const unsubscribeDeviceEnv = subscribeDeviceEnvironment((nextEnv) => {
+      deviceEnv = nextEnv;
+      if (!nextEnv.hoverCapable) {
+        stopAndClear();
+      }
+    });
 
     setCanvasSize();
     document.addEventListener("pointermove", handlePointerMove, { passive: true, capture: true });
@@ -497,7 +504,6 @@ export function CursorTrail({ themeMode = "light" }) {
     window.addEventListener("resize", setCanvasSize, { passive: true });
     document.addEventListener("visibilitychange", handleVisibilityChange);
     reducedMotionQuery?.addEventListener?.("change", handleMotionOrPointerChange);
-    coarsePointerQuery?.addEventListener?.("change", handleMotionOrPointerChange);
 
     return () => {
       document.removeEventListener("pointermove", handlePointerMove, true);
@@ -507,7 +513,7 @@ export function CursorTrail({ themeMode = "light" }) {
       window.removeEventListener("resize", setCanvasSize);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       reducedMotionQuery?.removeEventListener?.("change", handleMotionOrPointerChange);
-      coarsePointerQuery?.removeEventListener?.("change", handleMotionOrPointerChange);
+      unsubscribeDeviceEnv();
       stopAndClear();
     };
   }, []);

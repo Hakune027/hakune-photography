@@ -76,9 +76,6 @@ html[data-theme-mode="dark"] .loupe-title {
   align-content: start;
   justify-items: inherit;
   text-align: inherit;
-  transform-origin: calc(var(--loupe-x) - var(--loupe-pad-x)) calc(var(--loupe-y) - var(--loupe-pad-y));
-  transform: scale(1.018);
-  will-change: transform;
 }
 
 .section-intro .loupe-title__inner,
@@ -93,17 +90,6 @@ html[data-theme-mode="dark"] .loupe-title {
 
 .loupe-title__plane .loupe-title__sub-copy {
   color: var(--loupe-muted);
-}
-
-/* Match direct-child span metrics inside SectionIntro and ArchivePage */
-.section-intro .loupe-title__plane .loupe-title__sub-copy {
-  font-size: 12px;
-  letter-spacing: 0.2em;
-}
-
-.archive-page__intro .loupe-title__plane .loupe-title__sub-copy {
-  font-size: 11px;
-  letter-spacing: 0.2em;
 }
 
 .loupe-title__reticle {
@@ -156,4 +142,15 @@ html[data-theme-mode="dark"] .loupe-title {
   .loupe-title__reticle {
     display: none;
   }
+}
+
+html[data-hover-capable="false"] .loupe-title {
+  margin: 0;
+  padding: 0;
+  cursor: auto;
+}
+
+html[data-hover-capable="false"] .loupe-title__plane,
+html[data-hover-capable="false"] .loupe-title__reticle {
+  display: none;
 }

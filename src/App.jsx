@@ -20,7 +20,7 @@ import {
   routeFromHashValue,
 } from "./public/route-utils";
 import { removePhotoShareParam, sharedPhotoIdFromSearch } from "./public/share-utils";
-import { AmbientField, ClickFireworks, CursorTrail, LanguageSwitcher, MusicEntryTransition, PageTransitionWipe, PreferenceMenu, useInteractionSound } from "./public/modules/shared/index.js";
+import { AmbientField, ClickFireworks, CursorTrail, LanguageSwitcher, MusicEntryTransition, PageTransitionWipe, PreferenceMenu, useDeviceEnvironment, useInteractionSound } from "./public/modules/shared/index.js";
 import { normalizeThemeMode, resolveThemeTokens, setDocumentMeta, siteShareDescription } from "./public/theme-utils";
 import { loadStudioContent } from "./studio/api.js";
 
@@ -83,6 +83,7 @@ export function App() {
   const readingProgressRef = useRef(null);
   const languageTransitionRef = useRef({ active: false, animations: [] });
   const isStudioPreview = useMemo(() => new URLSearchParams(window.location.search).has("studioPreview"), []);
+  const deviceEnv = useDeviceEnvironment();
   const { soundEnabled, toggleSound, playSound, stopSound, playTransitionSound, handleSoundClick, handleSoundChange } = useInteractionSound({ preview: isStudioPreview, volumes: content.site.soundVolumes, legacyVolume: content.site.soundVolume });
   const resolvedTheme = useMemo(() => resolveThemeTokens(content.theme, themeMode), [content.theme, themeMode]);
 
@@ -881,7 +882,7 @@ export function App() {
     }} onChangeCapture={handleSoundChange}>
       <div ref={readingProgressRef} className="reading-progress" aria-hidden="true" />
       <AmbientField />
-      {!isStudioPreview && cursorTrailEnabled && <CursorTrail themeMode={themeMode} />}
+      {!isStudioPreview && deviceEnv.hoverCapable && cursorTrailEnabled && <CursorTrail themeMode={themeMode} />}
       {clickEffectEnabled && <ClickFireworks themeMode={themeMode} />}
       <PageTransitionWipe />
       <MusicEntryTransition
@@ -913,7 +914,7 @@ export function App() {
             clickEffectEnabled={clickEffectEnabled}
             onClickEffectToggle={toggleClickEffect}
             cursorTrailEnabled={cursorTrailEnabled}
-            onCursorTrailToggle={toggleCursorTrail}
+            onCursorTrailToggle={deviceEnv.hoverCapable ? toggleCursorTrail : undefined}
           />}
         </div>
       </ArchiveNavigation>

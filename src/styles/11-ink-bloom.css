@@ -497,24 +497,36 @@
   }
 }
 
+.ukiyo-ink-bloom.is-touch-reveal .ukiyo-prism-photo {
+  filter: contrast(1.06) saturate(1.1) brightness(1.045);
+}
+
+.ukiyo-ink-bloom.is-touch-reveal .ukiyo-watermark-plane {
+  opacity: 0.84;
+}
+
+.ukiyo-ink-bloom.is-touch-reveal .ukiyo-watermark-plane.is-refracted {
+  opacity: 0.94;
+  filter: brightness(1.06) contrast(1.05);
+}
+
+.ukiyo-ink-bloom.is-touch-reveal .ukiyo-prism-rim {
+  opacity: 0.72;
+}
+
+.ukiyo-ink-bloom.is-touch-reveal .ukiyo-prism-rim .rim-l,
+.ukiyo-ink-bloom.is-touch-reveal .ukiyo-prism-rim .rim-r {
+  opacity: 0.68;
+}
+
+.ukiyo-ink-bloom.is-touch-reveal .ukiyo-ink-cue {
+  opacity: 0.92;
+}
+
 @media (max-width: 768px) {
   .ukiyo-ink-bloom,
   .collection-overview__ink-stage .ukiyo-ink-bloom {
     aspect-ratio: 10 / 11;
-  }
-
-  .ukiyo-prism-photo {
-    filter: contrast(1.06) saturate(1.1) brightness(1.045);
-  }
-
-  .ukiyo-watermark-plane.is-refracted {
-    opacity: 0.94;
-    filter: brightness(1.06) contrast(1.05);
-  }
-
-  .ukiyo-prism-rim .rim-l,
-  .ukiyo-prism-rim .rim-r {
-    opacity: 0.68;
   }
 
   .ukiyo-lyric-layer {
@@ -534,10 +546,6 @@
   .ukiyo-lyric-layer.pos-top-left { top: 8%; left: 6.5%; }
   .ukiyo-lyric-layer.pos-bottom-right { bottom: 20%; right: 6.5%; }
   .ukiyo-lyric-layer.pos-bottom-left { bottom: 20%; left: 6.5%; }
-
-  .ukiyo-ink-bloom.is-mobile-reveal .ukiyo-watermark-plane {
-    opacity: 0.84;
-  }
 
   .ib-wm--mincho {
     font-size: clamp(1.45rem, 6.8cqw, 2rem);

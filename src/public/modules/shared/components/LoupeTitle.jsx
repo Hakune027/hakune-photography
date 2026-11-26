@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
+import { useDeviceEnvironment } from "../hooks/useDeviceEnvironment.js";
 
 const LOUPE_MIN_RADIUS = 42;
 const LOUPE_MAX_RADIUS = 86;
 const LOUPE_FONT_RATIO = 0.88;
-const COARSE_POINTER_QUERY = "(hover: none), (pointer: coarse)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 function clamp(value, min, max) {
@@ -37,6 +37,7 @@ export function LoupeTitle({
   const HeadingTag = as;
   const SubtitleTag = subtitleTag;
   const stageRef = useRef(null);
+  const { hoverCapable } = useDeviceEnvironment();
   const resolvedLines = normalizeLines(lines);
   const hasSubtitle = Array.isArray(subtitle)
     ? subtitle.some((line) => String(line ?? "").trim().length > 0)
@@ -46,10 +47,9 @@ export function LoupeTitle({
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || typeof window === "undefined") return undefined;
-    if (
-      window.matchMedia?.(COARSE_POINTER_QUERY)?.matches ||
-      window.matchMedia?.(REDUCED_MOTION_QUERY)?.matches
-    ) {
+    if (!hoverCapable || window.matchMedia?.(REDUCED_MOTION_QUERY)?.matches) {
+      stage.style.setProperty("--loupe-r", "0px");
+      stage.style.setProperty("--loupe-presence", "0");
       return undefined;
     }
 
@@ -73,6 +73,27 @@ export function LoupeTitle({
         : Math.min(stageRect.width, stageRect.height) * 0.45;
       activeRadius = Math.round(clamp(estimated, LOUPE_MIN_RADIUS, LOUPE_MAX_RADIUS));
       stage.style.setProperty("--loupe-bleed", `${activeRadius + 10}px`);
+
+      const inner = stage.querySelector(".loupe-title__inner");
+      if (inner) {
+        const stageStyle = window.getComputedStyle(stage);
+        inner.style.rowGap = stageStyle.rowGap;
+        inner.style.columnGap = stageStyle.columnGap;
+      }
+
+      const baseSub = stage.querySelector(":scope > .loupe-title__sub-base");
+      const mirrorSub = stage.querySelector(".loupe-title__sub-copy");
+      if (baseSub && mirrorSub) {
+        const subStyle = window.getComputedStyle(baseSub);
+        mirrorSub.style.fontFamily = subStyle.fontFamily;
+        mirrorSub.style.fontSize = subStyle.fontSize;
+        mirrorSub.style.fontWeight = subStyle.fontWeight;
+        mirrorSub.style.lineHeight = subStyle.lineHeight;
+        mirrorSub.style.letterSpacing = subStyle.letterSpacing;
+        mirrorSub.style.textTransform = subStyle.textTransform;
+        mirrorSub.style.marginTop = subStyle.marginTop;
+        mirrorSub.style.paddingLeft = subStyle.paddingLeft;
+      }
     };
 
     measure();
@@ -158,9 +179,12 @@ export function LoupeTitle({
       window.removeEventListener("scroll", measure);
       window.removeEventListener("resize", measure);
     };
-  }, []);
+  }, [hoverCapable]);
 
   const stageClassName = className ? `loupe-title ${className}` : "loupe-title";
+  const baseSubtitleClass = subtitleClassName
+    ? `${subtitleClassName} loupe-title__sub-base`
+    : "loupe-title__sub-base";
   const mergedSubtitleClass = subtitleClassName
     ? `${subtitleClassName} loupe-title__sub-copy`
     : "loupe-title__sub-copy";
@@ -171,7 +195,7 @@ export function LoupeTitle({
         {renderLines(resolvedLines)}
       </HeadingTag>
       {hasSubtitle && (
-        <SubtitleTag className={subtitleClassName || undefined}>
+        <SubtitleTag className={baseSubtitleClass}>
           {renderLines(resolvedSubtitleLines)}
         </SubtitleTag>
       )}

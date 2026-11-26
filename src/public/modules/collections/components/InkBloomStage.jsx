@@ -5,6 +5,7 @@ import {
   INK_BLOOM_POSITIONS,
   normalizeInkBloomConfig,
 } from "../../../../collection-entry-style.js";
+import { getDeviceEnvironment, subscribeDeviceEnvironment } from "../../../../shared/device-environment.js";
 
 const POS_CLASSES = INK_BLOOM_POSITIONS.map((pos) => `pos-${pos}`);
 
@@ -293,7 +294,9 @@ function createInkBloomController(root, initialOptions) {
   const tiltDeg = options.tiltDeg || 16;
   const embeddedInLink = !!options.embeddedInLink;
   const reduceMq = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const mobileMq = window.matchMedia("(max-width: 768px), (hover: none) and (pointer: coarse)");
+  const compactMq = window.matchMedia("(max-width: 768px)");
+  let deviceEnv = getDeviceEnvironment();
+  const isTouchReveal = () => !deviceEnv.hoverCapable || compactMq.matches;
   const ac = new AbortController();
   const on = (el, type, fn) => el.addEventListener(type, fn, { signal: ac.signal });
 
@@ -526,10 +529,19 @@ function createInkBloomController(root, initialOptions) {
 
   function syncClasses() {
     root.classList.toggle("is-active", hover || pinned || kbd || dragging);
-    root.classList.toggle("is-mobile-reveal", mobileMq.matches);
+    root.classList.toggle("is-mobile-reveal", compactMq.matches);
+    root.classList.toggle("is-touch-reveal", isTouchReveal());
   }
 
-  on(mobileMq, "change", () => {
+  on(compactMq, "change", () => {
+    syncClasses();
+    measure();
+    wake();
+  });
+
+  const unsubscribeDeviceEnv = subscribeDeviceEnvironment((nextEnv) => {
+    deviceEnv = nextEnv;
+    if (!nextEnv.hoverCapable) hover = false;
     syncClasses();
     wake();
   });
@@ -601,7 +613,7 @@ function createInkBloomController(root, initialOptions) {
     const r = root.getBoundingClientRect();
     W = r.width || 1;
     H = r.height || 1;
-    stageScale = mobileMq.matches ? 0 : clamp(W / REFERENCE_STAGE_WIDTH, 0.36, 1.35);
+    stageScale = compactMq.matches ? 0 : clamp(W / REFERENCE_STAGE_WIDTH, 0.36, 1.35);
     root.style.setProperty("--ib-stage-scale", stageScale.toFixed(4));
     rim.setAttribute("viewBox", `0 0 ${fx(W)} ${fx(H)}`);
     measuredPoemOx = curOffsetX;
@@ -677,22 +689,23 @@ function createInkBloomController(root, initialOptions) {
     rimR.setAttribute("x2", fx(br));
     rimR.setAttribute("y2", fx(H));
 
-    const isMobile = mobileMq.matches;
-    const sx = (reduce || isMobile) ? 0 : Math.min(14, W * 0.02);
-    const sy = (reduce || isMobile) ? 0 : Math.min(9, H * 0.02);
-    const prismScale = isMobile ? 1.035 : 1.06;
+    const compactLayout = compactMq.matches;
+    const touchReveal = isTouchReveal();
+    const sx = (reduce || touchReveal) ? 0 : Math.min(14, W * 0.02);
+    const sy = (reduce || touchReveal) ? 0 : Math.min(9, H * 0.02);
+    const prismScale = compactLayout ? 1.035 : (touchReveal ? 1.045 : 1.06);
     prismImg.style.transform = `translate3d(${fx(-nx * sx)}px,${fx(-ny * sy)}px,0) scale(${prismScale})`;
 
-    const floatAmp = (reduce || dragging || isMobile) ? 0 : 1;
+    const floatAmp = (reduce || dragging || touchReveal) ? 0 : 1;
     const wmFx = nx * 22 * stageScale * floatAmp;
     const wmFy = ny * 14 * stageScale * floatAmp;
     watermark.style.transform = floatAmp ? `translate3d(${fx(wmFx)}px,${fx(wmFy)}px,0)` : "";
     const wmRefFx = wmFx - nx * sx * 0.72 * floatAmp;
     const wmRefFy = wmFy - ny * sy * 0.72 * floatAmp;
-    const wmRefScale = isMobile ? 1.016 : 1.028;
+    const wmRefScale = compactLayout ? 1.016 : (touchReveal ? 1.02 : 1.028);
     watermarkRefracted.style.transform = floatAmp
       ? `translate3d(${fx(wmRefFx)}px,${fx(wmRefFy)}px,0) scale(${wmRefScale})`
-      : (isMobile ? `scale(${wmRefScale})` : "");
+      : (touchReveal ? `scale(${wmRefScale})` : "");
 
     const poemFx = nx * 13 * stageScale * floatAmp;
     const poemFy = ny * 8.5 * stageScale * floatAmp;
@@ -703,7 +716,7 @@ function createInkBloomController(root, initialOptions) {
     refractedBox.style.setProperty("--ib-poem-float-x", `${fx(refractedFx)}px`);
     refractedBox.style.setProperty("--ib-poem-float-y", `${fx(refractedFy)}px`);
 
-    const alwaysRevealPoem = mobileMq.matches;
+    const alwaysRevealPoem = touchReveal;
     const R = clamp(W * 0.3, 160, 340);
     const px = cx * W;
     const py = cy * H;
@@ -851,6 +864,7 @@ function createInkBloomController(root, initialOptions) {
   });
 
   on(root, "pointerenter", (e) => {
+    if (e.pointerType === "touch" && !dragging) return;
     hover = true;
     setPointer(e);
     syncClasses();
@@ -858,6 +872,7 @@ function createInkBloomController(root, initialOptions) {
   });
 
   on(root, "pointermove", (e) => {
+    if (e.pointerType === "touch" && !dragging) return;
     if (!hover) {
       hover = true;
       syncClasses();
@@ -1019,6 +1034,7 @@ function createInkBloomController(root, initialOptions) {
     destroy() {
       destroyed = true;
       if (raf) cancelAnimationFrame(raf);
+      unsubscribeDeviceEnv();
       ac.abort();
       ro.disconnect();
       io.disconnect();

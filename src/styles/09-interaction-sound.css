@@ -59,9 +59,14 @@
   .site-preference-controls .preference-menu > summary { width: 28px; height: 28px; }
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (hover: none), (pointer: coarse) {
   .preference-menu__panel .cursor-trail-switcher,
   .cursor-trail {
     display: none;
   }
+}
+
+html[data-hover-capable="false"] .preference-menu__panel .cursor-trail-switcher,
+html[data-hover-capable="false"] .cursor-trail {
+  display: none;
 }

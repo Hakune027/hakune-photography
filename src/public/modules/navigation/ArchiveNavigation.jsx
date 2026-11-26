@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "@phosphor-icons/react";
 import { localizedField } from "../../photo-utils";
 import { collectionHref, normalizeCollectionRouteId, positionRoute } from "../../route-utils";
-import { DeferredImage } from "../shared/index.js";
+import { DeferredImage, useDeviceEnvironment } from "../shared/index.js";
 
 export function ArchiveNavigation({ archiveName, language, route, collections, photoMap, children }) {
   const [collectionsMenuOpen, setCollectionsMenuOpen] = useState(false);
   const collectionsMenuOpenTimerRef = useRef(null);
   const collectionsMenuCloseTimerRef = useRef(null);
-  const collectionsMenuEnabled = route.page !== "collections";
+  const deviceEnv = useDeviceEnvironment();
+  const collectionsMenuEnabled = route.page !== "collections" && deviceEnv.hoverCapable;
 
   const cancelCollectionsMenuOpen = () => {
     if (collectionsMenuOpenTimerRef.current !== null) {
@@ -56,7 +57,7 @@ export function ArchiveNavigation({ archiveName, language, route, collections, p
       cancelCollectionsMenuOpen();
       cancelCollectionsMenuClose();
     };
-  }, [route.page, route.id]);
+  }, [route.page, route.id, collectionsMenuEnabled]);
 
   const scrollCurrentRouteToTop = (event, targetRoute) => {
     const isSameRoute = route.page === targetRoute.page

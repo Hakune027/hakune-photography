@@ -16,8 +16,10 @@ import {
   documentLanguage,
   readStoredChoice,
 } from "./shared/preferences.js";
+import { installDeviceEnvironment } from "./shared/device-environment.js";
 
 setDocumentFavicon("");
+installDeviceEnvironment();
 
 const initialLanguage = readStoredChoice(PUBLIC_LANGUAGE_STORAGE_KEY, ["zh", "ja"], "zh");
 const initialThemeMode = readStoredChoice(PUBLIC_THEME_STORAGE_KEY, ["light", "dark"], "light");

@@ -345,10 +345,14 @@
   }
 }
 
-@media (max-width: 900px), (hover: none) {
+@media (max-width: 900px), (hover: none), (pointer: coarse) {
   .archive-nav__collections-panel {
     display: none;
   }
+}
+
+html[data-hover-capable="false"] .archive-nav__collections-panel {
+  display: none;
 }
 
 /* v74: unmistakable current-collection marker in the navigation preview --- */

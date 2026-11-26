@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { getDeviceEnvironment } from "../../../../shared/device-environment.js";
 
 const LIGHT_PALETTE = {
   particles: ["74, 68, 64", "138, 128, 118", "162, 126, 134", "187, 72, 62"],
@@ -42,7 +43,6 @@ const MOBILE_FIREWORKS_CONFIG = {
   outlineLineWidth: 1,
 };
 
-const MOBILE_MEDIA_QUERY = "(max-width: 768px), (hover: none) and (pointer: coarse)";
 const TOUCH_TAP_MAX_DISTANCE = 10;
 const TOUCH_TAP_MAX_DURATION_MS = 450;
 
@@ -150,7 +150,6 @@ export function ClickFireworks({ themeMode = "light" }) {
     if (!ctx) return undefined;
 
     const reducedMotionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    const mobileQuery = window.matchMedia?.(MOBILE_MEDIA_QUERY);
     let width = 0;
     let height = 0;
     let frameId = null;
@@ -163,7 +162,10 @@ export function ClickFireworks({ themeMode = "light" }) {
       touchCandidate = null;
     };
 
-    const isCompactViewport = () => Boolean(mobileQuery?.matches || width <= 768);
+    const isCompactViewport = () => {
+      const env = getDeviceEnvironment();
+      return env.isPhone || env.isCompactLayout || width <= 768;
+    };
 
     const setCanvasSize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);

@@ -8,7 +8,7 @@ import {
   publicPhotoEnglishTitle,
   publicPhotoTitle,
 } from "../../photo-utils";
-import { DeferredImage, LoupeTitle, PhotoDisplayDetails } from "../shared/index.js";
+import { DeferredImage, PhotoDisplayDetails } from "../shared/index.js";
 import { archivePhotoMatchesQuery } from "./archive-search";
 
 export function ArchivePage({ collections, works, onOpen, language, publicNumberMap }) {
@@ -48,12 +48,10 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
     <main className="archive-page" data-ui-sound="select">
       <header className="section-intro archive-page__intro reveal">
         <p className="section-label">ARCHIVE / {language === "zh" ? "全部照片" : "全写真"}</p>
-        <LoupeTitle
-          lang={language === "zh" ? "zh-CN" : "ja"}
-          lines={language === "zh" ? "影像索引" : "写真索引"}
-          subtitle="COMPLETE PHOTOGRAPHIC INDEX"
-          subtitleTag="span"
-        />
+        <div>
+          <h1 lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? "影像索引" : "写真索引"}</h1>
+          <span>COMPLETE PHOTOGRAPHIC INDEX</span>
+        </div>
         <p>{language === "zh" ? "用于快速查找的完整照片网格。点击任意照片即可查看标题与完整拍摄参数。" : "すべての写真を素早く探すための一覧。写真を開くとタイトルと撮影情報を確認できる。"}</p>
       </header>
 

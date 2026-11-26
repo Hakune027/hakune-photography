@@ -8,6 +8,7 @@ export { ClickEffectSwitcher } from "./components/ClickEffectSwitcher.jsx";
 export { CursorTrailSwitcher } from "./components/CursorTrailSwitcher.jsx";
 export { PreferenceMenu } from "./components/PreferenceMenu.jsx";
 export { useInteractionSound } from "./hooks/useInteractionSound.js";
+export { useDeviceEnvironment } from "./hooks/useDeviceEnvironment.js";
 export { AmbientField } from "./components/AmbientField.jsx";
 export { ClickFireworks } from "./components/ClickFireworks.jsx";
 export { CursorTrail } from "./components/CursorTrail.jsx";
