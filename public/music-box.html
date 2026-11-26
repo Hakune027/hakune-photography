@@ -643,6 +643,106 @@
       text-transform: uppercase;
     }
 
+    .music-progress {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      margin: -18px 0 0;
+    }
+    .music-progress[hidden] { display: none; }
+    .music-progress-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 6px;
+      color: var(--index-muted);
+      opacity: 0.52;
+      font: 400 10px/1.2 var(--sans);
+      letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      user-select: none;
+      transition: opacity 220ms ease, color 180ms ease;
+    }
+    .music-progress:hover .music-progress-meta,
+    .music-progress.is-seeking .music-progress-meta {
+      opacity: 0.92;
+    }
+    .music-progress-sep {
+      opacity: 0.55;
+    }
+    .music-progress.is-seeking #progressCurrent {
+      color: var(--index-accent);
+    }
+    .music-progress-track {
+      position: relative;
+      width: 100%;
+      height: 20px;
+      margin-block: -10px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+      outline: none;
+    }
+    .music-progress-slot {
+      position: relative;
+      width: 100%;
+      height: 1px;
+      background: var(--index-rule);
+      transition: height 160ms ease, background-color 180ms ease;
+    }
+    .music-progress-track:hover .music-progress-slot,
+    .music-progress.is-seeking .music-progress-slot {
+      height: 2px;
+      background: color-mix(in srgb, var(--index-ink) 22%, transparent);
+    }
+    .music-progress-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: color-mix(in srgb, var(--index-accent) 68%, transparent);
+      pointer-events: none;
+      transition: background-color 180ms ease;
+    }
+    .music-progress-track:hover .music-progress-fill,
+    .music-progress.is-seeking .music-progress-fill {
+      background: var(--index-accent);
+    }
+    .music-progress-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 5px;
+      height: 5px;
+      transform: translate(-50%, -50%) scale(0.5);
+      border-radius: 50%;
+      background: var(--index-accent);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+    .music-progress-track:hover .music-progress-thumb,
+    .music-progress-track:focus-visible .music-progress-thumb,
+    .music-progress.is-seeking .music-progress-thumb {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .music-progress-track:focus-visible {
+      outline: 1px solid var(--index-accent);
+      outline-offset: -3px;
+    }
+    .music-progress:not([hidden]) + .track-list {
+      border-top-color: transparent;
+    }
+    .music-progress:not([hidden]) + .track-list::before {
+      display: none;
+    }
+
     .music-index-tools {
       min-height: 64px;
       display: flex;
@@ -1221,6 +1321,20 @@
         margin: 6px 0 14px;
       }
 
+      .music-progress {
+        margin: -16px 0 0;
+      }
+
+      .music-progress-track {
+        height: 24px;
+        margin-block: -12px;
+      }
+
+      .music-progress-thumb {
+        width: 6px;
+        height: 6px;
+      }
+
       .track-list {
         flex: 1 1 auto;
         min-height: 0;
@@ -1329,6 +1443,9 @@
         flex-direction: column;
         padding-inline: 18px;
       }
+      .music-progress { margin: -16px 0 0; }
+      .music-progress-track { height: 24px; margin-block: -12px; }
+      .music-progress-thumb { width: 6px; height: 6px; }
       .track-list { flex: 1 1 auto; min-height: 0; max-height: none; }
     }
 
@@ -1501,6 +1618,7 @@
     :host .track-idx,
     :host .track-sub,
     :host .track-dur,
+    :host .music-progress-meta,
     :host .empty-hint { font-size: 9px; font-weight: 400; }
     :host .empty-title { font-size: 14px; line-height: 1.65; }
     :host .drop-veil-title { font-size: 14px; font-weight: 400; line-height: 1.6; }
@@ -1535,7 +1653,10 @@
       .track-edge-blur,
       .track-btn > *,
       .track-cover-thumb,
-      .track-item::before { transition: none !important; }
+      .track-item::before,
+      .music-progress-time,
+      .music-progress-slot,
+      .music-progress-thumb { transition: none !important; }
       .reveal { transition: none; opacity: 1; transform: none; }
       .turntable-stage.is-visible { animation: none; opacity: 1; transform: none; }
       .music-index-heading.is-visible .page-title,
@@ -1814,6 +1935,20 @@
           <div class="empty-state-copy">
             <span class="empty-title">尚未收录曲目</span>
             <span class="empty-hint">在编辑器的「音乐盒」面板中添加音频</span>
+          </div>
+        </div>
+
+        <div class="music-progress" id="musicProgress" hidden>
+          <div class="music-progress-meta" aria-hidden="true">
+            <span class="music-progress-time" id="progressCurrent">0:00</span>
+            <span class="music-progress-sep">/</span>
+            <span class="music-progress-time music-progress-time--total" id="progressDuration">--:--</span>
+          </div>
+          <div class="music-progress-track" id="progressControl" role="slider" tabindex="0" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0:00 / --:--">
+            <div class="music-progress-slot">
+              <div class="music-progress-fill" id="progressFill" style="width:0%"></div>
+              <div class="music-progress-thumb" id="progressThumb" style="left:0%"></div>
+            </div>
           </div>
         </div>
 
@@ -2505,7 +2640,21 @@
       }
 
       audioEl.addEventListener('timeupdate', function () {
-        rememberAudioPosition();
+        if (!isSeekingProgress) rememberAudioPosition();
+      });
+
+      audioEl.addEventListener('loadedmetadata', function () {
+        if (tracks[idx] && isFinite(audioEl.duration) && audioEl.duration > 0) {
+          tracks[idx].dur = audioEl.duration;
+        }
+        renderProgress(elapsed, getTrackDuration(), true);
+      });
+
+      audioEl.addEventListener('durationchange', function () {
+        if (tracks[idx] && isFinite(audioEl.duration) && audioEl.duration > 0) {
+          tracks[idx].dur = audioEl.duration;
+        }
+        renderProgress(elapsed, getTrackDuration(), true);
       });
 
       audioEl.addEventListener('ended', function () {
@@ -2520,6 +2669,108 @@
       var deck = $('#deck'), discCarrier = $('#discCarrier'), rec = $('#rec'), shimmer = $('#vinylShimmer'), plinthRpmVal = $('#plinthRpmVal'), lastRpmStr = '';
       var arm = $('#tonearmPivotGroup'), armSh = $('#tonearmShadowGroup');
       var rowsEl = $('#rows'), emptyDropzone = $('#emptyDropzone');
+      var musicProgress = $('#musicProgress'), progressControl = $('#progressControl'), progressFill = $('#progressFill'), progressThumb = $('#progressThumb'), progressCurrent = $('#progressCurrent'), progressDuration = $('#progressDuration');
+      var isSeekingProgress = false, seekPreviewRatio = 0, lastProgressPct = '', lastProgressCurStr = '', lastProgressDurStr = '';
+
+      function getTrackDuration() {
+        if (isFinite(audioEl.duration) && audioEl.duration > 0) return audioEl.duration;
+        var tr = tracks[idx];
+        return (tr && isFinite(tr.dur) && tr.dur > 0) ? tr.dur : 0;
+      }
+
+      function renderProgress(displayElapsed, displayDur, force) {
+        if (!musicProgress) return;
+        var hasTracks = tracks.length > 0;
+        musicProgress.hidden = !hasTracks;
+        if (!hasTracks) return;
+        var safeDur = (isFinite(displayDur) && displayDur > 0) ? displayDur : 0;
+        var safeElapsed = Math.max(0, isFinite(displayElapsed) ? displayElapsed : 0);
+        if (safeDur > 0 && safeElapsed > safeDur) safeElapsed = safeDur;
+        var ratio = safeDur > 0 ? Math.min(1, Math.max(0, safeElapsed / safeDur)) : 0;
+        var pctStr = (ratio * 100).toFixed(3) + '%';
+        var curStr = fmt(safeElapsed);
+        var durStr = safeDur > 0 ? fmt(safeDur) : '--:--';
+        if (force || pctStr !== lastProgressPct) {
+          lastProgressPct = pctStr;
+          if (progressFill) progressFill.style.width = pctStr;
+          if (progressThumb) progressThumb.style.left = pctStr;
+          if (progressControl) progressControl.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+        }
+        if (force || curStr !== lastProgressCurStr || durStr !== lastProgressDurStr) {
+          lastProgressCurStr = curStr;
+          lastProgressDurStr = durStr;
+          if (progressCurrent) progressCurrent.textContent = curStr;
+          if (progressDuration) progressDuration.textContent = durStr;
+          if (progressControl) progressControl.setAttribute('aria-valuetext', curStr + ' / ' + durStr);
+        }
+      }
+
+      function seekToRatio(ratio) {
+        var dur = getTrackDuration();
+        if (!tracks[idx] || dur <= 0) return;
+        var clamped = Math.min(1, Math.max(0, ratio));
+        var targetTime = clamped * dur;
+        elapsed = targetTime;
+        if (audioEl.readyState >= 1) {
+          try { audioEl.currentTime = targetTime; } catch (e) {}
+        }
+        renderProgress(elapsed, dur, true);
+      }
+
+      if (progressControl) {
+        function progressRatioFromEvent(event) {
+          var rect = progressControl.getBoundingClientRect();
+          if (!rect.width) return 0;
+          return Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+        }
+        progressControl.addEventListener('click', function (event) { event.stopPropagation(); });
+        progressControl.addEventListener('pointerdown', function (event) {
+          if (tracks.length === 0 || swapping) return;
+          event.stopPropagation();
+          isSeekingProgress = true;
+          if (musicProgress) musicProgress.classList.add('is-seeking');
+          try { progressControl.setPointerCapture(event.pointerId); } catch (err) {}
+          seekPreviewRatio = progressRatioFromEvent(event);
+          var dur = getTrackDuration();
+          renderProgress(seekPreviewRatio * dur, dur, true);
+        });
+        progressControl.addEventListener('pointermove', function (event) {
+          if (!isSeekingProgress) return;
+          event.stopPropagation();
+          seekPreviewRatio = progressRatioFromEvent(event);
+          var dur = getTrackDuration();
+          renderProgress(seekPreviewRatio * dur, dur, true);
+        });
+        function finishProgressSeek(event, commit) {
+          if (!isSeekingProgress) return;
+          event.stopPropagation();
+          isSeekingProgress = false;
+          if (musicProgress) musicProgress.classList.remove('is-seeking');
+          try { progressControl.releasePointerCapture(event.pointerId); } catch (err) {}
+          if (commit) {
+            seekToRatio(progressRatioFromEvent(event));
+          } else {
+            renderProgress(elapsed, getTrackDuration(), true);
+          }
+        }
+        progressControl.addEventListener('pointerup', function (event) { finishProgressSeek(event, true); });
+        progressControl.addEventListener('pointercancel', function (event) { finishProgressSeek(event, false); });
+        progressControl.addEventListener('keydown', function (event) {
+          if (tracks.length === 0 || swapping) return;
+          var dur = getTrackDuration();
+          if (dur <= 0) return;
+          var nextTime = elapsed;
+          if (event.code === 'ArrowRight' || event.code === 'ArrowUp') nextTime += 5;
+          else if (event.code === 'ArrowLeft' || event.code === 'ArrowDown') nextTime -= 5;
+          else if (event.code === 'PageUp') nextTime += 15;
+          else if (event.code === 'PageDown') nextTime -= 15;
+          else if (event.code === 'Home') nextTime = 0;
+          else if (event.code === 'End') nextTime = dur;
+          else return;
+          event.preventDefault();
+          seekToRatio(nextTime / dur);
+        });
+      }
       var audioInput = $('#audioInput');
       var swapTimer1 = null, swapTimer2 = null, swapTimer3 = null;
 
@@ -2660,12 +2911,14 @@
           elapsed = 0;
           try { audioEl.currentTime = 0; } catch (e) {}
         }
+        renderProgress(elapsed, getTrackDuration(), true);
       }
 
       function renderTracklist() {
         var N = tracks.length;
         if (N === 0) {
           emptyDropzone.hidden = false;
+          if (musicProgress) musicProgress.hidden = true;
           rowsEl.hidden = true;
           rowsEl.innerHTML = '';
           updateDiscCover();
@@ -2673,6 +2926,7 @@
         }
 
         emptyDropzone.hidden = true;
+        if (musicProgress) musicProgress.hidden = false;
         rowsEl.hidden = false;
         rowsEl.innerHTML = '';
 
@@ -3117,13 +3371,17 @@
         var rad = recAngle * Math.PI / 180;
         shimmer.style.transform = 'rotate(' + (Math.sin(rad) * 1.6).toFixed(2) + 'deg)';
 
-        if (!audioEl.paused && Number.isFinite(audioEl.currentTime)) {
+        if (!isSeekingProgress && !audioEl.paused && Number.isFinite(audioEl.currentTime)) {
           elapsed = audioEl.currentTime;
         }
 
         var curTrack = tracks[idx];
-        var dur = (curTrack && isFinite(curTrack.dur) && curTrack.dur > 0) ? curTrack.dur : 180;
+        var trackDur = getTrackDuration();
+        var dur = trackDur > 0 ? trackDur : 180;
         var p = Math.min(1, Math.max(0, elapsed / dur));
+        if (!isSeekingProgress) {
+          renderProgress(elapsed, trackDur, false);
+        }
         var target = activePlay ? thetaFor(needleD(idx, p)) : REST;
         var diff = target - armTheta;
         if (Math.abs(diff) < 0.04) {
@@ -3138,7 +3396,7 @@
           armTheta += stepArm;
         }
 
-        var near = activePlay && Math.abs(target - armTheta) < 0.35;
+        var near = activePlay && (transport.needle === 'down' || Math.abs(target - armTheta) < 0.35);
         setNeedleContact(near);
 
         /* Lift while traversing or swapping, then seat smoothly into the tonearm rest cradle at REST */
@@ -3168,7 +3426,7 @@
         }
         if (event.data?.type === "hakune-music-prepare") {
           document.documentElement.classList.remove('music-motion-ready');
-          var prepareSelectors = ['.turntable-stage', '.music-index-heading', '.music-index-tools', '#emptyDropzone', '#rows'];
+          var prepareSelectors = ['.turntable-stage', '.music-index-heading', '.music-progress', '.music-index-tools', '#emptyDropzone', '#rows'];
           prepareSelectors.forEach(function (selector) {
             var element = document.querySelector(selector);
             if (!element || element.hidden) return;
@@ -3181,8 +3439,8 @@
           var selectors = event.data.type === "hakune-music-enter-turntable"
             ? ['.turntable-stage']
             : (event.data.type === "hakune-music-enter-index"
-              ? ['.music-index-heading', '.music-index-tools', '#emptyDropzone', '#rows']
-              : ['.turntable-stage', '.music-index-heading', '.music-index-tools', '#emptyDropzone', '#rows']);
+              ? ['.music-index-heading', '.music-progress', '.music-index-tools', '#emptyDropzone', '#rows']
+              : ['.turntable-stage', '.music-index-heading', '.music-progress', '.music-index-tools', '#emptyDropzone', '#rows']);
           var elements = selectors.map(function (selector) { return document.querySelector(selector); }).filter(function (element) { return element && !element.hidden; });
           elements.forEach(function (element, index) {
             element.classList.add('reveal', 'is-motion-pending');

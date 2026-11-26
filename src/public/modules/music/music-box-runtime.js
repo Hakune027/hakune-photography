@@ -40,12 +40,13 @@ export function initializeMusicBox(musicRoot) {
             '#pageTitle': ja ? '音楽箱' : '音乐盒',
             '.empty-title': ja ? '曲はまだありません' : '尚未收录曲目',
             '.empty-hint': ja ? 'Studio の「音楽箱」から音源を追加できます' : '在编辑器的「音乐盒」面板中添加音频',
+            '#progressControl': ja ? '再生位置' : '播放进度',
             '#rows': ja ? '曲目一覧' : '曲目目录',
           };
           Object.keys(labels).forEach(function (selector) {
             var element = $(selector);
             if (!element) return;
-            if (selector === '#repeatToggle' || selector === '#noiseToggle' || selector === '#noiseLevel' || selector === '#noiseFaderControl' || selector === '#drawerVolumeControl' || selector === '#drawerToggle' || selector === '#tonearmPivotGroup' || selector === '.music-drawer' || selector === '.tracklist-panel' || selector === '#rows') {
+            if (selector === '#repeatToggle' || selector === '#noiseToggle' || selector === '#noiseLevel' || selector === '#noiseFaderControl' || selector === '#drawerVolumeControl' || selector === '#drawerToggle' || selector === '#tonearmPivotGroup' || selector === '.music-drawer' || selector === '.tracklist-panel' || selector === '#progressControl' || selector === '#rows') {
               element.setAttribute('aria-label', labels[selector]);
             } else {
               element.textContent = labels[selector];
@@ -651,6 +652,20 @@ export function initializeMusicBox(musicRoot) {
           }
         }
   
+        audioEl.addEventListener('loadedmetadata', function () {
+          if (tracks[idx] && isFinite(audioEl.duration) && audioEl.duration > 0) {
+            tracks[idx].dur = audioEl.duration;
+          }
+          renderProgress(elapsed, getTrackDuration(), true);
+        });
+
+        audioEl.addEventListener('durationchange', function () {
+          if (tracks[idx] && isFinite(audioEl.duration) && audioEl.duration > 0) {
+            tracks[idx].dur = audioEl.duration;
+          }
+          renderProgress(elapsed, getTrackDuration(), true);
+        });
+
         audioEl.addEventListener('ended', function () {
           onEnd();
         });
@@ -663,8 +678,110 @@ export function initializeMusicBox(musicRoot) {
         var deck = $('#deck'), discCarrier = $('#discCarrier'), rec = $('#rec'), shimmer = $('#vinylShimmer'), plinthRpmVal = $('#plinthRpmVal'), lastRpmStr = '';
         var arm = $('#tonearmPivotGroup'), armSh = $('#tonearmShadowGroup');
         var rowsEl = $('#rows'), emptyDropzone = $('#emptyDropzone');
+        var musicProgress = $('#musicProgress'), progressControl = $('#progressControl'), progressFill = $('#progressFill'), progressThumb = $('#progressThumb'), progressCurrent = $('#progressCurrent'), progressDuration = $('#progressDuration');
+        var isSeekingProgress = false, seekPreviewRatio = 0, lastProgressPct = '', lastProgressCurStr = '', lastProgressDurStr = '';
         var audioInput = $('#audioInput');
         var swapTimer1 = null, swapTimer2 = null, swapTimer3 = null;
+
+        function getTrackDuration() {
+          if (isFinite(audioEl.duration) && audioEl.duration > 0) return audioEl.duration;
+          var tr = tracks[idx];
+          return (tr && isFinite(tr.dur) && tr.dur > 0) ? tr.dur : 0;
+        }
+
+        function renderProgress(displayElapsed, displayDur, force) {
+          if (!musicProgress) return;
+          var hasTracks = tracks.length > 0;
+          musicProgress.hidden = !hasTracks;
+          if (!hasTracks) return;
+          var safeDur = (isFinite(displayDur) && displayDur > 0) ? displayDur : 0;
+          var safeElapsed = Math.max(0, isFinite(displayElapsed) ? displayElapsed : 0);
+          if (safeDur > 0 && safeElapsed > safeDur) safeElapsed = safeDur;
+          var ratio = safeDur > 0 ? Math.min(1, Math.max(0, safeElapsed / safeDur)) : 0;
+          var pctStr = (ratio * 100).toFixed(3) + '%';
+          var curStr = fmt(safeElapsed);
+          var durStr = safeDur > 0 ? fmt(safeDur) : '--:--';
+          if (force || pctStr !== lastProgressPct) {
+            lastProgressPct = pctStr;
+            if (progressFill) progressFill.style.width = pctStr;
+            if (progressThumb) progressThumb.style.left = pctStr;
+            if (progressControl) progressControl.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+          }
+          if (force || curStr !== lastProgressCurStr || durStr !== lastProgressDurStr) {
+            lastProgressCurStr = curStr;
+            lastProgressDurStr = durStr;
+            if (progressCurrent) progressCurrent.textContent = curStr;
+            if (progressDuration) progressDuration.textContent = durStr;
+            if (progressControl) progressControl.setAttribute('aria-valuetext', curStr + ' / ' + durStr);
+          }
+        }
+
+        function seekToRatio(ratio) {
+          var dur = getTrackDuration();
+          if (!tracks[idx] || dur <= 0) return;
+          var clamped = Math.min(1, Math.max(0, ratio));
+          var targetTime = clamped * dur;
+          elapsed = targetTime;
+          if (audioEl.readyState >= 1) {
+            try { audioEl.currentTime = targetTime; } catch (e) {}
+          }
+          renderProgress(elapsed, dur, true);
+        }
+
+        if (progressControl) {
+          function progressRatioFromEvent(event) {
+            var rect = progressControl.getBoundingClientRect();
+            if (!rect.width) return 0;
+            return Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+          }
+          progressControl.addEventListener('click', function (event) { event.stopPropagation(); });
+          progressControl.addEventListener('pointerdown', function (event) {
+            if (tracks.length === 0 || swapping) return;
+            event.stopPropagation();
+            isSeekingProgress = true;
+            if (musicProgress) musicProgress.classList.add('is-seeking');
+            try { progressControl.setPointerCapture(event.pointerId); } catch (err) {}
+            seekPreviewRatio = progressRatioFromEvent(event);
+            var dur = getTrackDuration();
+            renderProgress(seekPreviewRatio * dur, dur, true);
+          });
+          progressControl.addEventListener('pointermove', function (event) {
+            if (!isSeekingProgress) return;
+            event.stopPropagation();
+            seekPreviewRatio = progressRatioFromEvent(event);
+            var dur = getTrackDuration();
+            renderProgress(seekPreviewRatio * dur, dur, true);
+          });
+          function finishProgressSeek(event, commit) {
+            if (!isSeekingProgress) return;
+            event.stopPropagation();
+            isSeekingProgress = false;
+            if (musicProgress) musicProgress.classList.remove('is-seeking');
+            try { progressControl.releasePointerCapture(event.pointerId); } catch (err) {}
+            if (commit) {
+              seekToRatio(progressRatioFromEvent(event));
+            } else {
+              renderProgress(elapsed, getTrackDuration(), true);
+            }
+          }
+          progressControl.addEventListener('pointerup', function (event) { finishProgressSeek(event, true); });
+          progressControl.addEventListener('pointercancel', function (event) { finishProgressSeek(event, false); });
+          progressControl.addEventListener('keydown', function (event) {
+            if (tracks.length === 0 || swapping) return;
+            var dur = getTrackDuration();
+            if (dur <= 0) return;
+            var nextTime = elapsed;
+            if (event.code === 'ArrowRight' || event.code === 'ArrowUp') nextTime += 5;
+            else if (event.code === 'ArrowLeft' || event.code === 'ArrowDown') nextTime -= 5;
+            else if (event.code === 'PageUp') nextTime += 15;
+            else if (event.code === 'PageDown') nextTime -= 15;
+            else if (event.code === 'Home') nextTime = 0;
+            else if (event.code === 'End') nextTime = dur;
+            else return;
+            event.preventDefault();
+            seekToRatio(nextTime / dur);
+          });
+        }
 
         function saveLastTrack(track) {
           try {
@@ -852,12 +969,14 @@ export function initializeMusicBox(musicRoot) {
             elapsed = 0;
             try { audioEl.currentTime = 0; } catch (e) {}
           }
+          renderProgress(elapsed, getTrackDuration(), true);
         }
   
         function renderTracklist() {
           var N = tracks.length;
           if (N === 0) {
             emptyDropzone.hidden = false;
+            if (musicProgress) musicProgress.hidden = true;
             rowsEl.hidden = true;
             rowsEl.innerHTML = '';
             updateDiscCover();
@@ -866,6 +985,7 @@ export function initializeMusicBox(musicRoot) {
           }
   
           emptyDropzone.hidden = true;
+          if (musicProgress) musicProgress.hidden = false;
           rowsEl.hidden = false;
           rowsEl.innerHTML = '';
 
@@ -931,6 +1051,7 @@ export function initializeMusicBox(musicRoot) {
           broadcastPlaybackState(false);
           if (arm) arm.setAttribute('aria-pressed', String(playing));
           updateDiscCover();
+          if (!isSeekingProgress) renderProgress(elapsed, getTrackDuration(), true);
         }
 
         function broadcastBreath(value) {
@@ -1317,13 +1438,17 @@ export function initializeMusicBox(musicRoot) {
           var rad = recAngle * Math.PI / 180;
           shimmer.style.transform = 'rotate(' + (Math.sin(rad) * 1.6).toFixed(2) + 'deg)';
   
-          if (settled && !audioEl.paused) {
+          if (!isSeekingProgress && settled && !audioEl.paused) {
             elapsed = audioEl.currentTime || 0;
           }
   
           var curTrack = tracks[idx];
-          var dur = (curTrack && isFinite(curTrack.dur) && curTrack.dur > 0) ? curTrack.dur : 180;
+          var trackDur = getTrackDuration();
+          var dur = trackDur > 0 ? trackDur : 180;
           var p = Math.min(1, Math.max(0, elapsed / dur));
+          if (!isSeekingProgress) {
+            renderProgress(elapsed, trackDur, false);
+          }
           var target = activePlay ? thetaFor(needleD(idx, p)) : REST;
           var diff = target - armTheta;
           if (Math.abs(diff) < 0.04) {
@@ -1340,7 +1465,7 @@ export function initializeMusicBox(musicRoot) {
   
           var near = activePlay && Math.abs(target - armTheta) < 0.35;
           if (near && !settled) landed();
-          else if (!near && settled) lifted();
+          else if (!activePlay && settled) lifted();
   
           /* Lift while traversing or swapping, then seat smoothly into the tonearm rest cradle at REST */
           var liftT = activePlay
@@ -1396,7 +1521,7 @@ export function initializeMusicBox(musicRoot) {
           }
           if (data.type === "hakune-music-prepare") {
             document.documentElement.classList.remove('music-motion-ready');
-            var prepareSelectors = ['.turntable-stage', '.music-index-heading', '.music-index-tools', '#emptyDropzone', '#rows'];
+            var prepareSelectors = ['.turntable-stage', '.music-index-heading', '.music-progress', '.music-index-tools', '#emptyDropzone', '#rows'];
             prepareSelectors.forEach(function (selector) {
               var element = document.querySelector(selector);
               if (!element || element.hidden) return;
@@ -1409,8 +1534,8 @@ export function initializeMusicBox(musicRoot) {
             var selectors = data.type === "hakune-music-enter-turntable"
               ? ['.turntable-stage']
               : (data.type === "hakune-music-enter-index"
-                ? ['.music-index-heading', '.music-index-tools', '#emptyDropzone', '#rows']
-                : ['.turntable-stage', '.music-index-heading', '.music-index-tools', '#emptyDropzone', '#rows']);
+                ? ['.music-index-heading', '.music-progress', '.music-index-tools', '#emptyDropzone', '#rows']
+                : ['.turntable-stage', '.music-index-heading', '.music-progress', '.music-index-tools', '#emptyDropzone', '#rows']);
             var elements = selectors.map(function (selector) { return document.querySelector(selector); }).filter(function (element) { return element && !element.hidden; });
             elements.forEach(function (element, index) {
               element.classList.add('reveal', 'is-motion-pending');
