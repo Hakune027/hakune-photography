@@ -21,6 +21,7 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
   const [isDragging, setIsDragging] = useState(false);
   const [isPinching, setIsPinching] = useState(false);
   const [lightboxState, setLightboxState] = useState("enter");
+  const [readyWorkId, setReadyWorkId] = useState(null);
   const [socialPanelOpen, setSocialPanelOpen] = useState(false);
   const [shareFeedback, setShareFeedback] = useState("");
   const transformRef = useRef({ zoom: 1, pan: { x: 0, y: 0 } });
@@ -70,26 +71,45 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
     return () => window.cancelAnimationFrame(frame);
   }, [work?.id, resetZoom]);
 
+  const activeImageReady = readyWorkId === work?.id;
+  const handleActiveImageReady = useCallback(() => {
+    setReadyWorkId(work?.id ?? null);
+  }, [work?.id]);
+
   useEffect(() => {
     if (!works?.length || works.length <= 1) return undefined;
-    const neighborIndices = [
-      (index + 1) % works.length,
-      (index - 1 + works.length) % works.length,
-    ];
-    const preloaded = [];
-    for (const neighborIndex of neighborIndices) {
-      if (neighborIndex === index) continue;
-      const src = works[neighborIndex]?.src;
-      if (!src) continue;
-      const img = new Image();
-      img.decoding = "async";
-      img.src = src;
-      preloaded.push(img);
-    }
-    return () => {
-      preloaded.length = 0;
+    let preloaded = [];
+    let cancelled = false;
+    const preloadNeighbors = () => {
+      if (cancelled) return;
+      const neighborIndices = [
+        (index + 1) % works.length,
+        (index - 1 + works.length) % works.length,
+      ];
+      for (const neighborIndex of neighborIndices) {
+        if (neighborIndex === index) continue;
+        const src = works[neighborIndex]?.src;
+        if (!src) continue;
+        const img = new Image();
+        img.decoding = "async";
+        img.src = src;
+        preloaded.push(img);
+      }
     };
-  }, [index, works]);
+    if (activeImageReady) {
+      preloadNeighbors();
+      return () => {
+        cancelled = true;
+        preloaded = [];
+      };
+    }
+    const fallbackTimer = window.setTimeout(preloadNeighbors, 600);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(fallbackTimer);
+      preloaded = [];
+    };
+  }, [activeImageReady, index, works]);
 
   useEffect(() => () => {
     window.clearTimeout(closeTimerRef.current);
@@ -426,8 +446,11 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
             src={work.src}
             alt={work.alt || `${displayTitle}，${work.date}`}
             draggable="false"
+            loading="eager"
+            fetchPriority="high"
             shellClassName="deferred-image-shell--lightbox"
             showPlaceholder={false}
+            onReady={handleActiveImageReady}
             style={{
               "--lightbox-pan-x": `${pan.x}px`,
               "--lightbox-pan-y": `${pan.y}px`,

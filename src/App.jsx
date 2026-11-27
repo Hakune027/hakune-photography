@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import portfolioContent from "../content/site.json";
 import { createPublicPhotoNumberMap, publicPhotoIds } from "./content-model";
@@ -9,6 +9,7 @@ import { ArchivePage } from "./public/modules/archive/index.js";
 import { CollectionPage } from "./public/modules/collection/index.js";
 import { CollectionOverview, CollectionsPage } from "./public/modules/collections/index.js";
 import { HomeAbout, HomeHero, RecentWorks } from "./public/modules/home/index.js";
+import { Lightbox } from "./public/modules/lightbox/index.js";
 import { ArchiveNavigation } from "./public/modules/navigation/index.js";
 import { findActiveCollection, photoTimestamp, publicPhotoTitle } from "./public/photo-utils";
 import { copyTextToClipboard } from "./public/clipboard-utils";
@@ -25,9 +26,16 @@ import { normalizeThemeMode, resolveThemeTokens, setDocumentMeta, siteShareDescr
 import { loadStudioContent } from "./studio/api.js";
 
 const loadMusicBoxModule = () => import("./public/modules/music/MusicBoxPage.jsx");
-const Lightbox = lazy(() => import("./public/modules/lightbox/index.js").then((module) => ({ default: module.Lightbox })));
 const MusicBoxPage = lazy(() => loadMusicBoxModule().then((module) => ({ default: module.MusicBoxPage })));
 const PhotoSocialControls = lazy(() => import("./public/modules/social/index.js").then((module) => ({ default: module.PhotoSocialControls })));
+const MemoAboutPage = memo(AboutPage);
+const MemoArchivePage = memo(ArchivePage);
+const MemoCollectionOverview = memo(CollectionOverview);
+const MemoCollectionPage = memo(CollectionPage);
+const MemoCollectionsPage = memo(CollectionsPage);
+const MemoHomeAbout = memo(HomeAbout);
+const MemoHomeHero = memo(HomeHero);
+const MemoRecentWorks = memo(RecentWorks);
 import {
   PUBLIC_CLICK_EFFECT_STORAGE_KEY,
   PUBLIC_CURSOR_TRAIL_STORAGE_KEY,
@@ -928,7 +936,7 @@ export function App() {
       <div ref={motionRootRef} className={`page-transition-layer page-transition-layer--${route.page} motion-root`} key={`${route.page}-${route.id || ""}`}>
         {route.page === "home" && (
           <main className="home-page">
-            <HomeHero
+            <MemoHomeHero
               content={content}
               collection={defaultCollection}
               heroWork={heroWork}
@@ -939,14 +947,14 @@ export function App() {
               language={language}
               publicNumber={heroNumber}
             />
-            <CollectionOverview collections={visibleCollections} photoMap={photoMap} language={language} publicNumberMap={publicNumberMap} />
-            <RecentWorks works={recentWorks} onOpen={openWork} language={language} publicNumberMap={publicNumberMap} />
-            <HomeAbout content={content} language={language} />
+            <MemoCollectionOverview collections={visibleCollections} photoMap={photoMap} language={language} publicNumberMap={publicNumberMap} />
+            <MemoRecentWorks works={recentWorks} onOpen={openWork} language={language} publicNumberMap={publicNumberMap} />
+            <MemoHomeAbout content={content} language={language} />
           </main>
         )}
 
         {route.page === "collections" && (
-          <CollectionsPage
+          <MemoCollectionsPage
             collections={visibleCollections}
             photoMap={photoMap}
             language={language}
@@ -955,7 +963,7 @@ export function App() {
         )}
 
         {route.page === "collection" && activeCollection && (
-          <CollectionPage
+          <MemoCollectionPage
             collection={activeCollection}
             collectionIndex={Math.max(0, visibleCollections.findIndex((collection) => collection.id === activeCollection.id))}
             collectionCount={visibleCollections.length}
@@ -967,8 +975,8 @@ export function App() {
           />
         )}
 
-        {route.page === "archive" && <ArchivePage collections={visibleCollections} works={archiveWorks} onOpen={openWork} language={language} publicNumberMap={publicNumberMap} />}
-        {route.page === "about" && <AboutPage content={content} language={language} />}
+        {route.page === "archive" && <MemoArchivePage collections={visibleCollections} works={archiveWorks} onOpen={openWork} language={language} publicNumberMap={publicNumberMap} />}
+        {route.page === "about" && <MemoAboutPage content={content} language={language} />}
 
         <footer className="site-footer reveal">
           <a href="#top">{content.site.archiveName}</a>
@@ -1015,9 +1023,7 @@ export function App() {
         </Suspense>
       )}
       {activeIndex !== null && (
-        <Suspense fallback={null}>
-          <Lightbox index={activeIndex} works={lightboxWorks} archiveName={content.site.archiveName} onClose={closeLightbox} onCloseStart={stopSound} onMove={moveLightbox} language={language} publicNumberMap={lightboxNumberMap} />
-        </Suspense>
+        <Lightbox index={activeIndex} works={lightboxWorks} archiveName={content.site.archiveName} onClose={closeLightbox} onCloseStart={stopSound} onMove={moveLightbox} language={language} publicNumberMap={lightboxNumberMap} />
       )}
     </div>
   );

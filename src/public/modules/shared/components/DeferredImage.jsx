@@ -25,9 +25,11 @@ function observeResize(element, callback) {
   };
 }
 
-export function DeferredImage({ src, alt = "", className = "", shellClassName = "", showPlaceholder = true, minimumPlaceholderMs = 420, ...imgProps }) {
+export function DeferredImage({ src, alt = "", className = "", shellClassName = "", showPlaceholder = true, minimumPlaceholderMs = 420, onReady, ...imgProps }) {
   const shellRef = useRef(null);
   const imageRef = useRef(null);
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
   const [isLoaded, setIsLoaded] = useState(false);
   const [placeholderVisible, setPlaceholderVisible] = useState(false);
 
@@ -44,6 +46,15 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
     let completedFrames = 0;
     let imageReady = false;
     let placeholderReady = !showPlaceholder;
+
+    if (!showPlaceholder && image && image.complete && image.naturalWidth > 0) {
+      setIsLoaded(true);
+      setPlaceholderVisible(false);
+      onReadyRef.current?.();
+      return () => {
+        cancelled = true;
+      };
+    }
 
     setIsLoaded(false);
     setPlaceholderVisible(false);
@@ -107,6 +118,7 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
     const startImageReveal = () => {
       if (cancelled || !imageReady || !placeholderReady) return;
       setIsLoaded(true);
+      onReadyRef.current?.();
       if (showPlaceholder) displayFrame = window.requestAnimationFrame(waitForDisplayedImage);
     };
 
