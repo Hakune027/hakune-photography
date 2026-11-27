@@ -7,6 +7,7 @@ import { latestPhotoDate, localizedField, publicPhotoTitle } from "../../../phot
 import { collectionHref } from "../../../route-utils";
 import { CoverDraftingCorners, DeferredImage, SectionIntro } from "../../shared/index.js";
 import { InkBloomStage } from "./InkBloomStage.jsx";
+import { WashiVeilStage } from "./WashiVeilStage.jsx";
 
 export function CollectionOverview({ collections, photoMap, language, publicNumberMap }) {
   return (
@@ -25,10 +26,25 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
             const cover = photoMap.get(collection.coverPhotoId) || photoMap.get(collection.photoIds[0]);
             const coverPublicNumber = cover ? publicNumberMap.get(cover.id) || "—" : "—";
             const coverDisplayTitle = cover ? publicPhotoTitle(cover, language, coverPublicNumber) : "";
-            const isInkBloom = normalizeCollectionEntryStyle(collection.entryStyle) === "ink-bloom";
-            const isReversed = !isInkBloom && (editorialCount++ % 2 === 1);
-            const collectionTitle = localizedField(collection, "title", language).replace(/\n/g, " ");
+            const entryStyle = normalizeCollectionEntryStyle(collection.entryStyle);
+            const isInkBloom = entryStyle === "ink-bloom";
+            const isWashiVeil = entryStyle === "washi-veil";
+            const isReversed = entryStyle === "editorial" && (editorialCount++ % 2 === 1);
+            const rawCollectionTitle = localizedField(collection, "title", language);
+            const collectionTitle = rawCollectionTitle.replace(/\n/g, " ");
+            const collectionIntro = localizedField(collection, "intro", language).replace(/\n/g, " ");
             const updatedDate = latestPhotoDate(collection, photoMap);
+            const entryCueLabel = language === "zh" ? "进入作品集" : "作品集を見る";
+            const backPhoto = isWashiVeil
+              ? (photoMap.get(collection.washiBackPhotoId)
+                || collection.photoIds
+                  .map((photoId) => photoMap.get(photoId))
+                  .find((photo) => photo && photo.id !== cover?.id)
+                || cover)
+              : null;
+            const backDisplayTitle = backPhoto
+              ? publicPhotoTitle(backPhoto, language, publicNumberMap.get(backPhoto.id) || "—")
+              : "";
             const inkBloomConfig = isInkBloom
               ? resolveCollectionInkBloomConfig(collection, {
                   language,
@@ -39,7 +55,9 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
             const itemClassName = [
               "collection-overview__item",
               "reveal",
-              isInkBloom ? "collection-overview__item--ink-bloom" : "collection-overview__item--editorial",
+              isInkBloom
+                ? "collection-overview__item--ink-bloom"
+                : (isWashiVeil ? "collection-overview__item--washi-veil" : "collection-overview__item--editorial"),
               isReversed ? "collection-overview__item--reverse" : "",
             ].filter(Boolean).join(" ");
 
@@ -55,18 +73,35 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
                     <a
                       className="collection-overview__ink-link"
                       href={collectionHref(collection)}
-                      aria-label={`${language === "zh" ? "进入作品集" : "作品集を見る"}：${collectionTitle}${collection.titleEn ? ` (${collection.titleEn})` : ""} · ${collection.photoIds.length} PHOTOGRAPHS`}
+                      aria-label={`${entryCueLabel}：${collectionTitle}${collection.titleEn ? ` (${collection.titleEn})` : ""} · ${collection.photoIds.length} PHOTOGRAPHS`}
                     >
                       <InkBloomStage
                         src={cover?.src || ""}
                         alt={cover?.alt || coverDisplayTitle}
                         config={inkBloomConfig}
                         embeddedInLink
-                        entryCueLabel={language === "zh" ? "进入作品集" : "作品集を見る"}
+                        entryCueLabel={entryCueLabel}
                         loading={index < 2 ? "eager" : "lazy"}
                       />
                     </a>
                   </div>
+                ) : isWashiVeil ? (
+                  <WashiVeilStage
+                    href={collectionHref(collection)}
+                    ariaLabel={`${entryCueLabel}：${collectionTitle}${collection.titleEn ? ` (${collection.titleEn})` : ""} · ${collection.photoIds.length} PHOTOGRAPHS`}
+                    language={language}
+                    title={rawCollectionTitle}
+                    titleEn={collection.titleEn || ""}
+                    verse={collectionIntro}
+                    photoCount={collection.photoIds.length}
+                    backSrc={backPhoto?.src || ""}
+                    backAlt={backPhoto?.alt || backDisplayTitle}
+                    frontSrc={cover?.src || ""}
+                    frontAlt={cover?.alt || coverDisplayTitle}
+                    inkMode={collection.washiInkMode}
+                    entryCueLabel={entryCueLabel}
+                    loading={index < 2 ? "eager" : "lazy"}
+                  />
                 ) : (
                   <>
                     <div className="collection-overview__image cover-drafting-frame">
@@ -86,8 +121,8 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
                         <div><dt>UPDATED</dt><dd>{updatedDate}</dd></div>
                         <div><dt>VOLUME</dt><dd>{collection.photoIds.length} PHOTOGRAPHS</dd></div>
                       </dl>
-                      <a className="text-link" href={collectionHref(collection)}>
-                        <span>{language === "zh" ? "进入作品集" : "作品集を見る"}</span><ArrowDownRight size={18} weight="thin" />
+                      <a className="text-link collection-overview__cue" href={collectionHref(collection)}>
+                        <span>{entryCueLabel}</span><ArrowDownRight size={15} weight="thin" aria-hidden="true" />
                       </a>
                     </div>
                   </>

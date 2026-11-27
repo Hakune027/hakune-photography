@@ -37,7 +37,7 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
     const revealDelay = 32;
     const revealDuration = revealDelay + 690;
     const coverAt = outlineDuration + coverDuration;
-    const maxWaitForRecordMs = 90;
+    const maxWaitForRecordMs = 600;
     const waitStartedAt = performance.now();
     let startedAt = null;
     let startedNotified = false;
@@ -130,11 +130,14 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
       const viewportWidth = window.innerWidth;
       const viewportHeight = window.innerHeight;
       const mobile = viewportWidth <= 820;
-      const diameter = mobile
-        ? Math.max(190, Math.min(viewportWidth * 0.56, viewportHeight * 0.33, 290))
-        : Math.max(240, Math.min(viewportWidth * 0.345, viewportHeight - 224, 480));
+      const shortMobile = mobile && viewportHeight <= 640;
+      const diameter = shortMobile
+        ? Math.max(160, Math.min(viewportWidth * 0.44, viewportHeight * 0.28, 226))
+        : mobile
+          ? Math.max(190, Math.min(viewportWidth * 0.52, viewportHeight * 0.30, 270))
+          : Math.max(240, Math.min(viewportWidth * 0.345, viewportHeight - 224, 480));
       cx = mobile ? viewportWidth / 2 : viewportWidth * 0.25;
-      cy = mobile ? 84 + diameter * (22 / 600 + 0.5) + 34 : viewportHeight / 2;
+      cy = mobile ? 84 + diameter * (22 / 600 + 0.5) + (shortMobile ? 24 : 34) : viewportHeight / 2;
       radius = diameter * (286 / 600);
       updateFarthestCorner();
     };

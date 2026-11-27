@@ -27,7 +27,7 @@ const PHOTO_GLINT_PALETTE = {
 
 const INTERACTIVE_SELECTOR = 'a, button, summary, [role="button"], select, label';
 const PHOTO_SURFACE_SELECTOR = "img, picture, .deferred-image-shell, .cover-drafting-frame__media";
-const SUPPRESSED_SURFACE_SELECTOR = ".archive-nav, .site-preference-controls, .preference-menu__panel, .ukiyo-ink-bloom, .loupe-title, .lightbox__image-viewport.is-dragging";
+const SUPPRESSED_SURFACE_SELECTOR = ".archive-nav, .site-preference-controls, .preference-menu__panel, .ukiyo-ink-bloom, .washi-veil-stage, .loupe-title, .lightbox__image-viewport.is-dragging";
 
 const MAX_MOTES = 48;
 const MOTE_SPAWN_DISTANCE_PX = 26;

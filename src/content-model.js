@@ -1,7 +1,9 @@
 import {
   isCollectionEntryStyle,
+  isWashiInkMode,
   normalizeCollectionEntryStyle,
   normalizeInkBloomConfig,
+  normalizeWashiInkMode,
   validateInkBloomConfig,
 } from "./collection-entry-style.js";
 import { DEFAULT_HERO_COVER_PRESET, isHeroCoverPreset } from "./hero-cover-presets.js";
@@ -100,11 +102,12 @@ export function normalizeContent(content) {
   syncCollectionPhotoIds(content);
   removeLegacyCollectionFields(content);
 
+  const validPhotoIds = new Set((content.photos || []).map((photo) => photo.id));
+
   if (content?.site && typeof content.site === "object") {
     content.site.soundVolumes = normalizeSoundVolumes(content.site.soundVolumes, content.site.soundVolume);
     delete content.site.soundVolume;
     if (!isHeroCoverPreset(content.site.heroCoverPreset)) content.site.heroCoverPreset = DEFAULT_HERO_COVER_PRESET;
-    const validPhotoIds = new Set((content.photos || []).map((photo) => photo.id));
     if (content.site.heroPhotoId && !validPhotoIds.has(content.site.heroPhotoId)) delete content.site.heroPhotoId;
   }
 
@@ -115,6 +118,16 @@ export function normalizeContent(content) {
     }
     if (collection.entryInkBloom !== undefined) {
       collection.entryInkBloom = normalizeInkBloomConfig(collection.entryInkBloom);
+    }
+    if (collection.washiBackPhotoId !== undefined) {
+      const normalizedBackId = String(collection.washiBackPhotoId || "").trim();
+      if (!normalizedBackId || !validPhotoIds.has(normalizedBackId)) delete collection.washiBackPhotoId;
+      else collection.washiBackPhotoId = normalizedBackId;
+    }
+    if (collection.washiInkMode !== undefined) {
+      const mode = normalizeWashiInkMode(collection.washiInkMode);
+      if (mode === "auto") delete collection.washiInkMode;
+      else collection.washiInkMode = mode;
     }
   }
 
@@ -280,6 +293,15 @@ export function validateContentModel(content) {
     }
     if (collection.coverPhotoId && !collectionPhotoIds.has(collection.coverPhotoId)) {
       errors.push(`分类 ${collectionId} 的封面照片未同步到照片列表`);
+    }
+    if (collection.washiBackPhotoId !== undefined) {
+      const washiBackPhotoId = String(collection.washiBackPhotoId || "").trim();
+      if (washiBackPhotoId && !photoIds.has(washiBackPhotoId)) {
+        errors.push(`分类 ${collectionId} 的和纸底片照片不存在：${washiBackPhotoId}`);
+      }
+    }
+    if (collection.washiInkMode !== undefined && !isWashiInkMode(collection.washiInkMode)) {
+      errors.push(`分类 ${collectionId} 的和纸文字配色模式无效：${collection.washiInkMode}`);
     }
 
     const exhibitIds = new Set();

@@ -135,6 +135,7 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
         target.photoIds = target.photoIds.filter((photoId) => !deleted.has(photoId));
         for (const exhibit of target.exhibits) exhibit.works = exhibit.works.filter((photoId) => !deleted.has(photoId));
         if (deleted.has(target.coverPhotoId)) target.coverPhotoId = chapterPhotoIds(target)[0] || fallbackGlobalId;
+        if (deleted.has(target.washiBackPhotoId)) delete target.washiBackPhotoId;
       }
     });
     setSelectedPhotoIds([]);

@@ -43,7 +43,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-11-27T04:59:12.486Z"
+    "updatedAt": "2026-11-27T12:16:10.778Z"
   },
   "theme": {
     "paper": "#f7f5f0",
@@ -4705,7 +4705,7 @@
     {
       "id": "light-city-distance",
       "status": "published",
-      "coverPhotoId": "70",
+      "coverPhotoId": "115",
       "eyebrow": "",
       "titleJa": "光と街の\nあいだ",
       "titleZh": "光与城市\n之间",
@@ -4718,7 +4718,7 @@
       "introZh": "每一次行走，都把新的片段继续收录。",
       "density": "standard",
       "photoIds": [
-        "70",
+        "115",
         "159",
         "157",
         "158",
@@ -4731,7 +4731,6 @@
         "112",
         "113",
         "114",
-        "115",
         "84",
         "83",
         "82",
@@ -4744,6 +4743,7 @@
         "74",
         "73",
         "72",
+        "70",
         "69",
         "67",
         "65",
@@ -4992,7 +4992,8 @@
           "noteEn": ""
         }
       ],
-      "entryStyle": "editorial"
+      "entryStyle": "washi-veil",
+      "washiBackPhotoId": "155"
     },
     {
       "id": "collection-1791805501214",

@@ -3,6 +3,7 @@ export const DEFAULT_COLLECTION_ENTRY_STYLE = "editorial";
 export const COLLECTION_ENTRY_STYLE_IDS = Object.freeze([
   "editorial",
   "ink-bloom",
+  "washi-veil",
 ]);
 
 const collectionEntryStyleIds = new Set(COLLECTION_ENTRY_STYLE_IDS);
@@ -13,6 +14,17 @@ export function isCollectionEntryStyle(value) {
 
 export function normalizeCollectionEntryStyle(value) {
   return isCollectionEntryStyle(value) ? value : DEFAULT_COLLECTION_ENTRY_STYLE;
+}
+
+export const WASHI_INK_MODES = Object.freeze(["auto", "dark", "light"]);
+const washiInkModeSet = new Set(WASHI_INK_MODES);
+
+export function isWashiInkMode(value) {
+  return washiInkModeSet.has(value);
+}
+
+export function normalizeWashiInkMode(value) {
+  return isWashiInkMode(value) ? value : "auto";
 }
 
 export const INK_BLOOM_ORIENTATIONS = Object.freeze(["vertical", "horizontal"]);

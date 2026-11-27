@@ -126,6 +126,8 @@ test("collection ink-bloom entry style and workbench config normalize and valida
   assert.equal(isCollectionEntryStyle("editorial"), true);
   assert.equal(isCollectionEntryStyle("ink-bloom"), true);
   assert.equal(normalizeCollectionEntryStyle("ink-bloom"), "ink-bloom");
+  assert.equal(isCollectionEntryStyle("washi-veil"), true);
+  assert.equal(normalizeCollectionEntryStyle("washi-veil"), "washi-veil");
   assert.equal(normalizeCollectionEntryStyle("unknown"), "editorial");
 
   const draft = structuredClone(content);
@@ -173,6 +175,7 @@ test("collection ink-bloom entry style and workbench config normalize and valida
 
   const invalid = structuredClone(content);
   invalid.collections[0].entryStyle = "unsupported";
+  invalid.collections[0].washiBackPhotoId = "missing-photo-id";
   invalid.collections[0].entryInkBloom = {
     poem: "not-an-array",
     poemStyle: "not-an-object",
@@ -180,9 +183,17 @@ test("collection ink-bloom entry style and workbench config normalize and valida
   };
   const errors = validateContentModel(invalid).join("\n");
   assert.match(errors, /入口样式无效/);
+  assert.match(errors, /和纸底片照片不存在/);
   assert.match(errors, /入口墨迹显影诗句必须是数组/);
   assert.match(errors, /入口墨迹显影排版配置必须是对象/);
   assert.match(errors, /入口墨迹显影水印最多支持/);
+
+  const washiDraft = structuredClone(content);
+  washiDraft.collections[0].entryStyle = "washi-veil";
+  washiDraft.collections[0].washiBackPhotoId = washiDraft.photos[0].id;
+  assert.equal(normalizeContent(washiDraft).collections[0].washiBackPhotoId, washiDraft.photos[0].id);
+  washiDraft.collections[0].washiBackPhotoId = "missing-photo-id";
+  assert.equal(normalizeContent(washiDraft).collections[0].washiBackPhotoId, undefined);
 
   const defaults = normalizeInkBloomConfig(undefined);
   assert.equal(defaults.poem.length, 2);

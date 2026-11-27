@@ -1,0 +1,660 @@
+/* Gampi Washi Veil (雁皮 · 和纸叠影) — borderless seamless paper-melt into clear photo */
+.collection-overview__item--washi-veil {
+  display: block;
+}
+
+.washi-veil-stage {
+  --washi-vignette-rgb: 16, 15, 13;
+  --washi-shadow-ambient: rgba(24, 22, 19, 0.20);
+  --washi-shadow-contact: rgba(24, 22, 19, 0.09);
+  --washi-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --washi-ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --wv-title-color: #fbf9f5;
+  --wv-verse-color: rgba(251, 249, 245, 0.90);
+  --wv-en-color: rgba(248, 244, 236, 0.86);
+  --wv-meta-color: rgba(244, 239, 230, 0.78);
+  --wv-text-shadow: 0 1px 6px rgba(10, 9, 8, 0.24);
+  --wv-thread-color: #d94a3f;
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  width: 100%;
+  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.site-shell[data-theme-mode="dark"] .washi-veil-stage {
+  --washi-vignette-rgb: 10, 11, 13;
+  --washi-shadow-ambient: rgba(0, 0, 0, 0.54);
+  --washi-shadow-contact: rgba(0, 0, 0, 0.30);
+}
+
+/* Optional Studio manual dark-ink override for pure-bright photos */
+.washi-veil-stage[data-ink-mode="dark"] {
+  --washi-vignette-rgb: 247, 245, 240;
+  --wv-title-color: #1c1a18;
+  --wv-verse-color: #2c2925;
+  --wv-en-color: #3a3631;
+  --wv-meta-color: #4b4640;
+  --wv-text-shadow: none;
+  --wv-thread-color: var(--accent);
+}
+
+/* 1. Deep Atmospheric Plate (spans cols 1..9 to anchor left & center) */
+.washi-veil__back-wrap {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / span 9;
+  grid-row: 1;
+  will-change: transform;
+}
+
+.washi-veil__back-wrap .cover-drafting-frame__corner {
+  z-index: 6;
+  opacity: 0.58;
+  transition: opacity 420ms ease;
+}
+
+.washi-veil-stage:hover .washi-veil__back-wrap .cover-drafting-frame__corner,
+.washi-veil-stage:focus-visible .washi-veil__back-wrap .cover-drafting-frame__corner {
+  opacity: 0.92;
+}
+
+.washi-veil__back-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  clip-path: inset(0 0 0 0);
+  opacity: 1;
+  background: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  transition:
+    clip-path 920ms var(--washi-ease-silk),
+    opacity 480ms ease;
+}
+
+.washi-veil__back-media > .deferred-image-shell,
+.washi-veil__front-inner > .deferred-image-shell {
+  width: 100%;
+  height: 100%;
+}
+
+.washi-veil__back-media img,
+.washi-veil__front-inner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.washi-veil__back-media img {
+  transform: scale(1.024);
+  transition: transform 1.25s var(--washi-ease-silk);
+}
+
+.washi-veil-stage:hover .washi-veil__back-media img,
+.washi-veil-stage:focus-visible .washi-veil__back-media img {
+  transform: scale(1.004);
+}
+
+/* 2a. Whisper-thin optical film tone (zero blur, zero white haze; lifts cleanly on hover) */
+.washi-veil__tissue {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: rgba(var(--washi-vignette-rgb), 0.12);
+  opacity: 1;
+  transition: opacity 760ms var(--washi-ease-silk);
+  will-change: opacity;
+}
+
+.washi-veil-stage:hover .washi-veil__tissue,
+.washi-veil-stage:focus-visible .washi-veil__tissue {
+  opacity: 0;
+}
+
+/* 2b. Cinematic translucent dark vignette behind left typography:
+   Preserves 100% crispness and natural photo luminosity with zero milky washout */
+.washi-veil__paper-melt {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    96deg,
+    rgba(var(--washi-vignette-rgb), 0.56) 0%,
+    rgba(var(--washi-vignette-rgb), 0.38) 32%,
+    rgba(var(--washi-vignette-rgb), 0.14) 54%,
+    transparent 76%
+  );
+  transition: opacity 760ms var(--washi-ease-silk);
+}
+
+.washi-veil-stage:hover .washi-veil__paper-melt,
+.washi-veil-stage:focus-visible .washi-veil__paper-melt {
+  opacity: 0.86;
+}
+
+/* 3. Poetic Calligraphy — clean warm ivory ink over transparent film vignette */
+.washi-veil__calligraphy {
+  position: relative;
+  z-index: 4;
+  grid-column: 1 / span 5;
+  grid-row: 1;
+  align-self: center;
+  margin-bottom: 6%;
+  padding: 18px 0 18px clamp(26px, 3.6vw, 52px);
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 520ms var(--washi-ease-out);
+}
+
+.washi-veil__thread {
+  display: block;
+  width: 24px;
+  height: 1px;
+  background: var(--wv-thread-color);
+  margin-bottom: 22px;
+  opacity: 0.94;
+  transition: width 760ms var(--washi-ease-out), opacity 400ms ease;
+}
+
+.washi-veil-stage:hover .washi-veil__thread,
+.washi-veil-stage:focus-visible .washi-veil__thread {
+  width: 48px;
+  opacity: 1;
+}
+
+.washi-veil__title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(26px, 3vw, 40px);
+  font-weight: 400;
+  letter-spacing: 0.24em;
+  line-height: 1.44;
+  color: var(--wv-title-color);
+  text-shadow: var(--wv-text-shadow);
+}
+
+.washi-veil__verse {
+  margin: 18px 0 0;
+  max-width: 300px;
+  font-family: var(--serif);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 2;
+  letter-spacing: 0.14em;
+  color: var(--wv-verse-color);
+  text-shadow: var(--wv-text-shadow);
+}
+
+.washi-veil__sub {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+}
+
+.washi-veil__en {
+  font-family: "Cormorant Garamond", Georgia, var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(15.5px, 1.38vw, 19.5px);
+  letter-spacing: 0.08em;
+  color: var(--wv-en-color);
+  text-shadow: var(--wv-text-shadow);
+}
+
+.washi-veil__meta {
+  font-family: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  color: var(--wv-meta-color);
+  text-shadow: var(--wv-text-shadow);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* 4. Crisp Unveiled Foreground Print — anchored flush to col 12 */
+.washi-veil__front {
+  position: relative;
+  z-index: 4;
+  grid-column: 8 / -1;
+  grid-row: 1;
+  width: 86%;
+  justify-self: end;
+  margin-top: 22%;
+  aspect-ratio: 4 / 4.7;
+  background: color-mix(in srgb, var(--paper) 97%, #ffffff);
+  box-shadow:
+    0 2px 6px var(--washi-shadow-contact),
+    0 26px 56px -18px var(--washi-shadow-ambient);
+  will-change: transform, opacity;
+  transition: box-shadow 700ms var(--washi-ease-out), opacity 620ms ease;
+}
+
+.site-shell[data-theme-mode="dark"] .washi-veil__front {
+  background: #1b1e22;
+}
+
+.washi-veil__front-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 7%, var(--paper));
+}
+
+.washi-veil__front-inner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+}
+
+.washi-veil__front-inner img {
+  transform: scale(1.012);
+  transition: transform 1.25s var(--washi-ease-silk);
+}
+
+.washi-veil-stage:hover .washi-veil__front,
+.washi-veil-stage:focus-visible .washi-veil__front {
+  box-shadow:
+    0 5px 14px var(--washi-shadow-contact),
+    0 34px 72px -18px var(--washi-shadow-ambient);
+}
+
+.washi-veil-stage:hover .washi-veil__front-inner img,
+.washi-veil-stage:focus-visible .washi-veil__front-inner img {
+  transform: scale(1.036);
+}
+
+/* 5. Quiet Entry Cue — tucked cleanly on the bottom step beside the foreground print */
+.washi-veil__cue-area {
+  position: relative;
+  z-index: 5;
+  grid-column: 1 / span 7;
+  grid-row: 1;
+  align-self: end;
+  justify-self: end;
+  padding-bottom: 6px;
+  display: flex;
+  align-items: center;
+  transition: opacity 580ms 180ms ease;
+}
+
+.washi-veil__cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--serif);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--ink);
+  opacity: 0.84;
+  white-space: nowrap;
+  transition:
+    gap 340ms var(--washi-ease-out),
+    opacity 280ms ease,
+    border-color 320ms ease,
+    color 280ms ease;
+}
+
+.washi-veil__cue svg {
+  flex-shrink: 0;
+  transition: transform 340ms var(--washi-ease-out);
+}
+
+.washi-veil-stage:hover .washi-veil__cue,
+.washi-veil-stage:focus-visible .washi-veil__cue {
+  opacity: 1;
+  gap: 14px;
+  border-bottom-color: color-mix(in srgb, var(--accent) 76%, var(--ink));
+}
+
+.washi-veil-stage:hover .washi-veil__cue svg,
+.washi-veil-stage:focus-visible .washi-veil__cue svg {
+  transform: translate3d(2px, 2px, 0);
+}
+
+/* Scroll reveal matching 02-archive-motion & 11-ink-bloom */
+.collection-overview__item--washi-veil.reveal.is-motion-pending .washi-veil__back-media {
+  clip-path: inset(0 0 100% 0);
+  opacity: 0.22;
+}
+
+.collection-overview__item--washi-veil.reveal.is-motion-pending .washi-veil__front,
+.collection-overview__item--washi-veil.reveal.is-motion-pending .washi-veil__calligraphy,
+.collection-overview__item--washi-veil.reveal.is-motion-pending .washi-veil__cue-area {
+  opacity: 0;
+}
+
+.collection-overview__item--washi-veil.reveal.is-visible .washi-veil__back-media {
+  clip-path: inset(0 0 0 0);
+  opacity: 1;
+}
+
+.collection-overview__item--washi-veil.reveal.is-visible .washi-veil__front,
+.collection-overview__item--washi-veil.reveal.is-visible .washi-veil__calligraphy,
+.collection-overview__item--washi-veil.reveal.is-visible .washi-veil__cue-area {
+  opacity: 1;
+}
+
+/* Responsive adaptation */
+@media (max-width: 900px) {
+  .washi-veil__back-wrap {
+    grid-column: 1 / span 10;
+  }
+
+  .washi-veil__back-media {
+    aspect-ratio: 16 / 10.6;
+  }
+
+  .washi-veil__paper-melt {
+    background: linear-gradient(
+      128deg,
+      rgba(var(--washi-vignette-rgb), 0.58) 0%,
+      rgba(var(--washi-vignette-rgb), 0.36) 36%,
+      rgba(var(--washi-vignette-rgb), 0.12) 58%,
+      transparent 80%
+    );
+  }
+
+  .washi-veil__calligraphy {
+    grid-column: 1 / span 6;
+    padding: 24px 0 0 22px;
+    align-self: start;
+    margin-bottom: 0;
+  }
+
+  .washi-veil__front {
+    grid-column: 7 / -1;
+    width: 92%;
+    justify-self: end;
+    margin-top: 26%;
+    aspect-ratio: 4 / 4.7;
+  }
+
+  .washi-veil__cue-area {
+    grid-column: 1 / span 6;
+    grid-row: 1;
+    align-self: end;
+    justify-self: start;
+    padding-left: 22px;
+    padding-bottom: 6px;
+  }
+}
+
+@media (max-width: 640px) {
+  .washi-veil-stage {
+    row-gap: 0;
+  }
+
+  /* Compact staggered dual-photo stage on row 1 — both photos unobstructed & crystal clear */
+  .washi-veil__back-wrap {
+    grid-column: 1 / span 10;
+    grid-row: 1;
+  }
+
+  .washi-veil__back-media {
+    aspect-ratio: 16 / 11;
+  }
+
+  /* No dark vignette or haze needed on mobile since typography sits cleanly below on paper */
+  .washi-veil__tissue,
+  .washi-veil__paper-melt {
+    display: none;
+  }
+
+  .washi-veil__front {
+    grid-column: 7 / -1;
+    grid-row: 1;
+    width: 100%;
+    margin-top: 22%;
+    aspect-ratio: 4 / 4.5;
+    box-shadow:
+      0 2px 6px var(--washi-shadow-contact),
+      0 16px 36px -14px var(--washi-shadow-ambient);
+  }
+
+  /* Clean Japanese exhibition catalogue typography on warm gallery paper below the photos */
+  .washi-veil__calligraphy {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    align-self: start;
+    margin: 24px 0 0;
+    padding: 0;
+  }
+
+  .washi-veil__thread {
+    width: 22px;
+    margin-bottom: 14px;
+    background: var(--accent);
+  }
+
+  .washi-veil__title {
+    font-size: 22px;
+    letter-spacing: 0.16em;
+    line-height: 1.42;
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  .washi-veil__verse {
+    margin-top: 12px;
+    max-width: 100%;
+    font-size: 12.5px;
+    line-height: 1.9;
+    letter-spacing: 0.08em;
+    color: color-mix(in srgb, var(--ink) 74%, var(--paper));
+    text-shadow: none;
+  }
+
+  .washi-veil__sub {
+    margin-top: 10px;
+    gap: 4px 12px;
+  }
+
+  .washi-veil__en {
+    font-size: 14.5px;
+    color: var(--muted);
+    text-shadow: none;
+  }
+
+  .washi-veil__meta {
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    color: var(--muted);
+    text-shadow: none;
+  }
+
+  .washi-veil__cue-area {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    align-self: start;
+    justify-self: start;
+    margin-top: 20px;
+    padding: 0;
+  }
+
+  .washi-veil__cue {
+    gap: 8px;
+    padding-bottom: 5px;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+  }
+}
+
+@media (hover: none) {
+  .washi-veil__tissue {
+    opacity: 0.4;
+  }
+
+  .washi-veil-stage:active .washi-veil__front {
+    transform: scale(0.988);
+  }
+
+  .washi-veil-stage:active .washi-veil__cue {
+    opacity: 1;
+    border-bottom-color: color-mix(in srgb, var(--accent) 76%, var(--ink));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .washi-veil__back-media,
+  .washi-veil__back-media img,
+  .washi-veil__tissue,
+  .washi-veil__paper-melt,
+  .washi-veil__calligraphy,
+  .washi-veil__thread,
+  .washi-veil__front,
+  .washi-veil__front-inner img,
+  .washi-veil__cue,
+  .washi-veil__cue svg,
+  .collection-overview__item--washi-veil.reveal.is-motion-pending .washi-veil__back-media,
+  .collection-overview__item--washi-veil.reveal.is-visible .washi-veil__back-media {
+    transition: none !important;
+    clip-path: none !important;
+    opacity: 1 !important;
+  }
+}
+
+/* ==========================================================================
+   Shared Framing & Publisher Colophon Across Entry Styles
+   ========================================================================== */
+
+/* Unified CoverDraftingCorners, offset backing frame & crisp print edges */
+.washi-veil__back-wrap.cover-drafting-frame::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  z-index: 0;
+  inset: 12px -12px -12px 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  pointer-events: none;
+}
+
+@media (max-width: 960px) {
+  .washi-veil__back-wrap.cover-drafting-frame::before {
+    inset: 8px -8px -8px 8px;
+  }
+}
+
+.washi-veil__front {
+  outline: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.collection-overview__image .cover-drafting-frame__corner,
+.collection-overview__ink-stage .cover-drafting-frame__corner,
+.washi-veil__back-wrap .cover-drafting-frame__corner {
+  --cover-corner-final-opacity: 0.58;
+  opacity: 0.58;
+  transition: opacity 420ms ease, border-color 420ms ease;
+}
+
+.collection-overview__image .cover-drafting-frame__corner--start,
+.collection-overview__ink-stage .cover-drafting-frame__corner--start,
+.washi-veil__back-wrap .cover-drafting-frame__corner--start {
+  border-top-color: color-mix(in srgb, var(--accent) 34%, var(--draft-line-mid));
+  border-left-color: color-mix(in srgb, var(--accent) 34%, var(--draft-line-mid));
+}
+
+.collection-overview__image .cover-drafting-frame__corner--end,
+.collection-overview__ink-stage .cover-drafting-frame__corner--end,
+.washi-veil__back-wrap .cover-drafting-frame__corner--end {
+  border-right-color: color-mix(in srgb, var(--accent) 34%, var(--draft-line-mid));
+  border-bottom-color: color-mix(in srgb, var(--accent) 34%, var(--draft-line-mid));
+}
+
+.collection-overview__item--editorial:hover .collection-overview__image .cover-drafting-frame__corner,
+.collection-overview__item--editorial:focus-within .collection-overview__image .cover-drafting-frame__corner,
+.collection-overview__ink-stage:hover .cover-drafting-frame__corner,
+.collection-overview__ink-stage:focus-within .cover-drafting-frame__corner,
+.washi-veil-stage:hover .washi-veil__back-wrap .cover-drafting-frame__corner,
+.washi-veil-stage:focus-visible .washi-veil__back-wrap .cover-drafting-frame__corner {
+  opacity: 0.94;
+}
+
+.collection-overview__item--editorial:hover .collection-overview__image .cover-drafting-frame__corner--start,
+.collection-overview__item--editorial:focus-within .collection-overview__image .cover-drafting-frame__corner--start,
+.collection-overview__ink-stage:hover .cover-drafting-frame__corner--start,
+.collection-overview__ink-stage:focus-within .cover-drafting-frame__corner--start,
+.washi-veil-stage:hover .washi-veil__back-wrap .cover-drafting-frame__corner--start,
+.washi-veil-stage:focus-visible .washi-veil__back-wrap .cover-drafting-frame__corner--start {
+  border-top-color: color-mix(in srgb, var(--accent) 58%, var(--draft-line-mid));
+  border-left-color: color-mix(in srgb, var(--accent) 58%, var(--draft-line-mid));
+}
+
+.collection-overview__item--editorial:hover .collection-overview__image .cover-drafting-frame__corner--end,
+.collection-overview__item--editorial:focus-within .collection-overview__image .cover-drafting-frame__corner--end,
+.collection-overview__ink-stage:hover .cover-drafting-frame__corner--end,
+.collection-overview__ink-stage:focus-within .cover-drafting-frame__corner--end,
+.washi-veil-stage:hover .washi-veil__back-wrap .cover-drafting-frame__corner--end,
+.washi-veil-stage:focus-visible .washi-veil__back-wrap .cover-drafting-frame__corner--end {
+  border-right-color: color-mix(in srgb, var(--accent) 58%, var(--draft-line-mid));
+  border-bottom-color: color-mix(in srgb, var(--accent) 58%, var(--draft-line-mid));
+}
+
+/* Shared publisher colophon ("进入作品集 ↘") on editorial entries */
+.collection-overview__cue.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--serif);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  color: var(--ink);
+  opacity: 0.84;
+  transition:
+    gap 340ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 280ms ease,
+    border-color 320ms ease,
+    color 280ms ease;
+}
+
+.collection-overview__cue.text-link svg {
+  flex-shrink: 0;
+  transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.collection-overview__item--editorial:hover .collection-overview__cue.text-link,
+.collection-overview__cue.text-link:hover,
+.collection-overview__cue.text-link:focus-visible {
+  opacity: 1;
+  gap: 14px;
+  color: var(--ink);
+  border-bottom-color: color-mix(in srgb, var(--accent) 76%, var(--ink));
+}
+
+.collection-overview__item--editorial:hover .collection-overview__cue.text-link svg,
+.collection-overview__cue.text-link:hover svg,
+.collection-overview__cue.text-link:focus-visible svg {
+  transform: translate3d(2px, 2px, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection-overview__image .cover-drafting-frame__corner,
+  .collection-overview__ink-stage .cover-drafting-frame__corner,
+  .washi-veil__back-wrap .cover-drafting-frame__corner,
+  .collection-overview__cue.text-link,
+  .collection-overview__cue.text-link svg {
+    transition: none !important;
+  }
+}

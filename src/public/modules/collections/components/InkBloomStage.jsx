@@ -1199,7 +1199,7 @@ export function InkBloomStage({
       {embeddedInLink && entryCueLabel && (
         <span className="ukiyo-ink-cue" aria-hidden="true">
           <span>{entryCueLabel}</span>
-          <ArrowDownRight size={14} weight="thin" />
+          <ArrowDownRight size={15} weight="thin" />
         </span>
       )}
     </div>

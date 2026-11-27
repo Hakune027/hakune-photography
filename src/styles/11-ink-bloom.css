@@ -353,37 +353,37 @@
   z-index: 7;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 0 7px;
+  gap: 9px;
+  padding: 0 0 6px;
   border: 0;
   border-bottom: 1px solid currentColor;
   background: transparent;
-  color: var(--ib-cue-color, rgba(255, 255, 255, 0.78));
+  color: var(--ib-cue-color, rgba(255, 255, 255, 0.84));
   text-shadow: var(--ib-cue-shadow, 0 2px 14px rgba(14, 13, 11, 0.24));
   font-family: var(--serif);
-  font-size: clamp(10.5px, 1.05cqw, 11.5px);
-  letter-spacing: 0.12em;
+  font-size: 11px;
+  letter-spacing: 0.16em;
   line-height: 1;
   pointer-events: none;
-  opacity: 0.78;
+  opacity: 0.84;
   transition:
-    opacity 320ms var(--ib-ease),
-    gap 320ms var(--ib-ease),
-    color 260ms var(--ib-ease),
-    border-color 320ms var(--ib-ease),
+    opacity 280ms ease,
+    gap 340ms var(--ib-ease),
+    color 280ms ease,
+    border-color 320ms ease,
     text-shadow 260ms var(--ib-ease);
 }
 
 .ukiyo-ink-cue svg {
   flex-shrink: 0;
-  transition: transform 320ms var(--ib-ease);
+  transition: transform 340ms var(--ib-ease);
 }
 
 .collection-overview__ink-link:hover .ukiyo-ink-cue,
 .collection-overview__ink-link:focus-visible .ukiyo-ink-cue {
   opacity: 1;
-  gap: 15px;
-  border-bottom-color: color-mix(in srgb, var(--ib-vermilion) 72%, currentColor);
+  gap: 14px;
+  border-bottom-color: color-mix(in srgb, var(--ib-vermilion) 76%, currentColor);
 }
 
 .collection-overview__ink-link:hover .ukiyo-ink-cue svg,
@@ -410,19 +410,14 @@
   overflow: visible;
 }
 
-.collection-overview__ink-stage .cover-drafting-frame__corner {
-  --cover-corner-final-opacity: 0.48;
-  opacity: 0.48;
-}
-
-.collection-overview__ink-stage .cover-drafting-frame__corner--start {
-  border-top-color: color-mix(in srgb, var(--accent) 18%, var(--draft-line-mid));
-  border-left-color: color-mix(in srgb, var(--accent) 18%, var(--draft-line-mid));
-}
-
-.collection-overview__ink-stage .cover-drafting-frame__corner--end {
-  border-right-color: color-mix(in srgb, var(--accent) 18%, var(--draft-line-mid));
-  border-bottom-color: color-mix(in srgb, var(--accent) 18%, var(--draft-line-mid));
+.collection-overview__ink-stage.cover-drafting-frame::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  z-index: 0;
+  inset: 12px -12px -12px 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  pointer-events: none;
 }
 
 .collection-overview__ink-link {
@@ -483,13 +478,17 @@
 .collection-overview__ink-stage .ukiyo-ink-bloom {
   height: auto;
   aspect-ratio: 1220 / 540;
-  border-radius: 2px;
+  border-radius: 0;
   cursor: pointer;
 }
 
 @media (max-width: 960px) {
   .collection-overview__ink-stage {
     grid-column: 1 / -1;
+  }
+
+  .collection-overview__ink-stage.cover-drafting-frame::before {
+    inset: 8px -8px -8px 8px;
   }
 
   .collection-overview__ink-stage .ukiyo-ink-bloom {

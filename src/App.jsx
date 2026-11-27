@@ -487,7 +487,12 @@ export function App() {
     let cancelled = false;
     const warmMusicBox = () => {
       if (cancelled) return;
-      void loadMusicBoxModule().then((module) => module.prefetchMusicBoxTemplate?.()).catch(() => {});
+      void loadMusicBoxModule()
+        .then((module) => module.prefetchMusicBoxTemplate?.())
+        .then(() => {
+          if (!cancelled) setMusicBoxMounted(true);
+        })
+        .catch(() => {});
     };
     if (typeof window.requestIdleCallback === "function") {
       const idleId = window.requestIdleCallback(warmMusicBox, { timeout: 2500 });

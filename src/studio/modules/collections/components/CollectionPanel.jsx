@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { CaretDown, Layout, Plus, Trash } from "@phosphor-icons/react";
-import { normalizeCollectionEntryStyle } from "../../../../collection-entry-style.js";
+import { normalizeCollectionEntryStyle, normalizeWashiInkMode } from "../../../../collection-entry-style.js";
 import { chapterPhotoIds } from "../../../../content-model";
 import { latestPhotoDate } from "../../../../public/photo-utils";
 import { createDefaultExhibit, studioPublicNumberLabel, studioPublicNumberMap } from "../../../utils";
@@ -14,14 +14,23 @@ export function CollectionPanel({ draft, selectedId, mutate, setView, setSelecte
   const { language: uiLanguage, ui } = useStudioLanguage();
   const [language, setLanguage] = useState("zh");
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
+  const [washiBackPickerOpen, setWashiBackPickerOpen] = useState(false);
   const collection = draft.collections.find((item) => item.id === selectedId) || draft.collections[0];
   const update = (key, value) => mutate((next) => {
     const target = next.collections.find((item) => item.id === collection.id);
-    target[key] = value;
+    if (value === undefined) delete target[key];
+    else target[key] = value;
   });
   const usedPhotoIds = chapterPhotoIds(collection);
   const cover = draft.photos.find((photo) => photo.id === collection.coverPhotoId) || draft.photos[0];
   const photoMap = useMemo(() => new Map(draft.photos.map((photo) => [photo.id, photo])), [draft.photos]);
+  const autoWashiBack = useMemo(() => (
+    (collection.photoIds || [])
+      .map((photoId) => photoMap.get(photoId))
+      .find((photo) => photo && photo.id !== cover?.id) || cover
+  ), [collection.photoIds, cover, photoMap]);
+  const manualWashiBack = collection.washiBackPhotoId ? photoMap.get(collection.washiBackPhotoId) : null;
+  const washiBackPhoto = manualWashiBack || autoWashiBack;
   const updatedDate = useMemo(() => latestPhotoDate(collection, photoMap), [collection, photoMap]);
   const publicNumberMap = useMemo(() => studioPublicNumberMap(draft), [draft.collections, draft.photos]);
   const entryStyle = normalizeCollectionEntryStyle(collection.entryStyle);
@@ -88,6 +97,7 @@ export function CollectionPanel({ draft, selectedId, mutate, setView, setSelecte
           <SelectField label={ui("入口样式", "入口スタイル")} value={entryStyle} onChange={(value) => update("entryStyle", value)}>
             <option value="editorial">{ui("标准画册", "標準レイアウト")}</option>
             <option value="ink-bloom">{ui("浮世 · 墨迹显影", "浮世・墨跡現像")}</option>
+            <option value="washi-veil">{ui("雁皮 · 和纸叠影", "雁皮・和紙重ね")}</option>
           </SelectField>
           <SelectField label={ui("画面密度", "写真サイズと余白")} value={collection.density} onChange={(value) => update("density", value)}>
             <option value="air">{ui("余白 · 偏小", "余白 · 小さめ")}</option>
@@ -153,6 +163,46 @@ export function CollectionPanel({ draft, selectedId, mutate, setView, setSelecte
           </StudioCard>
         )}
 
+        {entryStyle === "washi-veil" && (
+          <StudioCard
+            title={ui("雁皮 · 和纸叠影", "雁皮・和紙重ね")}
+            action={manualWashiBack ? (
+              <button
+                className="studio-button studio-button--ghost"
+                type="button"
+                onClick={() => update("washiBackPhotoId", undefined)}
+              >
+                {ui("恢复自动选片", "自動選択に戻す")}
+              </button>
+            ) : null}
+          >
+            <div className="studio-collection-bar">
+              <button className="studio-collection-cover-picker-btn" type="button" onClick={() => setWashiBackPickerOpen(true)}>
+                <span className="studio-collection-cover-picker-btn__thumb">
+                  {washiBackPhoto && <img src={washiBackPhoto.thumbSrc || washiBackPhoto.src} alt="" />}
+                </span>
+                <span className="studio-collection-cover-picker-btn__info">
+                  <small>{manualWashiBack ? ui("和纸底片 · 已手动指定", "和紙背景写真・手動指定") : ui("和纸底片 · 当前自动配对", "和紙背景写真・自動ペア")}</small>
+                  <b>{washiBackPhoto?.zh || washiBackPhoto?.ja || washiBackPhoto?.en || ui("未命名", "名称未設定")}</b>
+                  <em>{ui("公开", "公開")} {studioPublicNumberLabel(publicNumberMap.get(washiBackPhoto?.id))} · {ui("索引", "索引")} {washiBackPhoto?.id || "—"}</em>
+                </span>
+                <CaretDown size={15} />
+              </button>
+              <div className="studio-collection-quick-controls">
+                <SelectField
+                  label={ui("文字配色", "文字配色")}
+                  value={normalizeWashiInkMode(collection.washiInkMode)}
+                  onChange={(value) => update("washiInkMode", value === "auto" ? undefined : value)}
+                >
+                  <option value="auto">{ui("自动感应底片明暗", "背景写真の明暗に自動適応")}</option>
+                  <option value="dark">{ui("浓墨 · 深色字", "濃墨・暗色文字")}</option>
+                  <option value="light">{ui("白瓷 · 浅色字", "白磁・明色文字")}</option>
+                </SelectField>
+              </div>
+            </div>
+          </StudioCard>
+        )}
+
         <StudioCard
           title={ui("章节", "章")}
           action={
@@ -195,6 +245,17 @@ export function CollectionPanel({ draft, selectedId, mutate, setView, setSelecte
           publicNumberMap={publicNumberMap}
           onSelect={(photoId) => update("coverPhotoId", photoId)}
           onClose={() => setCoverPickerOpen(false)}
+        />
+      )}
+
+      {washiBackPickerOpen && (
+        <CoverPhotoPicker
+          title={ui("选择和纸底片照片", "和紙背景写真を選択")}
+          photos={draft.photos}
+          value={washiBackPhoto?.id || ""}
+          publicNumberMap={publicNumberMap}
+          onSelect={(photoId) => update("washiBackPhotoId", photoId)}
+          onClose={() => setWashiBackPickerOpen(false)}
         />
       )}
     </div>
