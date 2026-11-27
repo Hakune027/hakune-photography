@@ -37,7 +37,10 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
     const revealDelay = 32;
     const revealDuration = revealDelay + 690;
     const coverAt = outlineDuration + coverDuration;
-    const startedAt = performance.now();
+    const maxWaitForRecordMs = 450;
+    const waitStartedAt = performance.now();
+    let startedAt = null;
+    let geometryReady = false;
     let frame = 0;
     let covered = false;
     let width = 0;
@@ -48,10 +51,22 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
     let radius = 0;
     let farthestCorner = 0;
 
-    const updateGeometry = () => {
+    const updateFarthestCorner = () => {
+      const spanWidth = Math.max(width, window.innerWidth);
+      const spanHeight = Math.max(height, window.innerHeight);
+      farthestCorner = Math.max(
+        Math.hypot(cx, cy),
+        Math.hypot(spanWidth - cx, cy),
+        Math.hypot(cx, spanHeight - cy),
+        Math.hypot(spanWidth - cx, spanHeight - cy),
+      );
+    };
+
+    const syncCanvasSize = () => {
       dpr = Math.min(2, window.devicePixelRatio || 1);
-      width = window.innerWidth;
-      height = window.innerHeight;
+      const rect = canvas.getBoundingClientRect();
+      width = rect.width || window.innerWidth;
+      height = rect.height || window.innerHeight;
       const pixelWidth = Math.round(width * dpr);
       const pixelHeight = Math.round(height * dpr);
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -59,56 +74,96 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
         canvas.height = pixelHeight;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
+      if (radius > 0) updateFarthestCorner();
+    };
 
+    const measureRecord = () => {
       const host = document.querySelector(".music-box-host");
-      const wasHidden = Boolean(host?.hidden);
-      const previousVisibility = host?.style.visibility || "";
+      const record = host?.shadowRoot?.querySelector("#rec");
+      if (!host || !record) return false;
+
+      const wasHidden = Boolean(host.hidden);
+      const previousVisibility = host.style.visibility;
+      const previousRight = host.style.right;
+      const previousWidth = host.style.width;
+      const previousHeight = host.style.height;
       if (wasHidden) {
+        // Measure at the full viewport dimensions the Music Box will occupy
+        // once the previous scrollable page unmounts at onCover.
         host.hidden = false;
         host.style.visibility = "hidden";
+        host.style.right = "auto";
+        host.style.width = `${window.innerWidth}px`;
+        host.style.height = `${window.innerHeight}px`;
       }
 
+      let measured = false;
       try {
-        const record = host?.shadowRoot?.querySelector("#rec");
-        const matrix = record?.getScreenCTM();
+        const matrix = record.getScreenCTM();
         if (matrix) {
-          // Use SVG user-space coordinates so parent scaling, the music-box
-          // layout, and the disc's own rotation all match the visible record.
-          cx = matrix.a * 300 + matrix.c * 300 + matrix.e;
-          cy = matrix.b * 300 + matrix.d * 300 + matrix.f;
-          radius = 286 * Math.hypot(matrix.a, matrix.b);
+          const nextRadius = 286 * Math.hypot(matrix.a, matrix.b);
+          if (Number.isFinite(nextRadius) && nextRadius > 0) {
+            // Use SVG user-space coordinates so parent scaling, the music-box
+            // layout, and the disc's own rotation all match the visible record.
+            cx = matrix.a * 300 + matrix.c * 300 + matrix.e;
+            cy = matrix.b * 300 + matrix.d * 300 + matrix.f;
+            radius = nextRadius;
+            measured = true;
+          }
         }
-      } catch { /* Use the component's responsive dimensions as a fallback. */ }
-
-      if (!radius) {
-        const mobile = width <= 820;
-        const diameter = mobile
-          ? Math.max(190, Math.min(width * 0.56, height * 0.33, 290))
-          : Math.max(240, Math.min(width * 0.345, height - 224, 480));
-        cx = mobile ? width / 2 : width * 0.25;
-        cy = mobile ? 84 + diameter * (22 / 600 + 0.5) + 34 : height / 2;
-        radius = diameter * (286 / 600);
+      } catch { /* Fall back to responsive dimensions if CTM is unavailable. */ } finally {
+        if (wasHidden) {
+          host.hidden = true;
+          host.style.visibility = previousVisibility;
+          host.style.right = previousRight;
+          host.style.width = previousWidth;
+          host.style.height = previousHeight;
+        }
       }
 
-      if (wasHidden) {
-        host.hidden = true;
-        host.style.visibility = previousVisibility;
-      }
-
-      farthestCorner = Math.max(
-        Math.hypot(cx, cy),
-        Math.hypot(width - cx, cy),
-        Math.hypot(cx, height - cy),
-        Math.hypot(width - cx, height - cy),
-      );
+      if (measured) updateFarthestCorner();
+      return measured;
     };
-    const resize = () => updateGeometry();
+
+    const applyFallbackGeometry = () => {
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      const mobile = viewportWidth <= 820;
+      const diameter = mobile
+        ? Math.max(190, Math.min(viewportWidth * 0.56, viewportHeight * 0.33, 290))
+        : Math.max(240, Math.min(viewportWidth * 0.345, viewportHeight - 224, 480));
+      cx = mobile ? viewportWidth / 2 : viewportWidth * 0.25;
+      cy = mobile ? 84 + diameter * (22 / 600 + 0.5) + 34 : viewportHeight / 2;
+      radius = diameter * (286 / 600);
+      updateFarthestCorner();
+    };
+
+    const resize = () => {
+      syncCanvasSize();
+      if (!measureRecord() && !geometryReady && startedAt !== null) {
+        applyFallbackGeometry();
+      }
+    };
 
     const paint = (now) => {
-      // The music box is fetched and mounted asynchronously. Re-read its real
-      // disc bounds during the transition so an early fallback measurement
-      // cannot leave the outline at the wrong size for the whole animation.
-      updateGeometry();
+      syncCanvasSize();
+
+      if (startedAt === null) {
+        // Wait for the asynchronously mounted music-box shadow DOM so the
+        // first stroke already uses the real disc bounds instead of jumping
+        // from an approximate fallback position mid-animation.
+        if (measureRecord()) {
+          geometryReady = true;
+          startedAt = now;
+        } else if (now - waitStartedAt >= maxWaitForRecordMs) {
+          applyFallbackGeometry();
+          startedAt = now;
+        } else {
+          frame = window.requestAnimationFrame(paint);
+          return;
+        }
+      }
+
       const elapsed = now - startedAt;
       ctx.clearRect(0, 0, width, height);
 
@@ -165,7 +220,7 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
       frame = window.requestAnimationFrame(paint);
     };
 
-    resize();
+    syncCanvasSize();
     window.addEventListener("resize", resize);
     frame = window.requestAnimationFrame(paint);
     return () => {

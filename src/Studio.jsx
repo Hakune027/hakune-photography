@@ -371,42 +371,98 @@ export function Studio() {
     <StudioLanguageProvider language={uiLanguage}>
     <div className="studio-shell" data-ui-language={uiLanguage} data-theme={uiTheme}>
       <aside className="studio-sidebar">
-        <div className="studio-brand"><span>HAKUNE</span><small>CONTENT STUDIO</small></div>
+        <div className="studio-brand">
+          <span>HAKUNE</span>
+          <small>STUDIO</small>
+        </div>
+
         <nav className="studio-primary-nav" aria-label={ui("Studio 功能", "Studio 機能")}>
-          {primaryViews.map((item) => { const Icon = item.icon; return <button className={view === item.id ? "is-active" : ""} type="button" onClick={() => setView(item.id)} key={item.id}><Icon size={18} weight="thin" /><span>{uiLanguage === "ja" ? item.labelJa : item.labelZh}</span></button>; })}
+          {primaryViews.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button className={view === item.id ? "is-active" : ""} type="button" onClick={() => setView(item.id)} key={item.id}>
+                <Icon size={17} weight={view === item.id ? "regular" : "light"} />
+                <span>{uiLanguage === "ja" ? item.labelJa : item.labelZh}</span>
+              </button>
+            );
+          })}
         </nav>
 
-        <div className="studio-tree-heading"><span>COLLECTIONS</span><button type="button" onClick={addCollection} aria-label={ui("新建分类", "作品集を追加")}><Plus size={15} /></button></div>
-        <CollectionTree draft={draft} activeCollectionId={activeCollection.id} activeExhibitId={activeExhibit?.id} view={view} selectCollection={selectCollection} setView={setView} setSelectedExhibitId={setSelectedExhibitId} mutate={mutate} />
-        <div className="studio-sidebar__footer"><span>LOCAL ONLY</span><small>Ctrl+S {ui("保存", "保存")} · Ctrl+Z {ui("撤销", "元に戻す")}</small></div>
+        <div className="studio-tree-heading">
+          <span>{ui("作品集", "作品集")}</span>
+          <button type="button" onClick={addCollection} aria-label={ui("新建分类", "作品集を追加")} title={ui("新建作品集", "作品集を追加")}>
+            <Plus size={14} />
+          </button>
+        </div>
+
+        <CollectionTree
+          draft={draft}
+          activeCollectionId={activeCollection.id}
+          activeExhibitId={activeExhibit?.id}
+          view={view}
+          selectCollection={selectCollection}
+          setView={setView}
+          setSelectedExhibitId={setSelectedExhibitId}
+          mutate={mutate}
+        />
+
+        <div className="studio-sidebar__footer">
+          <div className="studio-sidebar__prefs">
+            <div className="studio-ui-language-switch" role="group" aria-label={ui("编辑器界面语言", "エディター表示言語")}>
+              <button type="button" aria-pressed={uiLanguage === "zh"} onClick={() => setUiLanguage("zh")}>中</button>
+              <button type="button" aria-pressed={uiLanguage === "ja"} onClick={() => setUiLanguage("ja")}>日</button>
+            </div>
+            <div className="studio-ui-theme-switch" role="group" aria-label={ui("编辑器显示模式", "エディター表示モード")}>
+              <button type="button" aria-pressed={uiTheme === "light"} onClick={() => setUiTheme("light")} title={ui("浅色模式", "ライト")} aria-label={ui("浅色模式", "ライト")}><SunDim size={14} /></button>
+              <button type="button" aria-pressed={uiTheme === "dark"} onClick={() => setUiTheme("dark")} title={ui("暗色模式", "ダーク")} aria-label={ui("暗色模式", "ダーク")}><Moon size={14} /></button>
+            </div>
+          </div>
+          <small>Ctrl+S {ui("保存", "保存")} · Ctrl+Z {ui("撤销", "元に戻す")}</small>
+        </div>
       </aside>
 
       <main className="studio-main">
         <header className="studio-topbar">
-          <div className="studio-breadcrumb"><span>HAKUNE STUDIO</span><i>/</i><b>{viewLabels[view]}</b>{["collection", "chapter"].includes(view) && <><i>/</i><em>{(uiLanguage === "ja" ? activeCollection.titleJa : activeCollection.titleZh || activeCollection.titleJa).replace(/\n/g, " ")}</em></>}</div>
+          <div className="studio-breadcrumb">
+            <b>{viewLabels[view]}</b>
+            {["collection", "chapter"].includes(view) && (
+              <>
+                <i>/</i>
+                <em>{(uiLanguage === "ja" ? activeCollection.titleJa : activeCollection.titleZh || activeCollection.titleJa).replace(/\n/g, " ")}</em>
+              </>
+            )}
+            {view === "chapter" && activeExhibit && (
+              <>
+                <i>/</i>
+                <em>{uiLanguage === "ja" ? activeExhibit.ja : activeExhibit.zh || activeExhibit.ja}</em>
+              </>
+            )}
+          </div>
+
           <div className="studio-topbar__actions">
-            <div className="studio-ui-language-switch" role="group" aria-label={ui("编辑器界面语言", "エディター表示言語")}>
-              <span>UI</span>
-              <button type="button" aria-pressed={uiLanguage === "zh"} onClick={() => setUiLanguage("zh")}>中文</button>
-              <i>/</i>
-              <button type="button" aria-pressed={uiLanguage === "ja"} onClick={() => setUiLanguage("ja")}>日本語</button>
+            <div className="studio-history-actions">
+              <button type="button" onClick={undo} disabled={!historyRef.current.past.length} title={ui("撤销 Ctrl+Z", "元に戻す Ctrl+Z")} aria-label={ui("撤销", "元に戻す")}><ArrowLeft size={15} /></button>
+              <button type="button" onClick={redo} disabled={!historyRef.current.future.length} title={ui("重做 Ctrl+Shift+Z", "やり直す Ctrl+Shift+Z")} aria-label={ui("重做", "やり直す")}><ArrowRight size={15} /></button>
+              <button type="button" onClick={discardAllChanges} disabled={saveState === "saved" || saveState === "saving" || discarding || photoUploadActive} title={ui("取消所有修改", "すべての変更を破棄")} aria-label={ui("取消所有修改", "すべての変更を破棄")}><ArrowCounterClockwise size={15} /></button>
             </div>
-            <div className="studio-ui-theme-switch" role="group" aria-label={ui("编辑器显示模式", "エディター表示モード")}>
-              <span>THEME</span>
-              <button type="button" aria-pressed={uiTheme === "light"} onClick={() => setUiTheme("light")}><SunDim size={14} /><em>{ui("浅色", "ライト")}</em></button>
-              <i>/</i>
-              <button type="button" aria-pressed={uiTheme === "dark"} onClick={() => setUiTheme("dark")}><Moon size={14} /><em>{ui("暗色", "ダーク")}</em></button>
-            </div>
-            <div className="studio-history-actions"><button type="button" onClick={undo} disabled={!historyRef.current.past.length} title={ui("撤销 Ctrl+Z", "元に戻す Ctrl+Z")} aria-label={ui("撤销", "元に戻す")}><ArrowLeft size={15} /></button><button type="button" onClick={redo} disabled={!historyRef.current.future.length} title={ui("重做 Ctrl+Shift+Z", "やり直す Ctrl+Shift+Z")} aria-label={ui("重做", "やり直す")}><ArrowRight size={15} /></button><button type="button" onClick={discardAllChanges} disabled={saveState === "saved" || saveState === "saving" || discarding || photoUploadActive} title={ui("取消所有修改", "すべての変更を破棄")} aria-label={ui("取消所有修改", "すべての変更を破棄")}><ArrowCounterClockwise size={15} /></button></div>
-            <span className={`studio-save-state is-${saveState}`}>{saveState === "saved" && <Check size={14} />}{saveState === "dirty" ? ui("尚未保存", "未保存") : saveState === "saving" ? ui("保存中…", "保存中…") : saveState === "error" ? ui("保存失败", "保存失敗") : ui("已保存", "保存済み")}</span>
-            <button className={`studio-button studio-button--ghost ${previewOpen ? "is-active" : ""}`} type="button" onClick={() => setPreviewOpen((value) => !value)}><Eye size={16} /> {previewOpen ? ui("关闭预览", "プレビューを閉じる") : ui("打开预览", "プレビューを開く")}</button>
-            <a className="studio-button studio-button--ghost" href="/" target="_blank" rel="noreferrer"><ArrowsOut size={16} /> {ui("打开网站", "サイトを開く")}</a>
-            <button className="studio-button studio-button--primary" type="button" onClick={save} disabled={saveState === "saving" || saveState === "saved" || discarding || photoUploadActive}><FloppyDisk size={16} /> {ui("保存", "保存")}</button>
+            <span className={`studio-save-state is-${saveState}`}>
+              {saveState === "saved" && <Check size={13} />}
+              {saveState === "dirty" ? ui("未保存", "未保存") : saveState === "saving" ? ui("保存中…", "保存中…") : saveState === "error" ? ui("保存失败", "保存失敗") : ui("已保存", "保存済み")}
+            </span>
+            <button className={`studio-button studio-button--ghost ${previewOpen ? "is-active" : ""}`} type="button" onClick={() => setPreviewOpen((value) => !value)}>
+              <Eye size={15} /> {previewOpen ? ui("收起预览", "プレビューを閉じる") : ui("预览", "プレビュー")}
+            </button>
+            <a className="studio-button studio-button--ghost" href="/" target="_blank" rel="noreferrer" title={ui("在新标签页打开网站", "新しいタブでサイトを開く")}>
+              <ArrowsOut size={15} /> {ui("访问", "開く")}
+            </a>
+            <button className="studio-button studio-button--primary" type="button" onClick={save} disabled={saveState === "saving" || saveState === "saved" || discarding || photoUploadActive}>
+              <FloppyDisk size={15} /> {ui("保存", "保存")}
+            </button>
           </div>
         </header>
 
         <div className={`studio-workspace ${previewOpen ? "is-preview-open" : ""} ${previewExpanded ? "is-preview-expanded" : ""}`}>
-          <section className="studio-editor" ref={editorRef}>
+          <section className={`studio-editor ${view === "photos" ? "is-photos-view" : ""}`} ref={editorRef}>
             <div className="studio-view-stage" key={studioViewKey}>
               {view === "site" && <SitePanel draft={draft} mutate={mutate} />}
               {view === "collection" && <CollectionPanel draft={draft} selectedId={activeCollection.id} mutate={mutate} setView={setView} setSelectedExhibitId={setSelectedExhibitId} />}

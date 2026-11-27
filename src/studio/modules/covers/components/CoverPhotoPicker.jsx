@@ -37,7 +37,7 @@ export function CoverPhotoPicker({ photos, value, publicNumberMap, onSelect, onC
     <div className="studio-cover-picker" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="studio-cover-picker__dialog" role="dialog" aria-modal="true" aria-labelledby="studio-cover-picker-title">
         <header>
-          <div><span>COVER PHOTO</span><h2 id="studio-cover-picker-title">{ui("选择封面照片", "カバー写真を選択")}</h2></div>
+          <h2 id="studio-cover-picker-title">{ui("选择封面照片", "カバー写真を選択")}</h2>
           <button type="button" onClick={onClose} aria-label={ui("关闭", "閉じる")}><X size={18} /></button>
         </header>
         <label className="studio-cover-picker__search">
