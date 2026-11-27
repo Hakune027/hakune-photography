@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Check, ImageSquare, MagnifyingGlass, Trash, Uplo
 import { chapterPhotoIds } from "../../../../content-model";
 import { inputDate, prepareStudioPhotoFile, readPhotoMetadataFromFile } from "../../../lib/media/index.js";
 import { uploadStudioPhoto } from "../../../api.js";
-import { photoReplacementPatch } from "../photo-replacement.js";
+import { PHOTO_METADATA_KEYS, photoReplacementPatch } from "../photo-replacement.js";
 import {
   chapterKey,
   photoMatchesLibraryQuery,
@@ -153,7 +153,7 @@ export function PhotosPanel({ draft, selectedPhotoId, setSelectedPhotoId, mutate
       mutate((next) => {
         const photo = next.photos.find((item) => item.id === selected.id);
         if (!photo) return;
-        for (const key of ["date", "capturedAt", "camera", "focal35", "focal", "aperture", "shutter", "iso", "dimensions", "shape", "latitude", "longitude"]) {
+        for (const key of ["date", ...PHOTO_METADATA_KEYS]) {
           if (metadata[key] !== "" && metadata[key] !== null && metadata[key] !== undefined) photo[key] = metadata[key];
         }
       });

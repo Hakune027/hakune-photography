@@ -881,11 +881,6 @@
   to { transform: scaleX(1); opacity: 1; }
 }
 
-@keyframes archive-lightbox-copy {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 @media (max-width: 760px) {
   .archive-nav {
     animation-duration: 560ms;

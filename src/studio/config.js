@@ -1,7 +1,4 @@
 import { ChatCenteredDots, ImageSquare, SlidersHorizontal, MusicNotes } from "@phosphor-icons/react";
-import { normalizeHeroCoverPreset as normalizeSharedHeroCoverPreset } from "../hero-cover-presets.js";
-
-
 
 export const primaryViews = [
   { id: "site", labelZh: "网站设置", labelJa: "サイト設定", icon: SlidersHorizontal },
@@ -9,14 +6,6 @@ export const primaryViews = [
   { id: "music", labelZh: "音乐盒", labelJa: "音楽箱", icon: MusicNotes },
   { id: "social", labelZh: "互动管理", labelJa: "リアクション管理", icon: ChatCenteredDots },
 ];
-
-
-
-export const languageLabels = {
-  zh: { name: "简体中文", nameJa: "簡体中国語", hint: "默认语言", hintJa: "既定言語" },
-  ja: { name: "日本語", nameJa: "日本語", hint: "访客可切换", hintJa: "訪問者が切替可能" },
-  en: { name: "ENGLISH", nameJa: "ENGLISH", hint: "辅助信息", hintJa: "補助情報" },
-};
 
 
 
@@ -70,11 +59,6 @@ export const heroCoverPresets = {
     { id: "poster", label: "縦型ポスター", hint: "写真を中央に置き、見出しと情報を左右に分けます。" },
   ],
 };
-
-
-export function normalizeHeroCoverPreset(value) {
-  return normalizeSharedHeroCoverPreset(value);
-}
 
 
 

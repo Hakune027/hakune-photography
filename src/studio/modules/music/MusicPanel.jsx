@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, DotsSixVertical, MusicNotes, Trash, UploadSimple } from "@phosphor-icons/react";
 import { uploadStudioAudio } from "../../api.js";
+import { reorderById } from "../../utils";
 import { useStudioLanguage } from "../core/index.js";
 import { Field } from "../forms/index.js";
 import { PanelHeading, StudioCard } from "../layout/index.js";
@@ -57,11 +58,7 @@ export function MusicPanel({ draft, mutate }) {
     const to = tracks.findIndex((track) => track.id === targetId);
     if (from < 0 || to < 0) return;
     mutate((next) => {
-      const sourceIndex = (next.musicTracks || []).findIndex((track) => track.id === sourceId);
-      const targetIndex = (next.musicTracks || []).findIndex((track) => track.id === targetId);
-      if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return;
-      const [track] = next.musicTracks.splice(sourceIndex, 1);
-      next.musicTracks.splice(targetIndex, 0, track);
+      reorderById(next.musicTracks || [], sourceId, targetId);
     });
   };
 

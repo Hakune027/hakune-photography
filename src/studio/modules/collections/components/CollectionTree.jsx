@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, FolderOpen } from "@phosphor-icons/react";
 import { chapterPhotoIds } from "../../../../content-model";
+import { reorderById } from "../../../utils";
 import { useStudioLanguage } from "../../core/index.js";
 import { StatusPill } from "../../layout/index.js";
 
@@ -14,11 +15,7 @@ export function CollectionTree({ draft, activeCollectionId, activeExhibitId, vie
     const to = draft.collections.findIndex((item) => item.id === targetId);
     if (from < 0 || to < 0 || from === to) return;
     mutate((next) => {
-      const sourceIndex = next.collections.findIndex((item) => item.id === sourceId);
-      const targetIndex = next.collections.findIndex((item) => item.id === targetId);
-      if (sourceIndex < 0 || targetIndex < 0) return;
-      const [collection] = next.collections.splice(sourceIndex, 1);
-      next.collections.splice(targetIndex, 0, collection);
+      reorderById(next.collections, sourceId, targetId);
     });
   };
 

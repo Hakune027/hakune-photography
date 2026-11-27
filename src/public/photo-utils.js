@@ -1,5 +1,5 @@
-export { localizedName } from "../shared/localization.js";
 import { localizedName } from "../shared/localization.js";
+export { localizedName };
 export function findActiveCollection(content, collections = content.collections) {
   return collections.find((collection) => collection.id === content.site.defaultCollectionId) || collections[0];
 }

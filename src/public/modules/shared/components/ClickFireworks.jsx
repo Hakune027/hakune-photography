@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { getDeviceEnvironment } from "../../../../shared/device-environment.js";
+import { easeOutExpo } from "../utils/cursor-trail-math.js";
 
 const LIGHT_PALETTE = {
   particles: ["74, 68, 64", "138, 128, 118", "162, 126, 134", "187, 72, 62"],
@@ -55,12 +56,6 @@ function randomInt(min, max) {
 
 function randomRange(min, max) {
   return Math.random() * (max - min) + min;
-}
-
-function easeOutExpo(progress) {
-  if (progress <= 0) return 0;
-  if (progress >= 1) return 1;
-  return 1 - Math.pow(2, -10 * progress);
 }
 
 function pickWeightedColor(palette) {

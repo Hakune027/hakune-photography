@@ -1,4 +1,4 @@
-import { createImageCanvas, scaledBitmapSize } from "./canvas.js";
+import { createImageCanvas, scaledBitmapSize, withImageBitmap } from "./canvas.js";
 
 function opaqueBounds(context, width, height) {
   const pixels = context.getImageData(0, 0, width, height).data;
@@ -69,17 +69,14 @@ function drawScaledAsset(bitmap, maxSide) {
   return target.canvas;
 }
 
-export async function imageAssetDataUrl(file, {
+export function imageAssetDataUrl(file, {
   maxSide = 1200,
   outputType = "image/webp",
   quality = 0.9,
   square = false,
 } = {}) {
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  try {
+  return withImageBitmap(file, (bitmap) => {
     const canvas = square ? drawSquareAsset(bitmap, maxSide) : drawScaledAsset(bitmap, maxSide);
     return canvas.toDataURL(outputType, quality);
-  } finally {
-    bitmap.close();
-  }
+  });
 }

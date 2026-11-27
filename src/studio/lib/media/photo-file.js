@@ -1,14 +1,5 @@
-import { canvasDataUrl } from "./canvas.js";
+import { canvasDataUrl, withImageBitmap } from "./canvas.js";
 import { readPhotoFileMetadata } from "./exif.js";
-
-async function withImageBitmap(file, operation) {
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  try {
-    return await operation(bitmap);
-  } finally {
-    bitmap.close();
-  }
-}
 
 export function readPhotoMetadataFromFile(file) {
   return withImageBitmap(file, (bitmap) => readPhotoFileMetadata(file, bitmap));

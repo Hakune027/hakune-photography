@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { photoSocialService } from "../services/social-service.js";
-import { optimisticLikeSummary } from "../utils/social-model.js";
+import { normalizePhotoSocialSummary, optimisticLikeSummary } from "../utils/social-model.js";
 
 const summaryCache = new Map();
 const inflightRequests = new Map();
@@ -100,11 +100,7 @@ export function useLazyPhotoSocialSummary(photoId) {
 
     try {
       const result = await photoSocialService.setLiked(photoId, nextLiked);
-      const nextSummary = {
-        ...current,
-        liked: Boolean(result.liked),
-        likeCount: Number(result.likeCount) || 0,
-      };
+      const nextSummary = normalizePhotoSocialSummary({ ...current, ...result });
       summaryCache.set(photoId, nextSummary);
       setSummary(nextSummary);
     } catch {

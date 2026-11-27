@@ -3,7 +3,7 @@ import { CaretDown, Layout, Plus, Trash } from "@phosphor-icons/react";
 import { normalizeCollectionEntryStyle } from "../../../../collection-entry-style.js";
 import { chapterPhotoIds } from "../../../../content-model";
 import { latestPhotoDate } from "../../../../public/photo-utils";
-import { studioPublicNumberLabel, studioPublicNumberMap } from "../../../utils";
+import { createDefaultExhibit, studioPublicNumberLabel, studioPublicNumberMap } from "../../../utils";
 import { CoverPhotoPicker } from "../../covers/index.js";
 import { Field, SelectField } from "../../forms/index.js";
 import { LanguageTabs, PanelHeading, StatusPill, StudioCard } from "../../layout/index.js";
@@ -37,7 +37,7 @@ export function CollectionPanel({ draft, selectedId, mutate, setView, setSelecte
     const id = `chapter-${Date.now()}`;
     mutate((next) => {
       const target = next.collections.find((item) => item.id === collection.id);
-      target.exhibits.push({ id, type: "auto", ja: "新しい章", zh: "新的章节", en: "NEW CHAPTER", works: [], mark: "square", noteJa: "", noteZh: "", noteEn: "" });
+      target.exhibits.push(createDefaultExhibit(id));
     });
     setSelectedExhibitId(id);
     setView("chapter");

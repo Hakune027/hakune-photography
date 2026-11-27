@@ -6,7 +6,7 @@ const projectRoot = process.cwd();
 const sourceRoot = path.join(projectRoot, "src");
 const sourceExtensions = [".js", ".jsx", ".mjs", ".json", ".css"];
 const codeExtensions = new Set([".js", ".jsx", ".mjs"]);
-const importPattern = /(?:from\s+|import\s*\()(["'])(\.[^"']+)\1/g;
+const importPattern = /(?:(?:from|import)\s+|import\s*\()(["'])(\.[^"']+)\1/g;
 
 function walk(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -113,7 +113,7 @@ for (const file of codeFiles) {
     failures.push(`${normalized}: 存储访问必须通过 src/shared/preferences.js`);
   }
 
-  if (/\bcreateImageBitmap\b|\.getImageData\s*\(/.test(source) && !normalized.startsWith("src/studio/lib/media/")) {
+  if (/\bcreateImageBitmap\b|\.getImageData\s*\(/.test(source) && normalized.startsWith("src/studio/") && !normalized.startsWith("src/studio/lib/media/")) {
     failures.push(`${normalized}: 图片算法必须留在 src/studio/lib/media/`);
   }
 

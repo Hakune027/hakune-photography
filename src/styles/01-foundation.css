@@ -1504,11 +1504,6 @@ footer p { margin: 0; }
   to { transform: scaleY(1); }
 }
 
-@keyframes transition-screen-reveal {
-  from { transform: scaleY(1); }
-  to { transform: scaleY(0); }
-}
-
 @keyframes transition-screen-fade {
   from { opacity: 1; }
   to { opacity: 0; }
@@ -1519,8 +1514,6 @@ footer p { margin: 0; }
   to { opacity: 0; }
 }
 
-@keyframes lightbox-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes image-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes geometry-circle-float { 0% { transform: translate3d(-0.5vw, -0.5vh, 0) rotate(-4deg) scale(0.99); } 100% { transform: translate3d(1.2vw, 1vh, 0) rotate(5deg) scale(1.015); } }
 @keyframes geometry-square-float { 0% { transform: translate3d(0.5vw, -0.5vh, 0) rotate(18deg) scale(1.01); } 100% { transform: translate3d(-1.2vw, 1vh, 0) rotate(27deg) scale(0.985); } }
 @keyframes geometry-diamond-float { 0% { transform: translate3d(-0.5vw, 1vh, 0) rotate(40deg) scale(0.985); } 100% { transform: translate3d(1.2vw, -1vh, 0) rotate(49deg) scale(1.015); } }

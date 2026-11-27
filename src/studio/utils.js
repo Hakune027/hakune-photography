@@ -1,9 +1,31 @@
 import { createPublicPhotoNumberMap } from "../content-model.js";
 
-export { normalizeThemeMode } from "../shared/preferences.js";
-
-
 export const clone = (value) => structuredClone(value);
+
+export function createDefaultExhibit(id = `chapter-${Date.now()}`) {
+  return {
+    id,
+    type: "auto",
+    ja: "新しい章",
+    zh: "新的章节",
+    en: "NEW CHAPTER",
+    works: [],
+    mark: "square",
+    noteJa: "",
+    noteZh: "",
+    noteEn: "",
+  };
+}
+
+export function reorderById(list, sourceId, targetId) {
+  if (!Array.isArray(list) || !sourceId || !targetId || sourceId === targetId) return false;
+  const sourceIndex = list.findIndex((item) => item.id === sourceId);
+  const targetIndex = list.findIndex((item) => item.id === targetId);
+  if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return false;
+  const [moved] = list.splice(sourceIndex, 1);
+  list.splice(targetIndex, 0, moved);
+  return true;
+}
 
 
 

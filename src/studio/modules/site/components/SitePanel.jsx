@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { CaretDown, Check } from "@phosphor-icons/react";
+import { normalizeHeroCoverPreset } from "../../../../hero-cover-presets.js";
 import { defaultSiteIcon } from "../../../../site-assets";
-import { heroCoverPresets, normalizeHeroCoverPreset } from "../../../config";
+import { heroCoverPresets } from "../../../config";
 import { studioPublicNumberLabel, studioPublicNumberMap } from "../../../utils";
 import { AboutAvatarField, LocalImageAssetField } from "../../assets/index.js";
 import { HeroCoverPresetPreview, CoverPhotoPicker } from "../../covers/index.js";

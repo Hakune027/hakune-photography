@@ -127,13 +127,3 @@ export function createSocialClient(defaultOptions = {}) {
 }
 
 export const socialClient = createSocialClient();
-
-export const getPhotoSocial = (...arguments_) => socialClient.getPhotoSocial(...arguments_);
-export const setPhotoLiked = (...arguments_) => socialClient.setPhotoLiked(...arguments_);
-export const getPhotoComments = (...arguments_) => socialClient.getPhotoComments(...arguments_);
-export const submitPhotoComment = (...arguments_) => socialClient.submitPhotoComment(...arguments_);
-export const deleteOwnPhotoComment = (...arguments_) => socialClient.deleteOwnPhotoComment(...arguments_);
-export const getAdminSocialStats = (...arguments_) => socialClient.getAdminSocialStats(...arguments_);
-export const getAdminComments = (...arguments_) => socialClient.getAdminComments(...arguments_);
-export const updateAdminComment = (...arguments_) => socialClient.updateAdminComment(...arguments_);
-export const deleteAdminComment = (...arguments_) => socialClient.deleteAdminComment(...arguments_);

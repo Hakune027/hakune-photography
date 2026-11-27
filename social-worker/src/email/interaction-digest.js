@@ -53,11 +53,12 @@ function notificationConfig(env) {
   const from = cleanText(env.EMAIL_NOTIFY_FROM);
   const to = emailRecipients(env.EMAIL_NOTIFY_TO);
   if (!apiKey || !from || !to.length) return null;
+  const siteUrl = cleanText(env.SITE_PUBLIC_URL) || "https://www.hknterminal.top";
   return {
     apiKey,
     from,
     to,
-    siteUrl: cleanText(env.SITE_PUBLIC_URL) || "https://www.hknterminal.top",
+    siteUrl,
     likesEnabled: flagEnabled(env.EMAIL_NOTIFY_LIKES, true),
     commentsEnabled: flagEnabled(env.EMAIL_NOTIFY_COMMENTS, true),
     quietSeconds: boundedInteger(env.EMAIL_NOTIFY_BATCH_WINDOW_SECONDS, 300, 0, 3_600),
@@ -65,7 +66,7 @@ function notificationConfig(env) {
     maxEvents: boundedInteger(env.EMAIL_NOTIFY_BATCH_MAX_EVENTS, 500, 1, 2_000),
     commentPreviewLimit: boundedInteger(env.EMAIL_NOTIFY_COMMENT_PREVIEW_LIMIT, 40, 1, 200),
     thumbnailBaseUrl: cleanText(env.EMAIL_NOTIFY_THUMBNAIL_BASE_URL)
-      || `${(cleanText(env.SITE_PUBLIC_URL) || "https://www.hknterminal.top").replace(/\/$/, "")}/photos/studio/thumbs/`,
+      || `${siteUrl.replace(/\/$/, "")}/photos/studio/thumbs/`,
   };
 }
 

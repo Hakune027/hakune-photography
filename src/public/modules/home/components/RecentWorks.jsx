@@ -21,7 +21,7 @@ export function RecentWorks({ works, onOpen, language, publicNumberMap }) {
         description={language === "zh" ? "这里只展示少量最近作品。完整照片可以在作品集或全部照片中查看。" : "ここでは最近の写真だけを少し。すべての写真は作品集またはアーカイブから見ることができる。"}
       />
       <div className="recent-works__rows">
-        {rows.map((row, rowIndex) => {
+        {rows.map((row) => {
           const rowStyle = recentPairStyle(row);
 
           return (

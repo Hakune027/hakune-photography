@@ -33,11 +33,17 @@ function allowedOrigins(env) {
 
 
 
+function isAllowedOrigin(origin, env) {
+  if (!origin) return false;
+  if (/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(origin)) return true;
+  return allowedOrigins(env).includes(origin);
+}
+
+
+
 export function corsHeaders(request, env) {
   const origin = normalizeOrigin(request.headers.get("Origin") || "");
-  const allowed = allowedOrigins(env);
-  const localOrigin = /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(origin);
-  if (!origin || (!allowed.includes(origin) && !localOrigin)) return {};
+  if (!isAllowedOrigin(origin, env)) return {};
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET,POST,DELETE,PATCH,OPTIONS",
@@ -59,9 +65,7 @@ export function withCors(response, request, env) {
 
 export function validateCorsOrigin(request, env) {
   const origin = normalizeOrigin(request.headers.get("Origin") || "");
-  if (!origin) return true;
-  if (/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(origin)) return true;
-  return allowedOrigins(env).includes(origin);
+  return !origin || isAllowedOrigin(origin, env);
 }
 
 

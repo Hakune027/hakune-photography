@@ -1,4 +1,4 @@
-import { HttpError, json } from "./http.js";
+import { HttpError } from "./http.js";
 import { cleanText } from "./text.js";
 
 function visitorToken(request) {

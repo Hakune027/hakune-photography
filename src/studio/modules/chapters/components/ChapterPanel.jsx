@@ -15,7 +15,7 @@ import {
 } from "@phosphor-icons/react";
 import { getStudioExhibitType } from "../../../../exhibit-layout";
 import { exhibitTypeDescriptions, exhibitTypes, relatedLayoutPresets } from "../../../config";
-import { studioPublicNumberLabel, studioPublicNumberMap } from "../../../utils";
+import { createDefaultExhibit, studioPublicNumberLabel, studioPublicNumberMap } from "../../../utils";
 import { Field, SelectField } from "../../forms/index.js";
 import { LanguageTabs, PanelHeading, StudioCard } from "../../layout/index.js";
 import { useStudioLanguage } from "../../core/index.js";
@@ -35,11 +35,6 @@ export function ChapterPanel({ draft, selectedCollectionId, selectedExhibitId, s
   const exhibit = collection.exhibits.find((item) => item.id === selectedExhibitId) || collection.exhibits[0];
 
   useEffect(() => {
-    if (!collection.exhibits.length) return;
-    if (!collection.exhibits.some((item) => item.id === selectedExhibitId)) setSelectedExhibitId(collection.exhibits[0].id);
-  }, [collection.id, collection.exhibits, selectedExhibitId, setSelectedExhibitId]);
-
-  useEffect(() => {
     setSelectedRelatedPhotoIds([]);
     setRelatedGroupLayout("auto");
     setRelatedEditorOpen(false);
@@ -50,7 +45,7 @@ export function ChapterPanel({ draft, selectedCollectionId, selectedExhibitId, s
     const insertIndex = exhibit ? collection.exhibits.findIndex((item) => item.id === exhibit.id) + 1 : 0;
     mutate((next) => {
       const target = next.collections.find((item) => item.id === collection.id);
-      target.exhibits.splice(insertIndex, 0, { id, type: "auto", ja: "新しい章", zh: "新的章节", en: "NEW CHAPTER", works: [], mark: "square", noteJa: "", noteZh: "", noteEn: "" });
+      target.exhibits.splice(insertIndex, 0, createDefaultExhibit(id));
     });
     setSelectedExhibitId(id);
   };

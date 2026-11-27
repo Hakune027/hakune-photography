@@ -1,3 +1,11 @@
+import {
+  PUBLIC_MUSIC_LAST_TRACK_STORAGE_KEY,
+  PUBLIC_MUSIC_LEGACY_TRACK_STORAGE_KEY,
+  readStoredValue,
+  removeStoredValue,
+  writeStoredValue,
+} from "../../../shared/preferences.js";
+
 export function initializeMusicBox(musicRoot) {
   const nativeDocument = musicRoot.ownerDocument;
   const window = nativeDocument.defaultView;
@@ -918,15 +926,13 @@ export function initializeMusicBox(musicRoot) {
         }
 
         function saveLastTrack(track) {
-          try {
-            if (track && track.id) {
-              localStorage.setItem('hakune-music-last-track-v2', track.id);
-              localStorage.removeItem('hakune-music-last-track');
-            } else {
-              localStorage.removeItem('hakune-music-last-track-v2');
-              localStorage.removeItem('hakune-music-last-track');
-            }
-          } catch (e) {}
+          if (track && track.id) {
+            writeStoredValue(PUBLIC_MUSIC_LAST_TRACK_STORAGE_KEY, track.id);
+            removeStoredValue(PUBLIC_MUSIC_LEGACY_TRACK_STORAGE_KEY);
+          } else {
+            removeStoredValue(PUBLIC_MUSIC_LAST_TRACK_STORAGE_KEY);
+            removeStoredValue(PUBLIC_MUSIC_LEGACY_TRACK_STORAGE_KEY);
+          }
         }
 
         if (arm) {
@@ -1738,12 +1744,8 @@ export function initializeMusicBox(musicRoot) {
           }
           if (data.type !== "hakune-music-tracks") return;
           tracks = (data.tracks || []).map(function (track) { return { id: track.id || '', title: track.title || "", sub: track.artist || "HAKUNE ARCHIVE", dur: Number(track.duration) || 180, audioUrl: track.src, coverUrl: track.coverSrc || null }; });
-          var lastTrackId = '';
-          var lastTrackUrl = '';
-          try {
-            lastTrackId = localStorage.getItem('hakune-music-last-track-v2') || '';
-            lastTrackUrl = localStorage.getItem('hakune-music-last-track') || '';
-          } catch (e) {}
+          var lastTrackId = readStoredValue(PUBLIC_MUSIC_LAST_TRACK_STORAGE_KEY, '');
+          var lastTrackUrl = readStoredValue(PUBLIC_MUSIC_LEGACY_TRACK_STORAGE_KEY, '');
           var restoredIndex = tracks.findIndex(function (track) { return track.id && track.id === lastTrackId; });
           if (restoredIndex < 0 && lastTrackUrl) restoredIndex = tracks.findIndex(function (track) { return track.audioUrl === lastTrackUrl; });
           idx = restoredIndex >= 0 ? restoredIndex : 0; selectedIdx = idx; playing = false; swapping = false;

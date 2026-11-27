@@ -100,48 +100,10 @@
   text-overflow: ellipsis;
 }
 
-.studio-home-cover-photo__reset {
-  justify-self: start;
-  border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--studio-ink) 26%, transparent);
-  padding: 0 0 5px;
-  color: var(--studio-muted);
-  background: transparent;
-  font-size: 7px;
-  letter-spacing: .06em;
-  cursor: pointer;
-}
-
-.studio-home-cover-photo__reset:hover {
-  color: var(--studio-accent);
-  border-color: var(--studio-accent);
-}
-
 .studio-hero-presets {
   min-width: 0;
   display: grid;
   gap: 12px;
-}
-
-.studio-hero-presets__heading {
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.studio-hero-presets__heading span {
-  color: var(--studio-ink);
-  font-size: 8px;
-  font-weight: 500;
-  letter-spacing: .1em;
-}
-
-.studio-hero-presets__heading small {
-  color: var(--studio-muted);
-  font-size: 7px;
-  line-height: 1.6;
 }
 
 .studio-hero-preset-grid {

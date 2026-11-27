@@ -8,7 +8,7 @@ import {
 } from "../../../photo-utils";
 import { smoothScrollToSection } from "../../../route-utils";
 import { CoverDraftingCorners, DeferredImage, LoupeTitle } from "../../shared/index.js";
-import { resolveHeroCoverPreset } from "../utils/hero-cover.js";
+import { normalizeHeroCoverPreset } from "../../../../hero-cover-presets.js";
 
 export function HomeHero({ content, collection, heroWork, workCount, onOpen, onResume, resumeTarget, language, publicNumber }) {
   const displayTitle = publicPhotoTitle(heroWork, language, publicNumber);
@@ -20,7 +20,7 @@ export function HomeHero({ content, collection, heroWork, workCount, onOpen, onR
   const heroEnglishTitleLines = String(content.site.heroTitleEn || "").split(/\r?\n/);
 
   return (
-    <section className={`hero hero--${resolveHeroCoverPreset(content.site.heroCoverPreset)}`} id="top" aria-labelledby="hero-title">
+    <section className={`hero hero--${normalizeHeroCoverPreset(content.site.heroCoverPreset)}`} id="top" aria-labelledby="hero-title">
       <div className="hero__copy reveal">
         <p className="hero__eyebrow" lang={language === "zh" ? "zh-CN" : "ja"}>
           {language === "zh" ? content.site.heroEyebrowZh || content.site.heroEyebrow : content.site.heroEyebrow}

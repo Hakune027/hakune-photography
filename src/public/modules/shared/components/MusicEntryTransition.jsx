@@ -15,11 +15,11 @@ function strokeDisc(ctx, cx, cy, radius, progress, accent) {
   ctx.stroke();
 }
 
-export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "#b83b32", onCover, onComplete }) {
+export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "#b83b32", onStart, onCover, onComplete }) {
   const canvasRef = useRef(null);
-  const callbacksRef = useRef({ onCover, onComplete });
+  const callbacksRef = useRef({ onStart, onCover, onComplete });
   const colorsRef = useRef({ paper, accent });
-  callbacksRef.current = { onCover, onComplete };
+  callbacksRef.current = { onStart, onCover, onComplete };
   colorsRef.current = { paper, accent };
 
   useEffect(() => {
@@ -37,9 +37,10 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
     const revealDelay = 32;
     const revealDuration = revealDelay + 690;
     const coverAt = outlineDuration + coverDuration;
-    const maxWaitForRecordMs = 450;
+    const maxWaitForRecordMs = 90;
     const waitStartedAt = performance.now();
     let startedAt = null;
+    let startedNotified = false;
     let geometryReady = false;
     let frame = 0;
     let covered = false;
@@ -149,9 +150,8 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
       syncCanvasSize();
 
       if (startedAt === null) {
-        // Wait for the asynchronously mounted music-box shadow DOM so the
-        // first stroke already uses the real disc bounds instead of jumping
-        // from an approximate fallback position mid-animation.
+        // Wait briefly for the asynchronously mounted music-box shadow DOM so
+        // the first stroke uses the real disc bounds without stalling the entry.
         if (measureRecord()) {
           geometryReady = true;
           startedAt = now;
@@ -161,6 +161,10 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
         } else {
           frame = window.requestAnimationFrame(paint);
           return;
+        }
+        if (!startedNotified) {
+          startedNotified = true;
+          callbacksRef.current.onStart?.();
         }
       }
 

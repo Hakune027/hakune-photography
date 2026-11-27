@@ -287,10 +287,11 @@ export function App() {
       }
 
       if (nextRoute.page === "music" && currentRoute.page !== "music") {
+        const direction = pageTransitionDirection(currentRoute, nextRoute);
         setMusicBoxMounted(true);
         clearTransitionState();
-        playTransitionSound(pageTransitionDirection(currentRoute, nextRoute), false);
         if (reducedMotion.matches) {
+          playTransitionSound(direction, false);
           setMusicEntryPhase("all");
           commitRoute(nextRoute);
         }
@@ -298,6 +299,7 @@ export function App() {
           setMusicEntryPhase("prepare");
           setMusicEntryTransition({
             id: currentSequence,
+            onStart: () => playTransitionSound(direction, false),
             onCover: () => {
               setMusicEntryPhase("turntable");
               commitRoute(nextRoute);
@@ -897,6 +899,7 @@ export function App() {
         transition={musicEntryTransition}
         paper={resolvedTheme.paper}
         accent={resolvedTheme.accent}
+        onStart={musicEntryTransition?.onStart}
         onCover={musicEntryTransition?.onCover}
         onComplete={() => {
           setMusicEntryTransition(null);
@@ -965,8 +968,6 @@ export function App() {
         {route.page === "collection" && activeCollection && (
           <MemoCollectionPage
             collection={activeCollection}
-            collectionIndex={Math.max(0, visibleCollections.findIndex((collection) => collection.id === activeCollection.id))}
-            collectionCount={visibleCollections.length}
             photoMap={photoMap}
             onOpen={openWork}
             onSocialOpen={openExternalSocial}

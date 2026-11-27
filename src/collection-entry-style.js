@@ -64,59 +64,6 @@ export const INK_BLOOM_PRESETS = Object.freeze({
       { text: "16° Optical Refraction", style: "italic", pos: "mid-left", visible: true },
     ],
   }),
-  haiku: Object.freeze({
-    poem: ["朝雾漫过石阶", "风停在松针之间", "万物尚在梦中"],
-    poemStyle: {
-      orientation: "vertical",
-      position: "top-left",
-      font: "serif",
-      size: 23,
-      tracking: 0.42,
-      gap: 24,
-      inkTheme: "auto",
-      offsetX: 0,
-      offsetY: 0,
-    },
-    watermarks: [
-      { text: "朝 霧 抄", style: "mincho", pos: "bottom-right", visible: true },
-      { text: "STILLNESS IN MIST", style: "mono", pos: "top-right", visible: true },
-    ],
-  }),
-  cinema: Object.freeze({
-    poem: ["Between light and shadow,", "a quiet hour unfolds without sound."],
-    poemStyle: {
-      orientation: "horizontal",
-      position: "bottom-left",
-      font: "cormorant",
-      size: 26,
-      tracking: 0.08,
-      gap: 18,
-      inkTheme: "auto",
-      offsetX: 0,
-      offsetY: 0,
-    },
-    watermarks: [
-      { text: "SILVER HALIDE", style: "outline", pos: "top-left", visible: true },
-      { text: "Archive Study No. 04", style: "italic", pos: "bottom-right", visible: true },
-    ],
-  }),
-  minimal: Object.freeze({
-    poem: ["無題"],
-    poemStyle: {
-      orientation: "vertical",
-      position: "center",
-      font: "mincho",
-      size: 28,
-      tracking: 0.5,
-      gap: 22,
-      inkTheme: "auto",
-      offsetX: 0,
-      offsetY: 0,
-    },
-    watermarks: [
-      { text: "VOID / FORM", style: "mono", pos: "top-left", visible: true },
-    ],
-  }),
 });
 
 const orientationSet = new Set(INK_BLOOM_ORIENTATIONS);
