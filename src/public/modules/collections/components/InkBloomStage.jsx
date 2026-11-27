@@ -509,6 +509,8 @@ function createInkBloomController(root, initialOptions) {
   let cy = 0.5;
   let env = 0;
   let hover = false;
+  let touching = false;
+  let activeTouchId = -1;
   let pinned = !!options.pinned;
   let kbd = false;
   let draggable = !embeddedInLink && !!options.draggable;
@@ -528,7 +530,7 @@ function createInkBloomController(root, initialOptions) {
   root.classList.toggle("is-draggable", draggable);
 
   function syncClasses() {
-    root.classList.toggle("is-active", hover || pinned || kbd || dragging);
+    root.classList.toggle("is-active", hover || touching || pinned || kbd || dragging);
     root.classList.toggle("is-mobile-reveal", compactMq.matches);
     root.classList.toggle("is-touch-reveal", isTouchReveal());
   }
@@ -650,7 +652,7 @@ function createInkBloomController(root, initialOptions) {
     if (destroyed || !visible) return;
 
     const reduce = reduceMq.matches;
-    const active = hover || pinned || kbd || dragging;
+    const active = hover || touching || pinned || kbd || dragging;
     const k = reduce ? 1 : 0.09;
     let moving = false;
 
@@ -691,18 +693,18 @@ function createInkBloomController(root, initialOptions) {
 
     const compactLayout = compactMq.matches;
     const touchReveal = isTouchReveal();
-    const sx = (reduce || touchReveal) ? 0 : Math.min(14, W * 0.02);
-    const sy = (reduce || touchReveal) ? 0 : Math.min(9, H * 0.02);
-    const prismScale = compactLayout ? 1.035 : (touchReveal ? 1.045 : 1.06);
+    const sx = reduce ? 0 : (compactLayout ? Math.min(10, W * 0.015) : Math.min(14, W * 0.02));
+    const sy = reduce ? 0 : (compactLayout ? Math.min(6, H * 0.015) : Math.min(9, H * 0.02));
+    const prismScale = compactLayout ? 1.04 : 1.06;
     prismImg.style.transform = `translate3d(${fx(-nx * sx)}px,${fx(-ny * sy)}px,0) scale(${prismScale})`;
 
-    const floatAmp = (reduce || dragging || touchReveal) ? 0 : 1;
+    const floatAmp = (reduce || dragging) ? 0 : 1;
     const wmFx = nx * 22 * stageScale * floatAmp;
     const wmFy = ny * 14 * stageScale * floatAmp;
     watermark.style.transform = floatAmp ? `translate3d(${fx(wmFx)}px,${fx(wmFy)}px,0)` : "";
     const wmRefFx = wmFx - nx * sx * 0.72 * floatAmp;
     const wmRefFy = wmFy - ny * sy * 0.72 * floatAmp;
-    const wmRefScale = compactLayout ? 1.016 : (touchReveal ? 1.02 : 1.028);
+    const wmRefScale = compactLayout ? 1.016 : 1.028;
     watermarkRefracted.style.transform = floatAmp
       ? `translate3d(${fx(wmRefFx)}px,${fx(wmRefFy)}px,0) scale(${wmRefScale})`
       : (touchReveal ? `scale(${wmRefScale})` : "");
@@ -827,6 +829,14 @@ function createInkBloomController(root, initialOptions) {
   }
 
   on(root, "pointerdown", (e) => {
+    if (e.pointerType === "touch" && !draggable) {
+      touching = true;
+      activeTouchId = e.pointerId;
+      setPointer(e);
+      syncClasses();
+      wake();
+      return;
+    }
     if (!draggable || e.button !== 0) return;
     const hitWm = e.target && typeof e.target.closest === "function" ? e.target.closest(".ib-wm") : null;
     dragging = true;
@@ -864,7 +874,16 @@ function createInkBloomController(root, initialOptions) {
   });
 
   on(root, "pointerenter", (e) => {
-    if (e.pointerType === "touch" && !dragging) return;
+    if (e.pointerType === "touch") {
+      if (!dragging) {
+        touching = true;
+        activeTouchId = e.pointerId;
+      }
+      setPointer(e);
+      syncClasses();
+      wake();
+      return;
+    }
     hover = true;
     setPointer(e);
     syncClasses();
@@ -872,8 +891,16 @@ function createInkBloomController(root, initialOptions) {
   });
 
   on(root, "pointermove", (e) => {
-    if (e.pointerType === "touch" && !dragging) return;
-    if (!hover) {
+    if (e.pointerType === "touch" && !dragging) {
+      if (activeTouchId !== -1 && e.pointerId !== activeTouchId) return;
+      touching = true;
+      activeTouchId = e.pointerId;
+      setPointer(e);
+      syncClasses();
+      wake();
+      return;
+    }
+    if (!hover && e.pointerType !== "touch") {
       hover = true;
       syncClasses();
     }
@@ -901,10 +928,32 @@ function createInkBloomController(root, initialOptions) {
     wake();
   });
 
-  on(root, "pointerup", endDrag);
-  on(root, "pointerleave", leave);
+  on(root, "pointerup", (e) => {
+    endDrag();
+    if (e.pointerType === "touch" && (activeTouchId === -1 || e.pointerId === activeTouchId)) {
+      touching = false;
+      activeTouchId = -1;
+      syncClasses();
+      wake();
+    }
+  });
+  on(root, "pointerleave", (e) => {
+    if (e.pointerType === "touch") {
+      if (dragging) return;
+      if (activeTouchId === -1 || e.pointerId === activeTouchId) {
+        touching = false;
+        activeTouchId = -1;
+        syncClasses();
+        wake();
+      }
+      return;
+    }
+    leave();
+  });
   on(root, "pointercancel", () => {
     endDrag();
+    touching = false;
+    activeTouchId = -1;
     leave();
   });
 

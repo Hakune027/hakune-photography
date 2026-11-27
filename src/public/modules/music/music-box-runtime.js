@@ -522,6 +522,50 @@ export function initializeMusicBox(musicRoot) {
         audioEl.preload = 'metadata';
         var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var mutedUntilNeedleLands = false;
+        var playRequest = 0;
+
+        function resolveTrackSourceUrl(url) {
+          if (!url) return '';
+          try {
+            return new URL(url, nativeDocument.baseURI).href;
+          } catch (e) {
+            return String(url);
+          }
+        }
+
+        function requestAudioPlay(muted) {
+          var req = ++playRequest;
+          if (muted) {
+            audioEl.muted = true;
+            mutedUntilNeedleLands = true;
+          }
+          var playPromise;
+          try {
+            playPromise = audioEl.play();
+          } catch (e) {
+            if (muted && req === playRequest) {
+              audioEl.muted = false;
+              mutedUntilNeedleLands = false;
+            }
+            return;
+          }
+          if (playPromise && typeof playPromise.then === 'function') {
+            playPromise.then(function () {
+              if (req !== playRequest || !playing) {
+                audioEl.pause();
+                if (req === playRequest && mutedUntilNeedleLands) {
+                  audioEl.muted = false;
+                  mutedUntilNeedleLands = false;
+                }
+              }
+            }).catch(function () {
+              if (muted && req === playRequest) {
+                audioEl.muted = false;
+                mutedUntilNeedleLands = false;
+              }
+            });
+          }
+        }
   
         var ac = null, master, cGain, mediaSrc = null;
         var musicAnalyser = null, analyserData = null, innerBreath = 0, outerBreath = 0;
@@ -638,17 +682,18 @@ export function initializeMusicBox(musicRoot) {
               audioEl.muted = false;
               mutedUntilNeedleLands = false;
             }
-            audioEl.play().catch(function () {});
+            if (audioEl.paused) requestAudioPlay(false);
           }
         }
   
         function lifted() {
           settled = false;
+          playRequest += 1;
           if (ac && cGain) {
             cGain.gain.setTargetAtTime(0, ac.currentTime, 0.05);
           }
           if (!audioEl.paused) {
-            elapsed = audioEl.currentTime || elapsed;
+            if (Number.isFinite(audioEl.currentTime)) elapsed = audioEl.currentTime;
             audioEl.pause();
           }
         }
@@ -907,6 +952,7 @@ export function initializeMusicBox(musicRoot) {
           if (swapTimer2) { clearTimeout(swapTimer2); swapTimer2 = null; }
           if (swapTimer3) { clearTimeout(swapTimer3); swapTimer3 = null; }
           if (mutedUntilNeedleLands) {
+            playRequest += 1;
             audioEl.pause();
             audioEl.muted = false;
             mutedUntilNeedleLands = false;
@@ -988,12 +1034,7 @@ export function initializeMusicBox(musicRoot) {
             return;
           }
           if (playing) {
-            audioEl.muted = true;
-            mutedUntilNeedleLands = true;
-            audioEl.play().catch(function () {
-              audioEl.muted = false;
-              mutedUntilNeedleLands = false;
-            });
+            requestAudioPlay(true);
           }
   
           if (reduceMotion || newIdx === idx) {
@@ -1046,14 +1087,18 @@ export function initializeMusicBox(musicRoot) {
         function loadTrackSource(i, resetTime) {
           var tr = tracks[i];
           if (!tr) {
+            playRequest += 1;
             audioEl.pause();
             audioEl.removeAttribute('src');
             audioEl.load();
             elapsed = 0;
             return;
           }
-          if (audioEl.src !== tr.audioUrl) {
-            audioEl.src = tr.audioUrl;
+          var sourceUrl = resolveTrackSourceUrl(tr.audioUrl);
+          if (audioEl.src !== sourceUrl) {
+            playRequest += 1;
+            audioEl.pause();
+            audioEl.src = sourceUrl;
             audioEl.load();
           }
           if (resetTime) {
@@ -1180,14 +1225,12 @@ export function initializeMusicBox(musicRoot) {
               try { ac.resume(); } catch (e) {}
             }
             loadTrackSource(idx, false);
-            audioEl.muted = true;
-            mutedUntilNeedleLands = true;
-            audioEl.play().catch(function () {
-              audioEl.muted = false;
-              mutedUntilNeedleLands = false;
-            });
+            if (audioEl.readyState >= 1 && Math.abs((audioEl.currentTime || 0) - elapsed) > 0.25) {
+              try { audioEl.currentTime = elapsed; } catch (e) {}
+            }
+            requestAudioPlay(true);
           } else {
-            if (!audioEl.paused) elapsed = audioEl.currentTime || elapsed;
+            playRequest += 1;
             if (settled) lifted();
             else audioEl.pause();
             if (mutedUntilNeedleLands) {

@@ -514,6 +514,10 @@
   opacity: 0.72;
 }
 
+.ukiyo-ink-bloom.is-touch-reveal.is-active .ukiyo-prism-rim {
+  opacity: 0.9;
+}
+
 .ukiyo-ink-bloom.is-touch-reveal .ukiyo-prism-rim .rim-l,
 .ukiyo-ink-bloom.is-touch-reveal .ukiyo-prism-rim .rim-r {
   opacity: 0.68;
