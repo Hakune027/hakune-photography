@@ -159,40 +159,20 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
     };
 
     const isWideSnapEnabled = () => (
-      !reduceMq.matches && window.innerWidth >= 961
+      !reduceMq.matches && window.innerWidth >= 961 && deviceEnv.hoverCapable
     );
 
     const syncSnapState = () => {
       if (isAnimating) return;
+      delete root.dataset.collectionSnap;
       if (!isWideSnapEnabled()) {
-        delete root.dataset.collectionSnap;
         activeSnapIdx = -1;
         for (const item of getItems()) delete item.dataset.snapState;
         return;
       }
       const geom = measureSnapGeometry();
-      if (!geom) {
-        delete root.dataset.collectionSnap;
-        return;
-      }
+      if (!geom) return;
       applySnapStates(nearestSnapIndex(geom.targets, window.scrollY));
-
-      // Desktop mouse/trackpad uses the unified RAF wheel stepper; wide-screen touch
-      // devices (e.g. tablets in landscape) pre-arm native CSS mandatory snap
-      // slightly ahead of the boundary so fast finger flings never overshoot entry 0.
-      if (deviceEnv.hoverCapable) {
-        delete root.dataset.collectionSnap;
-        return;
-      }
-      const y = window.scrollY;
-      const first = geom.targets[0];
-      const last = geom.targets[geom.targets.length - 1];
-      const armMargin = geom.availHeight * 0.45;
-      if (y >= first - armMargin && y <= last + armMargin) {
-        root.dataset.collectionSnap = "mandatory";
-      } else {
-        delete root.dataset.collectionSnap;
-      }
     };
 
     const schedulePointerReleaseSettle = () => {
@@ -350,6 +330,12 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
 
     const unsubscribeEnv = subscribeDeviceEnvironment((nextEnv) => {
       deviceEnv = nextEnv;
+      if (!nextEnv.hoverCapable) {
+        window.clearTimeout(settleTimer);
+        cancelAnimatedScroll();
+        nativeTracker.reset();
+        gate.reset();
+      }
       syncSnapState();
     });
 
