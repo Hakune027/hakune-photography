@@ -269,9 +269,10 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
         gate.commit(now, deltaY, "item", durationMs);
         animateScrollTo(step.targetScrollY, { durationMs, easing: "out" });
       } else if (step.mode === "exit-top" || step.mode === "exit-bottom") {
-        const durationMs = 440;
+        const dist = Math.abs(step.targetScrollY - currentY);
+        const durationMs = Math.round(Math.max(460, Math.min(640, 380 + dist * 0.3)));
         gate.commit(now, deltaY, step.mode, durationMs);
-        animateScrollTo(step.targetScrollY, { durationMs, easing: "out" });
+        animateScrollTo(step.targetScrollY, { durationMs, easing: "in-out" });
       } else {
         const durationMs = 640;
         gate.commit(now, deltaY, "item", durationMs);
