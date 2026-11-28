@@ -72,11 +72,13 @@ export function resolveCollectionWheelStep({
   const lastTarget = targets[n - 1];
   const settleTolerance = 28;
   const entryCatchMargin = Math.min(availHeight * 0.32, 260);
+  const maxLookahead = Math.min(availHeight * 0.34, 280);
 
   // 1. Above the first collection stage
   if (scrollY < firstTarget - 12) {
     if (deltaY > 0) {
-      const furthestY = Math.max(scrollY, Number.isFinite(projectedScrollY) ? projectedScrollY : scrollY);
+      const rawProjected = Number.isFinite(projectedScrollY) ? projectedScrollY : scrollY + deltaY;
+      const furthestY = Math.min(scrollY + maxLookahead, Math.max(scrollY, rawProjected));
       if (furthestY >= firstTarget - entryCatchMargin) {
         return { targetScrollY: firstTarget, mode: "item", index: 0 };
       }
@@ -87,7 +89,8 @@ export function resolveCollectionWheelStep({
   // 2. Below the last collection stage (e.g. inside RecentWorks / Footer)
   if (scrollY > lastTarget + 12) {
     if (deltaY < 0) {
-      const furthestY = Math.min(scrollY, Number.isFinite(projectedScrollY) ? projectedScrollY : scrollY);
+      const rawProjected = Number.isFinite(projectedScrollY) ? projectedScrollY : scrollY + deltaY;
+      const furthestY = Math.max(scrollY - maxLookahead, Math.min(scrollY, rawProjected));
       if (furthestY <= lastTarget + entryCatchMargin) {
         return { targetScrollY: lastTarget, mode: "item", index: n - 1 };
       }

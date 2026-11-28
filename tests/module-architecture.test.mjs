@@ -292,7 +292,7 @@ test("collection snap stepper advances strictly one entry per gesture and releas
   assert.equal(normalizeWheelDeltaY(1, 2, 800), 800);
 
   const tracker = createNativeWheelTracker(240, 1.2);
-  let scrollY = 200;
+  let scrollY = 380;
   let caughtStep = null;
   for (let i = 0; i < 6; i += 1) {
     const now = 100 + i * 20;
@@ -304,13 +304,13 @@ test("collection snap stepper advances strictly one entry per gesture and releas
       break;
     }
     tracker.record(now, scrollY, 100);
-    scrollY += 25; // compositor lags behind queued wheel ticks
+    scrollY += 40; // compositor lags behind queued wheel ticks
   }
-  assert.ok(caughtStep && caughtStep.scrollY < 400);
+  assert.ok(caughtStep && caughtStep.scrollY >= 460 && caughtStep.scrollY < 700);
   assert.deepEqual(caughtStep.step, { targetScrollY: 1000, mode: "item", index: 0 });
 
   // Same predictive catch when flicking upward from RecentWorks below
-  let upScrollY = 4150;
+  let upScrollY = 4020;
   let caughtUp = null;
   for (let i = 0; i < 6; i += 1) {
     const now = 500 + i * 20;
@@ -322,9 +322,9 @@ test("collection snap stepper advances strictly one entry per gesture and releas
       break;
     }
     tracker.record(now, upScrollY, -100);
-    upScrollY -= 25;
+    upScrollY -= 40;
   }
-  assert.ok(caughtUp && caughtUp.upScrollY > 3950);
+  assert.ok(caughtUp && caughtUp.upScrollY <= 3940 && caughtUp.upScrollY > 3700);
   assert.deepEqual(caughtUp.step, { targetScrollY: 3400, mode: "item", index: 3 });
 
   // Small decaying trackpad inertia tail is absorbed briefly; continuous mouse wheel notches never lock up

@@ -91,34 +91,52 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
     const animateScrollTo = (targetY, { durationMs = 640, easing = "in-out" } = {}) => {
       cancelAnimatedScroll();
       nativeTracker.reset();
-      const startY = window.scrollY;
-      const distance = targetY - startY;
-      if (Math.abs(distance) < 2) {
+      const initialY = window.scrollY;
+      if (Math.abs(targetY - initialY) < 2) {
         clampScrollInstant(targetY);
         return;
       }
+      const direction = targetY >= initialY ? 1 : -1;
       isAnimating = true;
       prevScrollBehavior = root.style.scrollBehavior;
       root.style.scrollBehavior = "auto";
-      // Synchronously cancel any queued browser compositor smooth-wheel momentum
-      // so this RAF glide owns 100% of the motion with zero overshoot or pull-back.
-      window.scrollTo({ top: startY, left: 0, behavior: "instant" });
-      lastScrollY = startY;
-      const startTime = performance.now();
+      let startY = null;
+      let startTime = null;
+      let lastFrameY = initialY;
 
       const tick = (now) => {
-        const progress = Math.min(1, (now - startTime) / durationMs);
+        const actualY = window.scrollY;
+        if (startY === null) {
+          startY = direction > 0
+            ? Math.min(targetY, Math.max(initialY, actualY))
+            : Math.max(targetY, Math.min(initialY, actualY));
+          lastFrameY = startY;
+          startTime = now - 16;
+        } else if (direction > 0 ? actualY > lastFrameY : actualY < lastFrameY) {
+          lastFrameY = direction > 0 ? Math.min(targetY, actualY) : Math.max(targetY, actualY);
+        }
+
+        const distance = targetY - startY;
+        const progress = Math.min(1, Math.max(0, (now - startTime) / durationMs));
         const eased = easing === "out"
           ? 1 - Math.pow(1 - progress, 3)
           : (progress < 0.5
               ? 4 * progress * progress * progress
               : 1 - Math.pow(-2 * progress + 2, 3) / 2);
-        const nextY = progress < 1 ? Math.round(startY + distance * eased) : targetY;
+        const rawNextY = progress < 1 ? Math.round(startY + distance * eased) : targetY;
+        const nextY = direction > 0
+          ? Math.min(targetY, Math.max(lastFrameY, rawNextY))
+          : Math.max(targetY, Math.min(lastFrameY, rawNextY));
+        lastFrameY = nextY;
         lastScrollY = nextY;
-        window.scrollTo(0, nextY);
-        if (progress < 1) {
+        window.scrollTo({ top: nextY, left: 0, behavior: "instant" });
+        if (progress < 1 && Math.abs(targetY - nextY) >= 1) {
           scrollRaf = window.requestAnimationFrame(tick);
         } else {
+          if (nextY !== targetY) {
+            lastScrollY = targetY;
+            window.scrollTo({ top: targetY, left: 0, behavior: "instant" });
+          }
           scrollRaf = 0;
           isAnimating = false;
           if (prevScrollBehavior !== null) {
@@ -293,33 +311,47 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
       const prevY = lastScrollY;
       lastScrollY = currentY;
 
-      // Last-resort guardrail: if a non-prevented wheel coast still crosses the
-      // snap boundary (e.g. OS-level acceleration), pin it to the boundary immediately.
+      // Catch passive wheel-driven compositor coasts inside a pre-boundary braking
+      // zone so they smoothly decelerate onto first/last target without overshooting.
+      const now = performance.now();
       if (
         isWideSnapEnabled()
         && deviceEnv.hoverCapable
         && !isAnimating
         && !isPointerActive
-        && performance.now() - lastWheelEventAt < 600
+        && now - lastWheelEventAt < 650
       ) {
         const geom = measureSnapGeometry();
         if (geom) {
           const first = geom.targets[0];
           const last = geom.targets[geom.targets.length - 1];
-          if (prevY < first - 4 && currentY >= first) {
+          const brakeMargin = Math.min(geom.availHeight * 0.24, 190);
+          if (currentY > prevY && prevY < first - 4 && currentY >= first - brakeMargin) {
             window.clearTimeout(settleTimer);
             nativeTracker.reset();
-            clampScrollInstant(first);
             applySnapStates(0);
-            gate.commit(performance.now(), 100, "item", 420);
+            if (currentY >= first) {
+              clampScrollInstant(first);
+              gate.commit(now, 100, "item", 380);
+            } else {
+              const durationMs = Math.round(Math.max(220, Math.min(360, 160 + (first - currentY) * 0.9)));
+              gate.commit(now, 100, "item", durationMs);
+              animateScrollTo(first, { durationMs, easing: "out" });
+            }
             return;
           }
-          if (prevY > last + 4 && currentY <= last) {
+          if (currentY < prevY && prevY > last + 4 && currentY <= last + brakeMargin) {
             window.clearTimeout(settleTimer);
             nativeTracker.reset();
-            clampScrollInstant(last);
             applySnapStates(geom.targets.length - 1);
-            gate.commit(performance.now(), -100, "item", 420);
+            if (currentY <= last) {
+              clampScrollInstant(last);
+              gate.commit(now, -100, "item", 380);
+            } else {
+              const durationMs = Math.round(Math.max(220, Math.min(360, 160 + (currentY - last) * 0.9)));
+              gate.commit(now, -100, "item", durationMs);
+              animateScrollTo(last, { durationMs, easing: "out" });
+            }
             return;
           }
         }
