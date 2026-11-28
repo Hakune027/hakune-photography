@@ -188,6 +188,17 @@ html[data-motion-system="stable"] .motion-root .work-card__image.is-motion-pendi
   opacity: 0;
 }
 
+/* Keep deferred photographs closed until DeferredImage marks them loaded so
+   revealing the placeholder container never flashes unclipped pixels first. */
+html[data-motion-system="stable"] .motion-root .hero__image .deferred-image-shell > img:not(.is-loaded),
+html[data-motion-system="stable"] .motion-root .collection-hero__image .deferred-image-shell > img:not(.is-loaded),
+html[data-motion-system="stable"] .motion-root .collection-overview__item .collection-overview__image .deferred-image-shell > img:not(.is-loaded),
+html[data-motion-system="stable"] .motion-root .recent-card > button .deferred-image-shell > img:not(.is-loaded),
+html[data-motion-system="stable"] .motion-root .work-card__image .deferred-image-shell > img:not(.is-loaded) {
+  clip-path: inset(0 0 100% 0);
+  opacity: 0;
+}
+
 /* The two archive index rails now enter as one restrained sequence. */
 html[data-motion-system="stable"] .motion-root .archive-index-bar.reveal {
   transition:

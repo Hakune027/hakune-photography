@@ -33,8 +33,16 @@ import {
 } from "../src/public/share-utils.js";
 import {
   easeOutExpo,
+  resolveRectBoundaryCrossing,
   stepSpringPoint,
 } from "../src/public/modules/shared/utils/cursor-trail-math.js";
+import {
+  createNativeWheelTracker,
+  createWheelStepGate,
+  nearestSnapIndex,
+  normalizeWheelDeltaY,
+  resolveCollectionWheelStep,
+} from "../src/public/modules/collections/utils/collection-snap.js";
 
 
 test("Studio language helpers remain pure and normalize unsupported values", () => {
@@ -208,7 +216,7 @@ test("photo share links preserve the public hash route and reopen a specific pho
 });
 
 
-test("cursor trail spring helper converges smoothly with expo easing bounds", () => {
+test("cursor trail spring and photo boundary crossing helpers pin fast swipes to rect edges", () => {
   let spring = { x: 0, y: 0, vx: 0, vy: 0, speed: 0 };
   for (let frame = 0; frame < 12; frame += 1) {
     spring = stepSpringPoint(spring, 120, 40, 1 / 60);
@@ -218,4 +226,119 @@ test("cursor trail spring helper converges smoothly with expo easing bounds", ()
   assert.equal(easeOutExpo(0), 0);
   assert.equal(easeOutExpo(1), 1);
   assert.ok(easeOutExpo(0.5) > 0.9);
+
+  const rect = { left: 200, right: 500, top: 100, bottom: 400 };
+  const entry = resolveRectBoundaryCrossing(50, 200, 350, 200, rect, true);
+  assert.deepEqual(entry, { x: 200, y: 200 });
+
+  const exit = resolveRectBoundaryCrossing(450, 250, 700, 250, rect, false);
+  assert.deepEqual(exit, { x: 500, y: 250 });
+});
+
+
+test("collection snap stepper advances strictly one entry per gesture and releases outside bounds", () => {
+  const targets = [1000, 1800, 2600, 3400];
+  const common = {
+    targets,
+    listEndScrollY: 4200,
+    sectionTopScrollY: 740,
+    maxScrollY: 6000,
+    availHeight: 800,
+  };
+
+  assert.equal(nearestSnapIndex(targets, 1760), 1);
+
+  // Far above in HomeHero -> untouched native scroll
+  assert.equal(resolveCollectionWheelStep({ ...common, scrollY: 200, deltaY: 100 }), null);
+
+  // Approaching first entry -> snaps onto entry 0
+  assert.deepEqual(resolveCollectionWheelStep({ ...common, scrollY: 740, deltaY: 100 }), {
+    targetScrollY: 1000,
+    mode: "item",
+    index: 0,
+  });
+
+  // Settled on entry 0, strong wheel delta -> still steps strictly +1 to entry 1
+  assert.deepEqual(resolveCollectionWheelStep({ ...common, scrollY: 1000, deltaY: 640 }), {
+    targetScrollY: 1800,
+    mode: "item",
+    index: 1,
+  });
+
+  // Settled on last entry, scrolling down -> exits cleanly to RecentWorks
+  assert.deepEqual(resolveCollectionWheelStep({ ...common, scrollY: 3400, deltaY: 120 }), {
+    targetScrollY: 4200,
+    mode: "exit-bottom",
+    index: -1,
+  });
+
+  // Settled on entry 0, scrolling up -> exits cleanly to section intro
+  assert.deepEqual(resolveCollectionWheelStep({ ...common, scrollY: 1000, deltaY: -120 }), {
+    targetScrollY: 740,
+    mode: "exit-top",
+    index: -1,
+  });
+
+  // Approaching last entry from RecentWorks below -> snaps cleanly onto last entry only when close
+  assert.equal(resolveCollectionWheelStep({ ...common, scrollY: 4000, deltaY: -120 }), null);
+  assert.deepEqual(resolveCollectionWheelStep({ ...common, scrollY: 3640, deltaY: -120 }), {
+    targetScrollY: 3400,
+    mode: "item",
+    index: 3,
+  });
+
+  // High-velocity flicks approaching from above or below are caught via projected native travel
+  assert.equal(normalizeWheelDeltaY(3, 1, 800), 120);
+  assert.equal(normalizeWheelDeltaY(1, 2, 800), 800);
+
+  const tracker = createNativeWheelTracker(240, 1.2);
+  let scrollY = 200;
+  let caughtStep = null;
+  for (let i = 0; i < 6; i += 1) {
+    const now = 100 + i * 20;
+    const projectedScrollY = tracker.project(now, scrollY, 100);
+    const step = resolveCollectionWheelStep({ ...common, scrollY, projectedScrollY, deltaY: 100 });
+    if (step) {
+      caughtStep = { tick: i, scrollY, step };
+      tracker.reset();
+      break;
+    }
+    tracker.record(now, scrollY, 100);
+    scrollY += 25; // compositor lags behind queued wheel ticks
+  }
+  assert.ok(caughtStep && caughtStep.scrollY < 400);
+  assert.deepEqual(caughtStep.step, { targetScrollY: 1000, mode: "item", index: 0 });
+
+  // Same predictive catch when flicking upward from RecentWorks below
+  let upScrollY = 4150;
+  let caughtUp = null;
+  for (let i = 0; i < 6; i += 1) {
+    const now = 500 + i * 20;
+    const projectedScrollY = tracker.project(now, upScrollY, -100);
+    const step = resolveCollectionWheelStep({ ...common, scrollY: upScrollY, projectedScrollY, deltaY: -100 });
+    if (step) {
+      caughtUp = { tick: i, upScrollY, step };
+      tracker.reset();
+      break;
+    }
+    tracker.record(now, upScrollY, -100);
+    upScrollY -= 25;
+  }
+  assert.ok(caughtUp && caughtUp.upScrollY > 3950);
+  assert.deepEqual(caughtUp.step, { targetScrollY: 3400, mode: "item", index: 3 });
+
+  // Small decaying trackpad inertia tail is absorbed briefly; continuous mouse wheel notches never lock up
+  const gate = createWheelStepGate(560);
+  assert.equal(gate.evaluate(100, 100), "ready");
+  gate.commit(100, 100, "item");
+  assert.equal(gate.evaluate(350, 24), "absorb");
+  assert.equal(gate.evaluate(640, 18), "absorb");
+  assert.equal(gate.evaluate(680, 12), "absorb");
+  assert.equal(gate.evaluate(800, 20), "ready");
+
+  // Continuous physical mouse wheel rolling (constant deltaY = 100 every 50ms) advances right after unlock
+  const wheelGate = createWheelStepGate(500);
+  wheelGate.commit(0, 100, "item");
+  assert.equal(wheelGate.evaluate(460, 100), "absorb");
+  assert.equal(wheelGate.evaluate(510, 100), "ready");
 });

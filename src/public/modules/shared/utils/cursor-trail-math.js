@@ -34,3 +34,54 @@ export function stepSpringPoint(state, targetX, targetY, dtSeconds, omega = 44, 
     speed: Math.hypot(vx, vy),
   };
 }
+
+export function resolveRectBoundaryCrossing(x0, y0, x1, y1, rect, entering) {
+  if (!rect || rect.right <= rect.left || rect.bottom <= rect.top) {
+    return { x: x1, y: y1 };
+  }
+
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  let t0 = 0;
+  let t1 = 1;
+
+  const clipEdge = (p, q) => {
+    if (Math.abs(p) < 1e-6) return q >= 0;
+    const r = q / p;
+    if (p < 0) {
+      if (r > t1) return false;
+      if (r > t0) t0 = r;
+    } else {
+      if (r < t0) return false;
+      if (r < t1) t1 = r;
+    }
+    return true;
+  };
+
+  const intersects =
+    clipEdge(-dx, x0 - rect.left)
+    && clipEdge(dx, rect.right - x0)
+    && clipEdge(-dy, y0 - rect.top)
+    && clipEdge(dy, rect.bottom - y0);
+
+  if (intersects) {
+    const t = entering ? t0 : t1;
+    return {
+      x: clamp(x0 + dx * t, rect.left, rect.right),
+      y: clamp(y0 + dy * t, rect.top, rect.bottom),
+    };
+  }
+
+  const cx = clamp(x1, rect.left, rect.right);
+  const cy = clamp(y1, rect.top, rect.bottom);
+  const distLeft = Math.abs(cx - rect.left);
+  const distRight = Math.abs(rect.right - cx);
+  const distTop = Math.abs(cy - rect.top);
+  const distBottom = Math.abs(rect.bottom - cy);
+  const minDist = Math.min(distLeft, distRight, distTop, distBottom);
+
+  if (minDist === distLeft) return { x: rect.left, y: cy };
+  if (minDist === distRight) return { x: rect.right, y: cy };
+  if (minDist === distTop) return { x: cx, y: rect.top };
+  return { x: cx, y: rect.bottom };
+}

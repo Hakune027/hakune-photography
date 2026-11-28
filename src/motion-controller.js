@@ -22,6 +22,16 @@ function isElementInInitialRange(element) {
   };
 }
 
+function isDeferredImage(image) {
+  return Boolean(image?.closest(".deferred-image-shell"));
+}
+
+function promoteLazyImage(image) {
+  if (!image || image.complete || image.loading !== "lazy") return;
+  image.loading = "eager";
+  image.setAttribute("loading", "eager");
+}
+
 function decodeImage(image, signal) {
   if (!image) return Promise.resolve();
   if (image.dataset.motionDecoded === "true") return Promise.resolve();
@@ -30,10 +40,7 @@ function decodeImage(image, signal) {
   // mask keeps its painted area at zero. Once the card itself reaches the
   // viewport, explicitly promote that image so loading and the reveal no
   // longer wait on each other.
-  if (!image.complete && image.loading === "lazy") {
-    image.loading = "eager";
-    image.setAttribute("loading", "eager");
-  }
+  promoteLazyImage(image);
 
   return new Promise((resolve) => {
     let settled = false;
@@ -150,11 +157,15 @@ export function createRevealController(root, options = {}) {
     element.dataset.motionState = "waiting";
 
     const image = associatedImage(element);
-    const usesDeferredFrame = Boolean(image?.closest(".deferred-image"));
+    const usesDeferredFrame = isDeferredImage(image);
 
     // Deferred frames must appear immediately as placeholders. Their own image
     // lifecycle starts the photographic reveal only after decoding completes.
-    if (image && !usesDeferredFrame) await decodeImage(image, signal);
+    if (usesDeferredFrame) {
+      promoteLazyImage(image);
+    } else if (image) {
+      await decodeImage(image, signal);
+    }
 
     pending.delete(element);
     if (!destroyed && element.isConnected && element.classList.contains("is-in-viewport")) {
@@ -189,7 +200,7 @@ export function createRevealController(root, options = {}) {
       element.dataset.motionState = "waiting";
 
       const image = associatedImage(element);
-      if (image?.complete) void decodeImage(image, signal);
+      if (image?.complete && !isDeferredImage(image)) void decodeImage(image, signal);
 
       const { inView, passed } = isElementInInitialRange(element);
       if (inView || passed) enterViewport(element);

@@ -417,3 +417,108 @@
     margin-top: 0;
   }
 }
+
+/* Inner-frame hover zoom: keep photograph outer frames stationary so edges
+   never expand outward and cursor threshold ripples align strictly to edges. */
+.hero__image:hover,
+.hero__image:focus-visible,
+.collection-overview__image:hover,
+.collection-overview__image:focus-visible,
+.collection-hero__image:hover,
+.collection-hero__image:focus-visible,
+.hero__image:hover .cover-drafting-frame__media,
+.hero__image:focus-within .cover-drafting-frame__media,
+.collection-overview__image:hover .cover-drafting-frame__media,
+.collection-overview__image:focus-within .cover-drafting-frame__media,
+.collection-hero__image:hover .cover-drafting-frame__media,
+.collection-hero__image:focus-within .cover-drafting-frame__media,
+.recent-card > button:hover,
+.recent-card > button:focus-visible,
+.archive-card > button:hover,
+.archive-card > button:focus-visible,
+.work-card__image:hover,
+.work-card__image.reveal.is-visible:hover,
+.work-card__image:has(> .deferred-image-shell > img:hover),
+.work-card__image.reveal.is-visible:has(> .deferred-image-shell > img:hover),
+.exhibit__grid > .work-card.story-block > .work-card__image.reveal.is-visible:hover,
+.exhibit__grid > .work-card.story-block > .work-card__image.reveal.is-visible:focus-visible {
+  transform: none !important;
+}
+
+.hero__image .deferred-image-shell,
+.collection-overview__image .deferred-image-shell,
+.collection-hero__image .deferred-image-shell,
+.recent-card > button > .deferred-image-shell,
+.work-card__image > .deferred-image-shell,
+.archive-card > button > .deferred-image-shell {
+  overflow: hidden;
+  clip-path: inset(
+    var(--deferred-image-box-top, 0px)
+    var(--deferred-image-box-right, 0px)
+    var(--deferred-image-box-bottom, 0px)
+    var(--deferred-image-box-left, 0px)
+  );
+}
+
+.hero__image .deferred-image-shell > img,
+.collection-overview__image .deferred-image-shell > img,
+.collection-hero__image .deferred-image-shell > img,
+.recent-card > button > .deferred-image-shell > img,
+.work-card__image > .deferred-image-shell > img,
+.archive-card > button > .deferred-image-shell > img {
+  transform: scale(1) !important;
+  transform-origin: center center;
+  backface-visibility: hidden;
+  transition:
+    clip-path 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 420ms ease,
+    transform 880ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 460ms ease !important;
+  will-change: transform;
+}
+
+.hero__image:hover .deferred-image-shell > img,
+.hero__image:focus-within .deferred-image-shell > img,
+.hero__image:hover .deferred-image-shell > img.is-loaded {
+  transform: scale(1.032) !important;
+}
+
+.collection-overview__image:hover .deferred-image-shell > img,
+.collection-overview__image:focus-within .deferred-image-shell > img,
+.collection-overview__item.is-visible .collection-overview__image:hover .deferred-image-shell > img.is-loaded,
+.collection-hero__image:hover .deferred-image-shell > img,
+.collection-hero__image:focus-within .deferred-image-shell > img,
+.collection-hero__image:hover .deferred-image-shell > img.is-loaded {
+  transform: scale(1.03) !important;
+}
+
+.recent-card > button:hover > .deferred-image-shell > img,
+.recent-card > button:focus-visible > .deferred-image-shell > img,
+.recent-card.is-visible > button:hover > .deferred-image-shell > img.is-loaded {
+  transform: scale(1.028) !important;
+}
+
+.work-card__image:has(> .deferred-image-shell > img:hover) > .deferred-image-shell > img,
+.work-card__image.is-visible:has(> .deferred-image-shell > img:hover) > .deferred-image-shell > img.is-loaded,
+.exhibit__grid > .work-card.story-block > .work-card__image:hover > .deferred-image-shell > img,
+.exhibit__grid > .work-card.story-block > .work-card__image:focus-visible > .deferred-image-shell > img,
+.collection-page .related-photo-group:not(.related-photo-group--stack) .work-card__image:hover > .deferred-image-shell > img {
+  transform: scale(1.03) !important;
+}
+
+.archive-card > button:hover > .deferred-image-shell > img,
+.archive-card > button:focus-visible > .deferred-image-shell > img {
+  transform: scale(1.036) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__image .deferred-image-shell > img,
+  .collection-overview__image .deferred-image-shell > img,
+  .collection-hero__image .deferred-image-shell > img,
+  .recent-card > button > .deferred-image-shell > img,
+  .work-card__image > .deferred-image-shell > img,
+  .archive-card > button > .deferred-image-shell > img {
+    transform: none !important;
+    transition: none !important;
+  }
+}
