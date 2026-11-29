@@ -43,7 +43,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-11-28T10:19:14.103Z"
+    "updatedAt": "2026-11-29T02:32:48.423Z"
   },
   "theme": {
     "paper": "#f7f5f0",
@@ -5834,6 +5834,30 @@
       "title": "木漏れ日の中で",
       "artist": "solfa",
       "duration": 109.986667
+    },
+    {
+      "id": "0c7fe32e-2c30-4b81-8419-6187fc352338",
+      "src": "/audio/0c7fe32e-2c30-4b81-8419-6187fc352338.mp3",
+      "coverSrc": "/audio/0c7fe32e-2c30-4b81-8419-6187fc352338-cover.jpg",
+      "title": "めぐり逢えたね",
+      "artist": "有限会社CIRCUS",
+      "duration": 170.832979
+    },
+    {
+      "id": "48feac56-d21f-4c2f-817e-05a986d37ee8",
+      "src": "/audio/48feac56-d21f-4c2f-817e-05a986d37ee8.mp3",
+      "coverSrc": "/audio/48feac56-d21f-4c2f-817e-05a986d37ee8-cover.jpg",
+      "title": "メグリメグル世界",
+      "artist": "有限会社CIRCUS",
+      "duration": 92.02
+    },
+    {
+      "id": "95829403-0fc1-42f6-a8a1-e018fd67de55",
+      "src": "/audio/95829403-0fc1-42f6-a8a1-e018fd67de55.m4a",
+      "coverSrc": "/audio/95829403-0fc1-42f6-a8a1-e018fd67de55-cover.jpg",
+      "title": "運命と出会う",
+      "artist": "有限会社CIRCUS",
+      "duration": 139
     }
   ]
 }
