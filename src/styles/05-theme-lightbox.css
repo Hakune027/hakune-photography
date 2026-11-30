@@ -43,8 +43,11 @@
   color: color-mix(in srgb, var(--ink) 22%, transparent);
 }
 
+:root[data-theme-mode="dark"],
 .site-shell[data-theme-mode="dark"] {
   color-scheme: dark;
+  --rule: color-mix(in srgb, var(--ink) 13%, transparent);
+  --soft-rule: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 
 .site-shell[data-theme-mode="dark"] .ambient-field::before {
@@ -931,12 +934,12 @@ footer.site-footer {
 }
 
 .site-shell[data-theme-mode="dark"] .about-page__portrait-frame {
-  border-color: rgba(238, 232, 222, 0.22);
+  border-color: rgba(216, 209, 198, 0.16);
 }
 
 .site-shell[data-theme-mode="dark"] .about-page__portrait-corner {
-  border-top-color: color-mix(in srgb, var(--accent) 88%, transparent);
-  border-left-color: color-mix(in srgb, var(--accent) 88%, transparent);
+  border-top-color: color-mix(in srgb, var(--accent) 78%, transparent);
+  border-left-color: color-mix(in srgb, var(--accent) 78%, transparent);
 }
 
 @keyframes ambient-wash-drift-stable-v4 {
@@ -960,8 +963,8 @@ footer.site-footer {
   filter: blur(28px);
   opacity: 1 !important;
   background:
-    radial-gradient(ellipse 52% 48% at 20% 20%, rgba(255,255,255,.035) 0%, rgba(255,255,255,.019) 34%, rgba(255,255,255,.007) 58%, transparent 82%),
-    radial-gradient(ellipse 56% 52% at 77% 73%, rgba(190,176,160,.045) 0%, rgba(190,176,160,.024) 36%, rgba(190,176,160,.008) 62%, transparent 86%);
+    radial-gradient(ellipse 52% 48% at 20% 20%, rgba(218, 210, 198, .024) 0%, rgba(218, 210, 198, .013) 34%, rgba(218, 210, 198, .005) 58%, transparent 82%),
+    radial-gradient(ellipse 56% 52% at 77% 73%, rgba(186, 172, 156, .034) 0%, rgba(186, 172, 156, .018) 36%, rgba(186, 172, 156, .006) 62%, transparent 86%);
 }
 
 @media (max-width: 760px), (hover: none), (pointer: coarse) {

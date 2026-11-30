@@ -31,13 +31,13 @@
 
 .site-shell[data-theme-mode="dark"] .loupe-title,
 html[data-theme-mode="dark"] .loupe-title {
-  --loupe-surface-center: rgba(232, 226, 215, 0.93);
-  --loupe-surface-edge: rgba(214, 207, 195, 0.96);
+  --loupe-surface-center: rgba(214, 208, 198, 0.91);
+  --loupe-surface-edge: rgba(198, 191, 180, 0.94);
   --loupe-grid: rgba(27, 26, 24, 0.085);
   --loupe-ink: #1b1a18;
   --loupe-muted: rgba(27, 26, 24, 0.68);
-  --loupe-rim: rgba(237, 231, 221, 0.38);
-  --loupe-sheen: rgba(255, 255, 255, 0.28);
+  --loupe-rim: rgba(216, 209, 198, 0.30);
+  --loupe-sheen: rgba(255, 250, 242, 0.20);
 }
 
 .loupe-title > .loupe-title__heading,

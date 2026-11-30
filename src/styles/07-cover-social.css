@@ -753,15 +753,15 @@
 }
 
 .site-shell[data-theme-mode="dark"] .lightbox-social {
-  color: rgba(244, 241, 234, 0.9);
-  background: color-mix(in srgb, #111 94%, transparent);
-  border-color: rgba(255, 255, 255, 0.12);
+  color: color-mix(in srgb, var(--ink) 92%, transparent);
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  border-color: rgba(216, 209, 198, 0.12);
   box-shadow: -24px 0 60px rgba(0, 0, 0, 0.34);
   backdrop-filter: blur(20px);
 }
 
 .site-shell[data-theme-mode="dark"] .lightbox-social--modal {
-  background: #111;
+  background: var(--paper);
   box-shadow: 0 20px 56px rgba(0, 0, 0, 0.38);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -771,48 +771,48 @@
 .site-shell[data-theme-mode="dark"] .lightbox-social__form,
 .site-shell[data-theme-mode="dark"] .lightbox-social__photo-context,
 .site-shell[data-theme-mode="dark"] .lightbox-social--modal > .lightbox-social__content {
-  border-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(216, 209, 198, 0.11);
 }
 
 .site-shell[data-theme-mode="dark"] .lightbox-social__form,
 .site-shell[data-theme-mode="dark"] .lightbox-social--modal > .lightbox-social__form,
 .site-shell[data-theme-mode="dark"] .lightbox-social__photo-context {
-  background: linear-gradient(180deg, rgba(24, 24, 23, 0.96), rgba(16, 16, 15, 0.98));
+  background: linear-gradient(180deg, rgba(34, 32, 29, 0.96), rgba(27, 26, 24, 0.98));
 }
 
 .site-shell[data-theme-mode="dark"] .lightbox-social__state-card,
 .site-shell[data-theme-mode="dark"] .lightbox-social__comment-body,
 .site-shell[data-theme-mode="dark"] .lightbox-social__message {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(216, 209, 198, 0.1);
+  background: rgba(216, 209, 198, 0.035);
 }
 
 .site-shell[data-theme-mode="dark"] .lightbox-social__comment {
-  border-top-color: rgba(255, 255, 255, 0.08);
+  border-top-color: rgba(216, 209, 198, 0.08);
 }
 
 .site-shell[data-theme-mode="dark"] .lightbox-social__form input,
 .site-shell[data-theme-mode="dark"] .lightbox-social__form textarea {
-  color: rgba(250, 248, 242, 0.92);
-  border-color: rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.035);
+  color: color-mix(in srgb, var(--ink) 94%, transparent);
+  border-color: rgba(216, 209, 198, 0.14);
+  background: rgba(216, 209, 198, 0.035);
 }
 
 .site-shell[data-theme-mode="dark"] .lightbox-social__form input::placeholder,
 .site-shell[data-theme-mode="dark"] .lightbox-social__form textarea::placeholder {
-  color: rgba(244, 241, 234, 0.34);
+  color: rgba(216, 209, 198, 0.36);
 }
 
 .site-shell[data-theme-mode="dark"] .lightbox-social__form input:focus,
 .site-shell[data-theme-mode="dark"] .lightbox-social__form textarea:focus {
-  border-color: color-mix(in srgb, var(--accent) 72%, rgba(255, 255, 255, 0.2));
-  background: rgba(255, 255, 255, 0.055);
+  border-color: color-mix(in srgb, var(--accent) 72%, rgba(216, 209, 198, 0.2));
+  background: rgba(216, 209, 198, 0.055);
 }
 
 .site-shell[data-theme-mode="dark"] .lightbox-social__submit,
 .site-shell[data-theme-mode="dark"] .lightbox-social__delete {
-  color: rgba(244, 241, 234, 0.78);
-  border-color: rgba(255, 255, 255, 0.18);
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  border-color: rgba(216, 209, 198, 0.18);
   background: transparent;
 }
 

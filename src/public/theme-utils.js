@@ -37,11 +37,13 @@ export function resolveThemeTokens(theme = {}, mode = "light") {
   if (mode !== "dark") return light;
 
   return {
-    paper: theme.darkPaper || "#121416",
-    ink: theme.darkInk || "#ede7dd",
-    muted: theme.darkMuted || "#a7a095",
-    accent: theme.darkAccent || light.accent,
-    ambientOpacity: typeof theme.darkAmbientOpacity === "number" ? theme.darkAmbientOpacity : Math.min(0.88, light.ambientOpacity + 0.08),
+    paper: theme.darkPaper || "#1b1a18",
+    ink: theme.darkInk || "#d8d1c6",
+    muted: theme.darkMuted || "#948d82",
+    accent: theme.darkAccent || "#c96559",
+    ambientOpacity: typeof theme.darkAmbientOpacity === "number"
+      ? theme.darkAmbientOpacity
+      : Math.min(0.6, Number((light.ambientOpacity * 0.7).toFixed(2))),
     motionSeconds: light.motionSeconds,
   };
 }
