@@ -16,3 +16,4 @@ export { PageTransitionWipe } from "./components/PageTransitionWipe.jsx";
 export { MusicEntryTransition } from "./components/MusicEntryTransition.jsx";
 export { SectionIntro } from "./components/SectionIntro.jsx";
 export { LoupeTitle } from "./components/LoupeTitle.jsx";
+export { MobileDesktopNotice } from "./components/MobileDesktopNotice.jsx";

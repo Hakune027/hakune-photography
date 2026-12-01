@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ShareNetwork, X } from "@phosphor-icons/react";
 import { copyTextToClipboard } from "../../../clipboard-utils";
 import { localizedPhotoDescription, photoLocation, publicPhotoEnglishTitle, publicPhotoTitle } from "../../../photo-utils";
@@ -60,15 +60,21 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
     dragState.current = null;
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     resetZoom();
     setSocialPanelOpen(false);
     setShareFeedback("");
     setLightboxState("enter");
-    const frame = window.requestAnimationFrame(() => {
-      setLightboxState("entered");
+    let secondFrame = 0;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        setLightboxState("entered");
+      });
     });
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
+    };
   }, [work?.id, resetZoom]);
 
   const activeImageReady = readyWorkId === work?.id;

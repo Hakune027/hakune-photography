@@ -21,7 +21,7 @@ import {
   routeFromHashValue,
 } from "./public/route-utils";
 import { removePhotoShareParam, sharedPhotoIdFromSearch } from "./public/share-utils";
-import { AmbientField, ClickFireworks, CursorTrail, LanguageSwitcher, MusicEntryTransition, PageTransitionWipe, PreferenceMenu, useDeviceEnvironment, useInteractionSound } from "./public/modules/shared/index.js";
+import { AmbientField, ClickFireworks, CursorTrail, LanguageSwitcher, MobileDesktopNotice, MusicEntryTransition, PageTransitionWipe, PreferenceMenu, useDeviceEnvironment, useInteractionSound } from "./public/modules/shared/index.js";
 import { normalizeThemeMode, resolveThemeTokens, setDocumentMeta, siteShareDescription } from "./public/theme-utils";
 import { loadStudioContent } from "./studio/api.js";
 
@@ -40,11 +40,14 @@ import {
   PUBLIC_CLICK_EFFECT_STORAGE_KEY,
   PUBLIC_CURSOR_TRAIL_STORAGE_KEY,
   PUBLIC_LANGUAGE_STORAGE_KEY,
+  PUBLIC_MOBILE_NOTICE_DISMISSED_STORAGE_KEY,
   PUBLIC_THEME_STORAGE_KEY,
   documentLanguage,
   readReadingProgress,
+  readSessionValue,
   readStoredChoice,
   writeReadingProgress,
+  writeSessionValue,
   writeStoredValue,
 } from "./shared/preferences.js";
 
@@ -92,6 +95,14 @@ export function App() {
   const languageTransitionRef = useRef({ active: false, animations: [] });
   const isStudioPreview = useMemo(() => new URLSearchParams(window.location.search).has("studioPreview"), []);
   const deviceEnv = useDeviceEnvironment();
+  const [mobileNoticeDismissed, setMobileNoticeDismissed] = useState(
+    () => readSessionValue(PUBLIC_MOBILE_NOTICE_DISMISSED_STORAGE_KEY, "") === "1",
+  );
+  const dismissMobileNotice = useCallback(() => {
+    writeSessionValue(PUBLIC_MOBILE_NOTICE_DISMISSED_STORAGE_KEY, "1");
+    setMobileNoticeDismissed(true);
+  }, []);
+  const showMobileNotice = !isStudioPreview && deviceEnv.isPhone && !mobileNoticeDismissed;
   const { soundEnabled, toggleSound, playSound, stopSound, playTransitionSound, handleSoundClick, handleSoundChange } = useInteractionSound({ preview: isStudioPreview, volumes: content.site.soundVolumes, legacyVolume: content.site.soundVolume });
   const resolvedTheme = useMemo(() => resolveThemeTokens(content.theme, themeMode), [content.theme, themeMode]);
 
@@ -623,7 +634,9 @@ export function App() {
 
     const applyProgress = () => {
       rafId = null;
-      const ratio = cachedScrollableHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / cachedScrollableHeight)) : 0;
+      const scrollable = cachedScrollableHeight > 0;
+      progressEl.dataset.scrollable = scrollable ? "true" : "false";
+      const ratio = scrollable ? Math.min(1, Math.max(0, window.scrollY / cachedScrollableHeight)) : 0;
       progressEl.style.setProperty("--scroll-progress", String(ratio));
     };
 
@@ -636,6 +649,54 @@ export function App() {
       scheduleProgress();
     };
 
+    let activePointerId = null;
+    const scrollToClientY = (clientY) => {
+      measureScrollableHeight();
+      if (cachedScrollableHeight <= 0) return;
+      const bounds = progressEl.getBoundingClientRect();
+      const height = Math.max(1, bounds.height || window.innerHeight || 1);
+      const ratio = Math.min(1, Math.max(0, (clientY - bounds.top) / height));
+      progressEl.style.setProperty("--scroll-progress", String(ratio));
+      window.scrollTo({ top: ratio * cachedScrollableHeight, behavior: "instant" });
+    };
+
+    const stopDragging = () => {
+      if (activePointerId === null) return;
+      if (progressEl.hasPointerCapture?.(activePointerId)) {
+        try {
+          progressEl.releasePointerCapture(activePointerId);
+        } catch {
+          // Ignore already-released pointer captures.
+        }
+      }
+      activePointerId = null;
+      progressEl.classList.remove("is-dragging");
+      document.documentElement.classList.remove("is-scrollbar-dragging");
+    };
+
+    const handlePointerDown = (event) => {
+      if (event.pointerType === "touch" || event.button !== 0) return;
+      measureScrollableHeight();
+      if (cachedScrollableHeight <= 0) return;
+      event.preventDefault();
+      activePointerId = event.pointerId;
+      progressEl.setPointerCapture?.(event.pointerId);
+      progressEl.classList.add("is-dragging");
+      document.documentElement.classList.add("is-scrollbar-dragging");
+      scrollToClientY(event.clientY);
+    };
+
+    const handlePointerMove = (event) => {
+      if (activePointerId !== event.pointerId) return;
+      event.preventDefault();
+      scrollToClientY(event.clientY);
+    };
+
+    const handlePointerUp = (event) => {
+      if (activePointerId !== event.pointerId) return;
+      stopDragging();
+    };
+
     measureScrollableHeight();
     applyProgress();
 
@@ -644,12 +705,21 @@ export function App() {
       : null;
     resizeObserver?.observe(document.documentElement);
 
+    progressEl.addEventListener("pointerdown", handlePointerDown);
+    progressEl.addEventListener("pointermove", handlePointerMove);
+    progressEl.addEventListener("pointerup", handlePointerUp);
+    progressEl.addEventListener("pointercancel", handlePointerUp);
     window.addEventListener("scroll", scheduleProgress, { passive: true });
     window.addEventListener("resize", handleResize, { passive: true });
     window.addEventListener("orientationchange", handleResize, { passive: true });
     return () => {
+      stopDragging();
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       resizeObserver?.disconnect();
+      progressEl.removeEventListener("pointerdown", handlePointerDown);
+      progressEl.removeEventListener("pointermove", handlePointerMove);
+      progressEl.removeEventListener("pointerup", handlePointerUp);
+      progressEl.removeEventListener("pointercancel", handlePointerUp);
       window.removeEventListener("scroll", scheduleProgress);
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("orientationchange", handleResize);
@@ -895,7 +965,10 @@ export function App() {
       handleSoundClick(event, routeRef.current);
       handleInternalRouteClick(event);
     }} onChangeCapture={handleSoundChange}>
-      <div ref={readingProgressRef} className="reading-progress" aria-hidden="true" />
+      <div ref={readingProgressRef} className="reading-progress" aria-hidden="true">
+        <span className="reading-progress__track" />
+        <span className="reading-progress__fill" />
+      </div>
       <AmbientField />
       {!isStudioPreview && deviceEnv.hoverCapable && cursorTrailEnabled && <CursorTrail themeMode={themeMode} />}
       {clickEffectEnabled && <ClickFireworks themeMode={themeMode} />}
@@ -1030,6 +1103,9 @@ export function App() {
       )}
       {activeIndex !== null && (
         <Lightbox index={activeIndex} works={lightboxWorks} archiveName={content.site.archiveName} onClose={closeLightbox} onCloseStart={stopSound} onMove={moveLightbox} language={language} publicNumberMap={lightboxNumberMap} />
+      )}
+      {showMobileNotice && (
+        <MobileDesktopNotice language={language} onDismiss={dismissMobileNotice} />
       )}
     </div>
   );

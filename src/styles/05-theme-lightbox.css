@@ -704,24 +704,100 @@ footer.site-footer {
   100% { transform: translate3d(12px, -11px, 0) rotate(47deg) scale(1.016); }
 }
 
+/* Unified right-edge reading-progress + interactive scrollbar rail --------- */
+html,
+body {
+  scrollbar-gutter: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+html.is-scrollbar-dragging {
+  user-select: none;
+  cursor: ns-resize;
+}
+
+.reading-progress {
+  position: fixed;
+  z-index: 90;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 100dvh;
+  background: transparent;
+  transform: none;
+  transition: opacity 220ms ease;
+  pointer-events: auto;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.reading-progress[data-scrollable="false"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reading-progress__track,
+.reading-progress__fill {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 3px;
+  height: 100%;
+  pointer-events: none;
+}
+
+.reading-progress__track {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  transition: width 180ms ease, background-color 180ms ease;
+}
+
+.reading-progress__fill {
+  background: var(--accent);
+  transform-origin: top center;
+  transform: scaleY(var(--scroll-progress));
+  transition: transform 100ms linear, width 180ms ease;
+  will-change: transform;
+}
+
+.reading-progress:hover .reading-progress__track,
+.reading-progress.is-dragging .reading-progress__track {
+  width: 5px;
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.reading-progress:hover .reading-progress__fill,
+.reading-progress.is-dragging .reading-progress__fill {
+  width: 5px;
+}
+
+.reading-progress.is-dragging .reading-progress__fill {
+  transition: width 180ms ease;
+}
+
 @media (max-width: 760px), (hover: none), (pointer: coarse) {
-  html,
-  body {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  html::-webkit-scrollbar,
-  body::-webkit-scrollbar {
-    width: 0;
-    height: 0;
-    display: none;
-  }
-
   .reading-progress {
-    right: max(4px, env(safe-area-inset-right));
+    right: 0;
     width: 2px;
-    height: calc(var(--stable-viewport-height, 100lvh) * var(--scroll-progress));
+    height: var(--stable-viewport-height, 100lvh);
+    pointer-events: none;
+    cursor: default;
+  }
+
+  .reading-progress__track {
+    width: 2px;
+    background: transparent;
+  }
+
+  .reading-progress__fill {
+    width: 2px;
   }
 
   .ambient-field {
@@ -1311,7 +1387,8 @@ footer.site-footer {
   transition: opacity 260ms ease !important;
 }
 
-.deferred-image-shell--lightbox > img.is-loaded {
+.lightbox--entered .deferred-image-shell--lightbox > img.is-loaded,
+.lightbox--closing .deferred-image-shell--lightbox > img.is-loaded {
   opacity: 1;
 }
 
@@ -1597,6 +1674,12 @@ footer.site-footer {
 
 .lightbox__image-viewport.is-dragging .deferred-image-shell--lightbox > img {
   transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox--entered .deferred-image-shell--lightbox > img {
+    transition: none !important;
+  }
 }
 
 /* Archive heading desktop alignment. */
