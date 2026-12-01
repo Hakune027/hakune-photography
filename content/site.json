@@ -32,7 +32,7 @@
     "shareDescription": "時よ止まれ、お前はあまりにも美しい",
     "heroCoverPreset": "editorial",
     "heroPhotoId": "161",
-    "nextPublicPhotoNumber": 173,
+    "nextPublicPhotoNumber": 175,
     "soundLabels": {
       "zh": {
         "enable": "开启操作音效",
@@ -43,7 +43,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-11-29T03:06:11.652Z"
+    "updatedAt": "2026-12-01T09:35:09.129Z"
   },
   "theme": {
     "paper": "#f7f5f0",
@@ -5029,6 +5029,66 @@
       "tags": [],
       "importedAt": "2026-11-28T10:17:59.783Z",
       "publicNumber": 172
+    },
+    {
+      "id": "185",
+      "src": "/photos/studio/185.webp",
+      "thumbSrc": "/photos/studio/thumbs/185.webp",
+      "ja": "DSCF0860",
+      "zh": "DSCF0860",
+      "en": "",
+      "descriptionJa": "",
+      "descriptionZh": "",
+      "descriptionEn": "",
+      "date": "30.11.2026",
+      "shape": "landscape",
+      "alt": "",
+      "capturedAt": "30.11.2026 / 17:19",
+      "camera": "FUJIFILM X-T50",
+      "focal35": "32 mm",
+      "focal": "21.4 mm",
+      "aperture": "f/3.2",
+      "shutter": "1/150 s",
+      "iso": "ISO 2500",
+      "dimensions": "7728 × 5152",
+      "latitude": "",
+      "longitude": "",
+      "locationZh": "",
+      "locationJa": "",
+      "locationEn": "",
+      "tags": [],
+      "importedAt": "2026-12-01T09:30:39.434Z",
+      "publicNumber": 173
+    },
+    {
+      "id": "186",
+      "src": "/photos/studio/186.webp",
+      "thumbSrc": "/photos/studio/thumbs/186.webp",
+      "ja": "DSCF0865",
+      "zh": "DSCF0865",
+      "en": "",
+      "descriptionJa": "",
+      "descriptionZh": "",
+      "descriptionEn": "",
+      "date": "01.12.2026",
+      "shape": "landscape",
+      "alt": "",
+      "capturedAt": "01.12.2026 / 13:04",
+      "camera": "FUJIFILM X-T50",
+      "focal35": "84 mm",
+      "focal": "56 mm",
+      "aperture": "f/2",
+      "shutter": "1/4000 s",
+      "iso": "ISO 500",
+      "dimensions": "7728 × 5152",
+      "latitude": "",
+      "longitude": "",
+      "locationZh": "",
+      "locationJa": "",
+      "locationEn": "",
+      "tags": [],
+      "importedAt": "2026-12-01T09:30:40.139Z",
+      "publicNumber": 174
     }
   ],
   "collections": [
@@ -5093,6 +5153,11 @@
         "15",
         "174",
         "175",
+        "170",
+        "172",
+        "173",
+        "168",
+        "171",
         "58",
         "59",
         "60",
@@ -5205,7 +5270,12 @@
             "18",
             "15",
             "174",
-            "175"
+            "175",
+            "170",
+            "172",
+            "173",
+            "168",
+            "171"
           ],
           "mark": "square",
           "noteJa": "",
@@ -5358,12 +5428,12 @@
         }
       ],
       "entryStyle": "washi-veil",
-      "washiBackPhotoId": "155"
+      "washiBackPhotoId": "168"
     },
     {
       "id": "collection-1791805501214",
       "status": "published",
-      "coverPhotoId": "168",
+      "coverPhotoId": "185",
       "eyebrow": "",
       "titleJa": "臨安に",
       "titleZh": "在临安",
@@ -5376,7 +5446,7 @@
       "introZh": "在临安的那些日子",
       "density": "standard",
       "photoIds": [
-        "168",
+        "185",
         "117",
         "118",
         "121",
@@ -5403,10 +5473,7 @@
         "166",
         "167",
         "169",
-        "170",
-        "172",
-        "173",
-        "171"
+        "186"
       ],
       "exhibits": [
         {
@@ -5442,11 +5509,8 @@
             "166",
             "167",
             "169",
-            "170",
-            "172",
-            "173",
-            "168",
-            "171"
+            "185",
+            "186"
           ],
           "mark": "square",
           "noteJa": "",
