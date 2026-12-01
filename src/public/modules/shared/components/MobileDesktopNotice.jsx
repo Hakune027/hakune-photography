@@ -18,14 +18,59 @@ const COPY = {
 export function MobileDesktopNotice({ language = "zh", onDismiss }) {
   const [ready, setReady] = useState(false);
   const [closing, setClosing] = useState(false);
+  const rootRef = useRef(null);
   const timerRef = useRef(null);
   const copy = COPY[language === "ja" ? "ja" : "zh"];
 
   useLayoutEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const html = document.documentElement;
+    const body = document.body;
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+    const previousHtmlOverflow = html.style.overflow;
+    const previousHtmlOverscroll = html.style.overscrollBehavior;
+    const previousBodyOverflow = body.style.overflow;
+    const previousBodyOverscroll = body.style.overscrollBehavior;
+    const previousBodyPosition = body.style.position;
+    const previousBodyTop = body.style.top;
+    const previousBodyLeft = body.style.left;
+    const previousBodyRight = body.style.right;
+    const previousBodyWidth = body.style.width;
+
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overflow = "hidden";
+    body.style.overscrollBehavior = "none";
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+
     return () => {
-      document.body.style.overflow = previousOverflow;
+      html.style.overflow = previousHtmlOverflow;
+      html.style.overscrollBehavior = previousHtmlOverscroll;
+      body.style.overflow = previousBodyOverflow;
+      body.style.overscrollBehavior = previousBodyOverscroll;
+      body.style.position = previousBodyPosition;
+      body.style.top = previousBodyTop;
+      body.style.left = previousBodyLeft;
+      body.style.right = previousBodyRight;
+      body.style.width = previousBodyWidth;
+      if (scrollY > 0) window.scrollTo(0, scrollY);
+    };
+  }, []);
+
+  useEffect(() => {
+    const element = rootRef.current;
+    if (!element) return undefined;
+    const preventScroll = (event) => {
+      event.preventDefault();
+    };
+    element.addEventListener("touchmove", preventScroll, { passive: false });
+    element.addEventListener("wheel", preventScroll, { passive: false });
+    return () => {
+      element.removeEventListener("touchmove", preventScroll);
+      element.removeEventListener("wheel", preventScroll);
     };
   }, []);
 
@@ -64,6 +109,7 @@ export function MobileDesktopNotice({ language = "zh", onDismiss }) {
 
   return (
     <div
+      ref={rootRef}
       className={`mobile-desktop-notice${ready ? " is-ready" : ""}${closing ? " is-closing" : ""}`}
       role="dialog"
       aria-modal="true"

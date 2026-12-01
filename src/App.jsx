@@ -44,10 +44,9 @@ import {
   PUBLIC_THEME_STORAGE_KEY,
   documentLanguage,
   readReadingProgress,
-  readSessionValue,
   readStoredChoice,
+  readStoredValue,
   writeReadingProgress,
-  writeSessionValue,
   writeStoredValue,
 } from "./shared/preferences.js";
 
@@ -96,10 +95,10 @@ export function App() {
   const isStudioPreview = useMemo(() => new URLSearchParams(window.location.search).has("studioPreview"), []);
   const deviceEnv = useDeviceEnvironment();
   const [mobileNoticeDismissed, setMobileNoticeDismissed] = useState(
-    () => readSessionValue(PUBLIC_MOBILE_NOTICE_DISMISSED_STORAGE_KEY, "") === "1",
+    () => readStoredValue(PUBLIC_MOBILE_NOTICE_DISMISSED_STORAGE_KEY, "") === "1",
   );
   const dismissMobileNotice = useCallback(() => {
-    writeSessionValue(PUBLIC_MOBILE_NOTICE_DISMISSED_STORAGE_KEY, "1");
+    writeStoredValue(PUBLIC_MOBILE_NOTICE_DISMISSED_STORAGE_KEY, "1");
     setMobileNoticeDismissed(true);
   }, []);
   const showMobileNotice = !isStudioPreview && deviceEnv.isPhone && !mobileNoticeDismissed;
