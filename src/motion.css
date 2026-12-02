@@ -31,6 +31,8 @@ html[data-motion-system="stable"] .motion-root .work-card__image.reveal {
 html[data-motion-system="stable"] .motion-root .hero__image img,
 html[data-motion-system="stable"] .motion-root .collection-hero__image img,
 html[data-motion-system="stable"] .motion-root .collection-overview__item .collection-overview__image img,
+html[data-motion-system="stable"] .motion-root .collection-overview__item .washi-veil__back-media img,
+html[data-motion-system="stable"] .motion-root .collection-overview__item .washi-veil__front-inner img,
 html[data-motion-system="stable"] .motion-root .recent-card > button img,
 html[data-motion-system="stable"] .motion-root .work-card__image img {
   clip-path: none;
@@ -42,6 +44,8 @@ html[data-motion-system="stable"] .motion-root .work-card__image img {
 html[data-motion-system="stable"] .motion-root .hero__image.is-motion-pending img.is-loaded,
 html[data-motion-system="stable"] .motion-root .collection-hero__image.is-motion-pending img.is-loaded,
 html[data-motion-system="stable"] .motion-root .collection-overview__item.is-motion-pending .collection-overview__image img.is-loaded,
+html[data-motion-system="stable"] .motion-root .collection-overview__item.is-motion-pending .washi-veil__back-media img.is-loaded,
+html[data-motion-system="stable"] .motion-root .collection-overview__item.is-motion-pending .washi-veil__front-inner img.is-loaded,
 html[data-motion-system="stable"] .motion-root .recent-card.is-motion-pending > button img.is-loaded,
 html[data-motion-system="stable"] .motion-root .work-card__image.is-motion-pending img.is-loaded {
   clip-path: inset(0 0 100% 0);
@@ -51,6 +55,8 @@ html[data-motion-system="stable"] .motion-root .work-card__image.is-motion-pendi
 html[data-motion-system="stable"] .motion-root .hero__image.is-visible img.is-loaded,
 html[data-motion-system="stable"] .motion-root .collection-hero__image.is-visible img.is-loaded,
 html[data-motion-system="stable"] .motion-root .collection-overview__item.is-visible .collection-overview__image img.is-loaded,
+html[data-motion-system="stable"] .motion-root .collection-overview__item.is-visible .washi-veil__back-media img.is-loaded,
+html[data-motion-system="stable"] .motion-root .collection-overview__item.is-visible .washi-veil__front-inner img.is-loaded,
 html[data-motion-system="stable"] .motion-root .recent-card.is-visible > button img.is-loaded,
 html[data-motion-system="stable"] .motion-root .work-card__image.is-visible img.is-loaded {
   clip-path: inset(0 0 0 0);
@@ -73,6 +79,20 @@ html[data-motion-system="stable"] .motion-root .collection-hero__image img {
     opacity 420ms ease,
     transform 1s cubic-bezier(0.16, 1, 0.3, 1),
     filter 500ms ease;
+}
+
+html[data-motion-system="stable"] .motion-root .washi-veil__back-media img {
+  transition:
+    clip-path 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 420ms ease,
+    transform 1.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-motion-system="stable"] .motion-root .washi-veil__front-inner img {
+  transition:
+    clip-path 900ms cubic-bezier(0.22, 1, 0.36, 1) 120ms,
+    opacity 420ms ease 120ms,
+    transform 1.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html[data-motion-system="stable"] .motion-root .recent-card > button img {
@@ -118,6 +138,8 @@ html[data-page-content-motion="paused"] .motion-root .reveal.is-motion-pending {
   html[data-motion-system="stable"] .motion-root .hero__image img,
   html[data-motion-system="stable"] .motion-root .collection-hero__image img,
   html[data-motion-system="stable"] .motion-root .collection-overview__item .collection-overview__image img,
+  html[data-motion-system="stable"] .motion-root .collection-overview__item .washi-veil__back-media img,
+  html[data-motion-system="stable"] .motion-root .collection-overview__item .washi-veil__front-inner img,
   html[data-motion-system="stable"] .motion-root .recent-card > button img,
   html[data-motion-system="stable"] .motion-root .work-card__image img {
     clip-path: none !important;
@@ -182,6 +204,8 @@ html[data-motion-system="stable"] .motion-root .collection-overview__item.is-vis
 html[data-motion-system="stable"] .motion-root .hero__image.is-motion-pending img,
 html[data-motion-system="stable"] .motion-root .collection-hero__image.is-motion-pending img,
 html[data-motion-system="stable"] .motion-root .collection-overview__item.is-motion-pending .collection-overview__image img,
+html[data-motion-system="stable"] .motion-root .collection-overview__item.is-motion-pending .washi-veil__back-media img,
+html[data-motion-system="stable"] .motion-root .collection-overview__item.is-motion-pending .washi-veil__front-inner img,
 html[data-motion-system="stable"] .motion-root .recent-card.is-motion-pending > button img,
 html[data-motion-system="stable"] .motion-root .work-card__image.is-motion-pending img {
   clip-path: inset(0 0 100% 0);
@@ -193,6 +217,8 @@ html[data-motion-system="stable"] .motion-root .work-card__image.is-motion-pendi
 html[data-motion-system="stable"] .motion-root .hero__image .deferred-image-shell > img:not(.is-loaded),
 html[data-motion-system="stable"] .motion-root .collection-hero__image .deferred-image-shell > img:not(.is-loaded),
 html[data-motion-system="stable"] .motion-root .collection-overview__item .collection-overview__image .deferred-image-shell > img:not(.is-loaded),
+html[data-motion-system="stable"] .motion-root .collection-overview__item .washi-veil__back-media .deferred-image-shell > img:not(.is-loaded),
+html[data-motion-system="stable"] .motion-root .collection-overview__item .washi-veil__front-inner .deferred-image-shell > img:not(.is-loaded),
 html[data-motion-system="stable"] .motion-root .recent-card > button .deferred-image-shell > img:not(.is-loaded),
 html[data-motion-system="stable"] .motion-root .work-card__image .deferred-image-shell > img:not(.is-loaded) {
   clip-path: inset(0 0 100% 0);
@@ -214,6 +240,8 @@ html[data-motion-system="stable"] .motion-root .archive-controls.archive-index-b
   html[data-motion-system="stable"] .motion-root .hero__image.is-motion-pending img,
   html[data-motion-system="stable"] .motion-root .collection-hero__image.is-motion-pending img,
   html[data-motion-system="stable"] .motion-root .collection-overview__item.is-motion-pending .collection-overview__image img,
+  html[data-motion-system="stable"] .motion-root .collection-overview__item.is-motion-pending .washi-veil__back-media img,
+  html[data-motion-system="stable"] .motion-root .collection-overview__item.is-motion-pending .washi-veil__front-inner img,
   html[data-motion-system="stable"] .motion-root .recent-card.is-motion-pending > button img,
   html[data-motion-system="stable"] .motion-root .work-card__image.is-motion-pending img {
     clip-path: none !important;

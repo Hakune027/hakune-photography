@@ -6,12 +6,17 @@ if (typeof document !== "undefined") {
   document.documentElement.dataset.motionSystem = "stable";
 }
 
-function associatedImage(element) {
-  if (!element) return null;
+function associatedImages(element) {
+  if (!element) return [];
   if (element.classList.contains("work-card__meta")) {
-    return element.closest(".work-card")?.querySelector(".work-card__image img") || null;
+    const img = element.closest(".work-card")?.querySelector(".work-card__image img") || null;
+    return img ? [img] : [];
   }
-  return element.querySelector("img");
+  return Array.from(element.querySelectorAll("img"));
+}
+
+function associatedImage(element) {
+  return associatedImages(element)[0] || null;
 }
 
 function isElementInInitialRange(element) {
@@ -156,13 +161,14 @@ export function createRevealController(root, options = {}) {
     element.classList.add("is-motion-pending");
     element.dataset.motionState = "waiting";
 
-    const image = associatedImage(element);
-    const usesDeferredFrame = isDeferredImage(image);
+    const images = associatedImages(element);
+    const image = images[0] || null;
+    const usesDeferredFrame = images.some(isDeferredImage);
 
     // Deferred frames must appear immediately as placeholders. Their own image
     // lifecycle starts the photographic reveal only after decoding completes.
     if (usesDeferredFrame) {
-      promoteLazyImage(image);
+      images.forEach(promoteLazyImage);
     } else if (image) {
       await decodeImage(image, signal);
     }
