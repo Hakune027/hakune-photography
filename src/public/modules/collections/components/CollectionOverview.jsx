@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { ArrowDownRight } from "@phosphor-icons/react";
 import {
   normalizeCollectionEntryStyle,
@@ -9,7 +9,6 @@ import { latestPhotoDate, localizedField, publicPhotoTitle } from "../../../phot
 import { collectionHref } from "../../../route-utils";
 import { CoverDraftingCorners, DeferredImage, SectionIntro } from "../../shared/index.js";
 import {
-  createNativeWheelTracker,
   createWheelStepGate,
   nearestSnapIndex,
   normalizeWheelDeltaY,
@@ -21,6 +20,8 @@ import { WashiVeilStage } from "./WashiVeilStage.jsx";
 export function CollectionOverview({ collections, photoMap, language, publicNumberMap }) {
   const sectionRef = useRef(null);
   const listRef = useRef(null);
+  const snapControllerRef = useRef(null);
+  const prevLanguageRef = useRef(language);
 
   useEffect(() => {
     const sectionEl = sectionRef.current;
@@ -31,16 +32,31 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
     const reduceMq = window.matchMedia("(prefers-reduced-motion: reduce)");
     let deviceEnv = getDeviceEnvironment();
     const gate = createWheelStepGate(640);
-    const nativeTracker = createNativeWheelTracker(240, 1.2);
-    let scrollRaf = 0;
-    let nativeScrollEndCleanup = null;
-    let isAnimating = false;
+
+    // Unified single-owner rAF scroll engine ("idle" | "free" | "snap").
+    // Owning vertical wheel input across the whole page while wide snap is active
+    // prevents the browser compositor from starting uncontrolled impulse smooth
+    // scrolls that overshoot boundaries or fight JS snap animations.
+    let mode = "idle";
+    let rafId = 0;
+    let currentY = window.scrollY;
+    let lastWrittenY = Math.round(window.scrollY);
+    let currentVelocity = 0;
+    let lastTickAt = 0;
+    let freeTargetY = window.scrollY;
+    let snapStartY = 0;
+    let snapTargetY = 0;
+    let snapStartTime = null;
+    let snapDurationMs = 640;
+    let snapEasing = "in-out";
+
     let prevScrollBehavior = null;
     let activeSnapIdx = -1;
+    let settledSnapIdx = -1;
     let settleTimer = 0;
     let isPointerActive = false;
-    let lastScrollY = window.scrollY;
-    let lastWheelEventAt = 0;
+    let pointerDownScrollY = window.scrollY;
+    let disposed = false;
 
     const getHeaderOffset = () => {
       const nav = document.querySelector(".archive-nav");
@@ -50,6 +66,23 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
     const getItems = () => (
       Array.from(listEl.querySelectorAll(":scope > .collection-overview__item"))
     );
+
+    const hasScrollableAncestor = (target, deltaY) => {
+      let node = target instanceof Element ? target : target?.parentElement;
+      while (node && node !== document.body && node !== document.documentElement) {
+        const style = window.getComputedStyle(node);
+        const overflowY = style.overflowY;
+        if (
+          (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay")
+          && node.scrollHeight > node.clientHeight + 1
+        ) {
+          if (deltaY > 0 && node.scrollTop + node.clientHeight < node.scrollHeight - 1) return true;
+          if (deltaY < 0 && node.scrollTop > 1) return true;
+        }
+        node = node.parentElement;
+      }
+      return false;
+    };
 
     const applySnapStates = (nextIndex) => {
       const items = getItems();
@@ -67,135 +100,42 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
       }
     };
 
-    const cancelAnimatedScroll = () => {
-      if (scrollRaf) {
-        window.cancelAnimationFrame(scrollRaf);
-        scrollRaf = 0;
-      }
-      if (nativeScrollEndCleanup) {
-        nativeScrollEndCleanup();
-        nativeScrollEndCleanup = null;
-      }
-      if (isAnimating) {
-        isAnimating = false;
-        if (prevScrollBehavior !== null) {
-          root.style.scrollBehavior = prevScrollBehavior;
-          prevScrollBehavior = null;
-        }
+    const acquireInstantScrollBehavior = () => {
+      if (prevScrollBehavior === null) {
+        prevScrollBehavior = root.style.scrollBehavior;
+        root.style.scrollBehavior = "auto";
       }
     };
 
-    const clampScrollInstant = (targetY) => {
-      const prev = root.style.scrollBehavior;
-      root.style.scrollBehavior = "auto";
-      window.scrollTo({ top: targetY, left: 0, behavior: "instant" });
-      root.style.scrollBehavior = prev;
-      lastScrollY = targetY;
+    const releaseScrollBehavior = () => {
+      if (prevScrollBehavior !== null) {
+        root.style.scrollBehavior = prevScrollBehavior;
+        prevScrollBehavior = null;
+      }
     };
 
-    const animateScrollTo = (targetY, { durationMs = 640, easing = "in-out" } = {}) => {
-      cancelAnimatedScroll();
-      nativeTracker.reset();
-      const initialY = window.scrollY;
-      if (Math.abs(targetY - initialY) < 2) {
-        clampScrollInstant(targetY);
-        return;
+    const writeScrollY = (y) => {
+      const maxScrollY = Math.max(0, root.scrollHeight - window.innerHeight);
+      const clamped = Math.max(0, Math.min(maxScrollY, y));
+      const rounded = Math.round(clamped);
+      currentY = clamped;
+      if (rounded !== lastWrittenY || Math.abs(window.scrollY - rounded) >= 1) {
+        acquireInstantScrollBehavior();
+        lastWrittenY = rounded;
+        window.scrollTo({ top: rounded, left: 0, behavior: "instant" });
       }
-      const direction = targetY >= initialY ? 1 : -1;
-      isAnimating = true;
-      prevScrollBehavior = root.style.scrollBehavior;
-      root.style.scrollBehavior = "auto";
-      let startY = null;
-      let startTime = null;
-      let lastFrameY = initialY;
-
-      const tick = (now) => {
-        const actualY = window.scrollY;
-        if (startY === null) {
-          startY = direction > 0
-            ? Math.min(targetY, Math.max(initialY, actualY))
-            : Math.max(targetY, Math.min(initialY, actualY));
-          lastFrameY = startY;
-          startTime = now - 16;
-        } else if (direction > 0 ? actualY > lastFrameY : actualY < lastFrameY) {
-          lastFrameY = direction > 0 ? Math.min(targetY, actualY) : Math.max(targetY, actualY);
-        }
-
-        const distance = targetY - startY;
-        const progress = Math.min(1, Math.max(0, (now - startTime) / durationMs));
-        const eased = easing === "out"
-          ? 1 - Math.pow(1 - progress, 3)
-          : (progress < 0.5
-              ? 4 * progress * progress * progress
-              : 1 - Math.pow(-2 * progress + 2, 3) / 2);
-        const rawNextY = progress < 1 ? Math.round(startY + distance * eased) : targetY;
-        const nextY = direction > 0
-          ? Math.min(targetY, Math.max(lastFrameY, rawNextY))
-          : Math.max(targetY, Math.min(lastFrameY, rawNextY));
-        lastFrameY = nextY;
-        lastScrollY = nextY;
-        if (Math.abs(actualY - nextY) >= 1) {
-          window.scrollTo({ top: nextY, left: 0, behavior: "instant" });
-        }
-        if (progress < 1) {
-          scrollRaf = window.requestAnimationFrame(tick);
-        } else {
-          if (Math.abs(window.scrollY - targetY) >= 1) {
-            lastScrollY = targetY;
-            window.scrollTo({ top: targetY, left: 0, behavior: "instant" });
-          }
-          scrollRaf = 0;
-          isAnimating = false;
-          if (prevScrollBehavior !== null) {
-            root.style.scrollBehavior = prevScrollBehavior;
-            prevScrollBehavior = null;
-          }
-        }
-      };
-
-      scrollRaf = window.requestAnimationFrame(tick);
     };
 
-    // Use the browser's compositor-thread smooth scroll when taking over from an
-    // active native wheel coast (boundary entry / overshoot / settle). Replacing
-    // the in-flight compositor animation atomically avoids main-thread vs
-    // compositor tug-of-war jitter.
-    const nativeSmoothScrollTo = (targetY, maxWaitMs = 560) => {
-      cancelAnimatedScroll();
-      nativeTracker.reset();
-      if (Math.abs(targetY - window.scrollY) < 2) {
-        clampScrollInstant(targetY);
-        return;
+    const stopMotion = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
       }
-      isAnimating = true;
-      lastScrollY = targetY;
-      const startedAt = performance.now();
-
-      const finish = () => {
-        if (nativeScrollEndCleanup) {
-          nativeScrollEndCleanup();
-          nativeScrollEndCleanup = null;
-        }
-        isAnimating = false;
-        lastScrollY = window.scrollY;
-        syncSnapState();
-      };
-
-      const onScrollEnd = () => {
-        if (performance.now() - startedAt < 60 && Math.abs(window.scrollY - targetY) > 4) {
-          return;
-        }
-        finish();
-      };
-
-      const fallbackTimer = window.setTimeout(finish, maxWaitMs);
-      window.addEventListener("scrollend", onScrollEnd, { passive: true });
-      nativeScrollEndCleanup = () => {
-        window.clearTimeout(fallbackTimer);
-        window.removeEventListener("scrollend", onScrollEnd);
-      };
-
-      window.scrollTo({ top: targetY, left: 0, behavior: "smooth" });
+      mode = "idle";
+      currentVelocity = 0;
+      lastTickAt = 0;
+      snapStartTime = null;
+      releaseScrollBehavior();
     };
 
     const getDocumentTop = (el) => {
@@ -229,24 +169,159 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
       !reduceMq.matches && window.innerWidth >= 961 && deviceEnv.hoverCapable
     );
 
-    const syncSnapState = () => {
-      if (isAnimating) return;
+    const syncSnapState = (premeasuredGeom = null) => {
+      if (mode === "snap") return;
       delete root.dataset.collectionSnap;
       if (!isWideSnapEnabled()) {
         activeSnapIdx = -1;
+        settledSnapIdx = -1;
         for (const item of getItems()) delete item.dataset.snapState;
         return;
       }
-      const geom = measureSnapGeometry();
+      const geom = premeasuredGeom || measureSnapGeometry();
       if (!geom) return;
-      applySnapStates(nearestSnapIndex(geom.targets, window.scrollY));
+      const y = mode === "free" ? currentY : window.scrollY;
+      const nearest = nearestSnapIndex(geom.targets, y);
+      applySnapStates(nearest);
+      if (mode === "idle" && nearest >= 0 && Math.abs(y - geom.targets[nearest]) <= 24) {
+        settledSnapIdx = nearest;
+      } else if (y < geom.targets[0] - 24 || y > geom.targets[geom.targets.length - 1] + 24) {
+        settledSnapIdx = -1;
+      }
     };
 
-    const scheduleScrollSettle = (delayMs = 140) => {
+    const tick = (now) => {
+      rafId = 0;
+      const dt = lastTickAt ? Math.min(0.05, Math.max(0.001, (now - lastTickAt) / 1000)) : 1 / 60;
+      lastTickAt = now;
+
+      if (mode === "snap") {
+        if (snapStartTime === null) {
+          snapStartTime = now - 16;
+        }
+        const progress = Math.min(1, Math.max(0, (now - snapStartTime) / snapDurationMs));
+        const eased = snapEasing === "out"
+          ? 1 - Math.pow(1 - progress, 3)
+          : (progress < 0.5
+              ? 4 * progress * progress * progress
+              : 1 - Math.pow(-2 * progress + 2, 3) / 2);
+        const nextY = progress < 1
+          ? snapStartY + (snapTargetY - snapStartY) * eased
+          : snapTargetY;
+        currentVelocity = (nextY - currentY) / dt;
+        writeScrollY(nextY);
+        if (progress < 1) {
+          rafId = window.requestAnimationFrame(tick);
+        } else {
+          freeTargetY = snapTargetY;
+          stopMotion();
+          syncSnapState();
+        }
+        return;
+      }
+
+      if (mode === "free") {
+        const geom = measureSnapGeometry();
+        if (geom && geom.targets.length > 0) {
+          const first = geom.targets[0];
+          const last = geom.targets[geom.targets.length - 1];
+          const brakeMargin = Math.min(geom.availHeight * 0.22, 180);
+
+          if (freeTargetY > currentY && currentY < first - 12 && freeTargetY >= first - brakeMargin) {
+            const dist = Math.abs(first - currentY);
+            const speed = Math.abs(currentVelocity);
+            const velocityDuration = speed > 120 ? (3000 * dist) / speed : (240 + dist * 0.42);
+            const durationMs = Math.round(Math.max(260, Math.min(540, velocityDuration)));
+            settledSnapIdx = 0;
+            applySnapStates(0);
+            gate.commit(performance.now(), 100, "item", durationMs);
+            startSnapGlide(first, { durationMs, easing: "out" });
+            return;
+          }
+
+          if (freeTargetY < currentY && currentY > last + 12 && freeTargetY <= last + brakeMargin) {
+            const dist = Math.abs(currentY - last);
+            const speed = Math.abs(currentVelocity);
+            const velocityDuration = speed > 120 ? (3000 * dist) / speed : (240 + dist * 0.42);
+            const durationMs = Math.round(Math.max(260, Math.min(540, velocityDuration)));
+            settledSnapIdx = geom.targets.length - 1;
+            applySnapStates(geom.targets.length - 1);
+            gate.commit(performance.now(), -100, "item", durationMs);
+            startSnapGlide(last, { durationMs, easing: "out" });
+            return;
+          }
+        }
+
+        const diff = freeTargetY - currentY;
+        if (Math.abs(diff) < 0.5) {
+          writeScrollY(freeTargetY);
+          stopMotion();
+          syncSnapState(geom);
+          return;
+        }
+        const alpha = 1 - Math.exp(-15 * dt);
+        const stepY = diff * alpha;
+        currentVelocity = stepY / dt;
+        writeScrollY(currentY + stepY);
+        syncSnapState(geom);
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const startSnapGlide = (targetY, { durationMs = 640, easing = "in-out" } = {}) => {
+      const maxScrollY = Math.max(0, root.scrollHeight - window.innerHeight);
+      const clampedTarget = Math.max(0, Math.min(maxScrollY, Math.round(targetY)));
+      if (mode === "idle") {
+        currentY = window.scrollY;
+        lastWrittenY = Math.round(currentY);
+      }
+      if (Math.abs(clampedTarget - currentY) < 1) {
+        stopMotion();
+        writeScrollY(clampedTarget);
+        releaseScrollBehavior();
+        freeTargetY = clampedTarget;
+        syncSnapState();
+        return;
+      }
+
+      snapStartY = currentY;
+      snapTargetY = clampedTarget;
+      snapStartTime = null;
+      snapDurationMs = Math.max(160, durationMs);
+      snapEasing = easing;
+      freeTargetY = clampedTarget;
+      mode = "snap";
+      acquireInstantScrollBehavior();
+      if (!rafId) {
+        lastTickAt = 0;
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const startFreeScroll = (nextTargetY) => {
+      const maxScrollY = Math.max(0, root.scrollHeight - window.innerHeight);
+      if (mode === "idle") {
+        currentY = window.scrollY;
+        lastWrittenY = Math.round(currentY);
+      }
+      freeTargetY = Math.max(0, Math.min(maxScrollY, nextTargetY));
+      if (Math.abs(freeTargetY - currentY) < 0.5) {
+        if (mode !== "idle") stopMotion();
+        return;
+      }
+      mode = "free";
+      acquireInstantScrollBehavior();
+      if (!rafId) {
+        lastTickAt = 0;
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const schedulePointerReleaseSettle = (delayMs = 120) => {
       window.clearTimeout(settleTimer);
-      if (!isWideSnapEnabled() || isAnimating || isPointerActive || !deviceEnv.hoverCapable) return;
+      if (!isWideSnapEnabled() || mode !== "idle" || isPointerActive || !deviceEnv.hoverCapable) return;
       settleTimer = window.setTimeout(() => {
-        if (!isWideSnapEnabled() || isAnimating || isPointerActive) return;
+        if (!isWideSnapEnabled() || mode !== "idle" || isPointerActive) return;
         const geom = measureSnapGeometry();
         if (!geom) return;
         const y = window.scrollY;
@@ -256,8 +331,9 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
         const idx = nearestSnapIndex(geom.targets, y);
         const targetY = geom.targets[idx];
         if (Math.abs(y - targetY) > 6) {
+          settledSnapIdx = idx;
           applySnapStates(idx);
-          nativeSmoothScrollTo(targetY, 440);
+          startSnapGlide(targetY, { durationMs: 360, easing: "out" });
         }
       }, delayMs);
     };
@@ -267,81 +343,110 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
       if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       if (document.body.style.overflow === "hidden" || document.querySelector(".lightbox")) return;
 
-      const now = performance.now();
-      lastWheelEventAt = now;
       const deltaY = normalizeWheelDeltaY(event.deltaY, event.deltaMode, window.innerHeight);
       if (deltaY === 0) return;
+      if (hasScrollableAncestor(event.target, deltaY)) return;
 
-      if (isAnimating) {
+      event.preventDefault();
+      window.clearTimeout(settleTimer);
+
+      const now = performance.now();
+
+      if (mode === "snap") {
         if (Math.abs(deltaY) >= 4) gate.evaluate(now, deltaY);
-        event.preventDefault();
         return;
       }
 
       if (Math.abs(deltaY) < 4) {
-        if (gate.isLocked(now)) event.preventDefault();
+        if (gate.isLocked(now)) return;
+        const geom = measureSnapGeometry();
+        if (!geom) return;
+        const y = mode === "free" ? currentY : window.scrollY;
+        if (y < geom.targets[0] - 12 || y > geom.targets[geom.targets.length - 1] + 12) {
+          const isReversing = mode === "free" && (
+            (deltaY > 0 && freeTargetY < y) || (deltaY < 0 && freeTargetY > y)
+          );
+          const base = (mode === "free" && !isReversing) ? freeTargetY : y;
+          startFreeScroll(base + deltaY);
+        }
         return;
       }
 
       const gateState = gate.evaluate(now, deltaY);
       if (gateState === "absorb") {
-        event.preventDefault();
         return;
       }
 
       const geom = measureSnapGeometry();
       if (!geom) return;
 
-      const currentY = window.scrollY;
-      const projectedScrollY = nativeTracker.project(now, currentY, deltaY);
+      const y = mode === "free" ? currentY : window.scrollY;
+      const isReversing = mode === "free" && (
+        (deltaY > 0 && freeTargetY < y) || (deltaY < 0 && freeTargetY > y)
+      );
+      const baseFreeTarget = (mode === "free" && !isReversing) ? freeTargetY : y;
+      const nextFreeTarget = Math.max(0, Math.min(geom.maxScrollY, baseFreeTarget + deltaY));
+
       const step = resolveCollectionWheelStep({
-        scrollY: currentY,
-        projectedScrollY,
+        scrollY: y,
+        projectedScrollY: nextFreeTarget,
         deltaY,
         ...geom,
       });
 
       if (!step) {
-        nativeTracker.record(now, currentY, deltaY);
+        const first = geom.targets[0];
+        const last = geom.targets[geom.targets.length - 1];
+        let clampedFree = nextFreeTarget;
+        if (y < first - 12 && deltaY > 0) {
+          clampedFree = Math.min(clampedFree, first - 16);
+        } else if (y > last + 12 && deltaY < 0) {
+          clampedFree = Math.max(clampedFree, last + 16);
+        }
+        settledSnapIdx = -1;
+        startFreeScroll(clampedFree);
         return;
       }
 
-      event.preventDefault();
-      window.clearTimeout(settleTimer);
-      nativeTracker.reset();
-
       if (step.mode === "item" && step.index >= 0) {
+        settledSnapIdx = step.index;
         applySnapStates(step.index);
+      } else {
+        settledSnapIdx = -1;
       }
 
       const isBoundaryEntry = step.mode === "item"
-        && (currentY < geom.targets[0] - 12 || currentY > geom.targets[geom.targets.length - 1] + 12);
+        && (y < geom.targets[0] - 12 || y > geom.targets[geom.targets.length - 1] + 12);
 
       if (isBoundaryEntry) {
-        const dist = Math.abs(step.targetScrollY - currentY);
-        const durationMs = Math.round(Math.max(360, Math.min(580, 280 + dist * 0.42)));
+        const dist = Math.abs(step.targetScrollY - y);
+        const speed = Math.abs(currentVelocity);
+        const velocityDuration = speed > 120 ? (3000 * dist) / speed : (260 + dist * 0.42);
+        const durationMs = Math.round(Math.max(280, Math.min(540, velocityDuration)));
         gate.commit(now, deltaY, "item", durationMs);
-        nativeSmoothScrollTo(step.targetScrollY, durationMs + 140);
+        startSnapGlide(step.targetScrollY, { durationMs, easing: "out" });
       } else if (step.mode === "exit-top" || step.mode === "exit-bottom") {
-        const dist = Math.abs(step.targetScrollY - currentY);
+        const dist = Math.abs(step.targetScrollY - y);
         const durationMs = Math.round(Math.max(460, Math.min(640, 380 + dist * 0.3)));
         gate.commit(now, deltaY, step.mode, durationMs);
-        animateScrollTo(step.targetScrollY, { durationMs, easing: "in-out" });
+        startSnapGlide(step.targetScrollY, { durationMs, easing: "in-out" });
       } else {
         const durationMs = 640;
         gate.commit(now, deltaY, "item", durationMs);
-        animateScrollTo(step.targetScrollY, { durationMs, easing: "in-out" });
+        startSnapGlide(step.targetScrollY, { durationMs, easing: "in-out" });
       }
     };
 
     const onPointerStart = () => {
       isPointerActive = true;
-      lastWheelEventAt = 0;
+      pointerDownScrollY = window.scrollY;
       window.clearTimeout(settleTimer);
-      nativeTracker.reset();
-      if (isAnimating) {
-        cancelAnimatedScroll();
+      if (mode !== "idle") {
+        stopMotion();
         gate.reset();
+        currentY = window.scrollY;
+        lastWrittenY = Math.round(currentY);
+        freeTargetY = currentY;
         syncSnapState();
       }
     };
@@ -349,75 +454,83 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
     const onPointerEnd = () => {
       if (!isPointerActive) return;
       isPointerActive = false;
-      scheduleScrollSettle(120);
+      currentY = window.scrollY;
+      lastWrittenY = Math.round(currentY);
+      freeTargetY = currentY;
+      if (Math.abs(currentY - pointerDownScrollY) > 2) {
+        schedulePointerReleaseSettle(120);
+      }
     };
 
     const onManualInterrupt = () => {
-      lastWheelEventAt = 0;
       window.clearTimeout(settleTimer);
-      nativeTracker.reset();
-      if (isAnimating) {
-        cancelAnimatedScroll();
+      if (mode !== "idle") {
+        stopMotion();
         gate.reset();
+        currentY = window.scrollY;
+        lastWrittenY = Math.round(currentY);
+        freeTargetY = currentY;
         syncSnapState();
       }
     };
 
     const onScroll = () => {
-      const currentY = window.scrollY;
-      const prevY = lastScrollY;
-      lastScrollY = currentY;
-
-      // Catch passive wheel-driven compositor coasts inside a pre-boundary braking
-      // zone so they smoothly decelerate onto first/last target without overshooting.
-      const now = performance.now();
-      if (
-        isWideSnapEnabled()
-        && deviceEnv.hoverCapable
-        && !isAnimating
-        && !isPointerActive
-        && now - lastWheelEventAt < 1800
-      ) {
-        const geom = measureSnapGeometry();
-        if (geom) {
-          const first = geom.targets[0];
-          const last = geom.targets[geom.targets.length - 1];
-          const brakeMargin = Math.min(geom.availHeight * 0.24, 190);
-          if (currentY > prevY && prevY < first - 4 && currentY >= first - brakeMargin) {
-            window.clearTimeout(settleTimer);
-            nativeTracker.reset();
-            applySnapStates(0);
-            const dist = Math.abs(first - currentY);
-            const lockMs = Math.round(Math.max(320, Math.min(500, 260 + dist * 0.7)));
-            gate.commit(now, 100, "item", lockMs);
-            nativeSmoothScrollTo(first, lockMs + 140);
-            return;
-          }
-          if (currentY < prevY && prevY > last + 4 && currentY <= last + brakeMargin) {
-            window.clearTimeout(settleTimer);
-            nativeTracker.reset();
-            applySnapStates(geom.targets.length - 1);
-            const dist = Math.abs(currentY - last);
-            const lockMs = Math.round(Math.max(320, Math.min(500, 260 + dist * 0.7)));
-            gate.commit(now, -100, "item", lockMs);
-            nativeSmoothScrollTo(last, lockMs + 140);
-            return;
-          }
-        }
-      }
-
+      if (mode !== "idle") return;
+      currentY = window.scrollY;
+      lastWrittenY = Math.round(currentY);
+      freeTargetY = currentY;
       syncSnapState();
-      if (!isAnimating && !isPointerActive) {
-        scheduleScrollSettle(140);
+    };
+
+    const alignAfterLayoutShift = () => {
+      if (disposed || isPointerActive || !isWideSnapEnabled()) {
+        syncSnapState();
+        return;
       }
+      const geom = measureSnapGeometry();
+      if (!geom) return;
+      if (mode === "snap") {
+        if (settledSnapIdx >= 0 && settledSnapIdx < geom.targets.length) {
+          snapTargetY = geom.targets[settledSnapIdx];
+          freeTargetY = snapTargetY;
+        }
+        return;
+      }
+      if (mode !== "idle") {
+        syncSnapState(geom);
+        return;
+      }
+      window.clearTimeout(settleTimer);
+      if (settledSnapIdx >= 0 && settledSnapIdx < geom.targets.length) {
+        const targetY = geom.targets[settledSnapIdx];
+        if (Math.abs(window.scrollY - targetY) >= 2) {
+          writeScrollY(targetY);
+          releaseScrollBehavior();
+          freeTargetY = targetY;
+        }
+        applySnapStates(settledSnapIdx);
+      } else {
+        currentY = window.scrollY;
+        lastWrittenY = Math.round(currentY);
+        freeTargetY = currentY;
+        syncSnapState(geom);
+      }
+    };
+
+    snapControllerRef.current = {
+      onLanguageChange() {
+        alignAfterLayoutShift();
+        document.fonts?.ready?.then(() => {
+          if (!disposed) alignAfterLayoutShift();
+        });
+      },
     };
 
     const unsubscribeEnv = subscribeDeviceEnvironment((nextEnv) => {
       deviceEnv = nextEnv;
       if (!nextEnv.hoverCapable) {
         window.clearTimeout(settleTimer);
-        cancelAnimatedScroll();
-        nativeTracker.reset();
+        stopMotion();
         gate.reset();
       }
       syncSnapState();
@@ -430,15 +543,17 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
     window.addEventListener("pointerdown", onPointerStart, { passive: true });
     window.addEventListener("pointerup", onPointerEnd, { passive: true });
     window.addEventListener("pointercancel", onPointerEnd, { passive: true });
+    window.addEventListener("blur", onPointerEnd, { passive: true });
     window.addEventListener("touchstart", onPointerStart, { passive: true });
     window.addEventListener("touchend", onPointerEnd, { passive: true });
     window.addEventListener("keydown", onManualInterrupt, { passive: true });
     reduceMq.addEventListener?.("change", syncSnapState);
 
     return () => {
+      disposed = true;
+      snapControllerRef.current = null;
       window.clearTimeout(settleTimer);
-      cancelAnimatedScroll();
-      nativeTracker.reset();
+      stopMotion();
       gate.reset();
       delete root.dataset.collectionSnap;
       for (const item of getItems()) delete item.dataset.snapState;
@@ -449,12 +564,19 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
       window.removeEventListener("pointerdown", onPointerStart);
       window.removeEventListener("pointerup", onPointerEnd);
       window.removeEventListener("pointercancel", onPointerEnd);
+      window.removeEventListener("blur", onPointerEnd);
       window.removeEventListener("touchstart", onPointerStart);
       window.removeEventListener("touchend", onPointerEnd);
       window.removeEventListener("keydown", onManualInterrupt);
       reduceMq.removeEventListener?.("change", syncSnapState);
     };
   }, [collections.length]);
+
+  useLayoutEffect(() => {
+    if (prevLanguageRef.current === language) return;
+    prevLanguageRef.current = language;
+    snapControllerRef.current?.onLanguageChange();
+  }, [language]);
 
   return (
     <section ref={sectionRef} className="collection-overview" id="collections" aria-labelledby="collections-title">

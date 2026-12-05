@@ -361,7 +361,7 @@ export function App() {
     };
   }, [isStudioPreview, playTransitionSound]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     writeStoredValue(PUBLIC_LANGUAGE_STORAGE_KEY, language);
     document.documentElement.lang = documentLanguage(language);
   }, [language]);
