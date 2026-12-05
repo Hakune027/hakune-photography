@@ -34,6 +34,7 @@ import {
 import {
   easeOutExpo,
   resolveRectBoundaryCrossing,
+  sampleTrailPath,
   stepSpringPoint,
 } from "../src/public/modules/shared/utils/cursor-trail-math.js";
 import {
@@ -233,6 +234,29 @@ test("cursor trail spring and photo boundary crossing helpers pin fast swipes to
 
   const exit = resolveRectBoundaryCrossing(450, 250, 700, 250, rect, false);
   assert.deepEqual(exit, { x: 500, y: 250 });
+
+  // Polyline sampling follows an L-shaped corner exactly without cutting across the diagonal.
+  const sampled = sampleTrailPath(
+    { x: 0, y: 0 },
+    [
+      { x: 50, y: 0, vx: 500, vy: 0, speed: 500 },
+      { x: 50, y: 50, vx: 0, vy: 500, speed: 500 },
+    ],
+    0,
+    () => 25,
+    8,
+  );
+  assert.equal(sampled.spawns.length, 4);
+  assert.deepEqual(
+    sampled.spawns.map((point) => [point.x, point.y]),
+    [
+      [25, 0],
+      [50, 0],
+      [50, 25],
+      [50, 50],
+    ],
+  );
+  assert.deepEqual(sampled.endPoint, { x: 50, y: 50 });
 });
 
 
@@ -326,6 +350,42 @@ test("collection snap stepper advances strictly one entry per gesture and releas
   }
   assert.ok(caughtUp && caughtUp.upScrollY <= 3940 && caughtUp.upScrollY > 3700);
   assert.deepEqual(caughtUp.step, { targetScrollY: 3400, mode: "item", index: 3 });
+
+  // Extreme high-velocity flicks from far above/below whose projected travel crosses
+  // the boundary must still be caught immediately instead of blowing past all stages
+  const fastDownTracker = createNativeWheelTracker(240, 1.2);
+  let fastDownCaught = null;
+  let fastDownY = 120;
+  for (let i = 0; i < 8; i += 1) {
+    const now = 1000 + i * 12;
+    const projectedScrollY = fastDownTracker.project(now, fastDownY, 180);
+    const step = resolveCollectionWheelStep({ ...common, scrollY: fastDownY, projectedScrollY, deltaY: 180 });
+    if (step) {
+      fastDownCaught = { tick: i, scrollY: fastDownY, projectedScrollY, step };
+      break;
+    }
+    fastDownTracker.record(now, fastDownY, 180);
+    fastDownY += 20; // heavy compositor lag during rapid flick
+  }
+  assert.ok(fastDownCaught && fastDownCaught.projectedScrollY >= 1000);
+  assert.deepEqual(fastDownCaught.step, { targetScrollY: 1000, mode: "item", index: 0 });
+
+  const fastUpTracker = createNativeWheelTracker(240, 1.2);
+  let fastUpCaught = null;
+  let fastUpY = 4280;
+  for (let i = 0; i < 8; i += 1) {
+    const now = 2000 + i * 12;
+    const projectedScrollY = fastUpTracker.project(now, fastUpY, -180);
+    const step = resolveCollectionWheelStep({ ...common, scrollY: fastUpY, projectedScrollY, deltaY: -180 });
+    if (step) {
+      fastUpCaught = { tick: i, scrollY: fastUpY, projectedScrollY, step };
+      break;
+    }
+    fastUpTracker.record(now, fastUpY, -180);
+    fastUpY -= 20;
+  }
+  assert.ok(fastUpCaught && fastUpCaught.projectedScrollY <= 3400);
+  assert.deepEqual(fastUpCaught.step, { targetScrollY: 3400, mode: "item", index: 3 });
 
   // Small decaying trackpad inertia tail is absorbed briefly; continuous mouse wheel notches never lock up
   const gate = createWheelStepGate(560);

@@ -33,6 +33,7 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
     const gate = createWheelStepGate(640);
     const nativeTracker = createNativeWheelTracker(240, 1.2);
     let scrollRaf = 0;
+    let nativeScrollEndCleanup = null;
     let isAnimating = false;
     let prevScrollBehavior = null;
     let activeSnapIdx = -1;
@@ -70,6 +71,10 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
       if (scrollRaf) {
         window.cancelAnimationFrame(scrollRaf);
         scrollRaf = 0;
+      }
+      if (nativeScrollEndCleanup) {
+        nativeScrollEndCleanup();
+        nativeScrollEndCleanup = null;
       }
       if (isAnimating) {
         isAnimating = false;
@@ -129,11 +134,13 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
           : Math.max(targetY, Math.min(lastFrameY, rawNextY));
         lastFrameY = nextY;
         lastScrollY = nextY;
-        window.scrollTo({ top: nextY, left: 0, behavior: "instant" });
-        if (progress < 1 && Math.abs(targetY - nextY) >= 1) {
+        if (Math.abs(actualY - nextY) >= 1) {
+          window.scrollTo({ top: nextY, left: 0, behavior: "instant" });
+        }
+        if (progress < 1) {
           scrollRaf = window.requestAnimationFrame(tick);
         } else {
-          if (nextY !== targetY) {
+          if (Math.abs(window.scrollY - targetY) >= 1) {
             lastScrollY = targetY;
             window.scrollTo({ top: targetY, left: 0, behavior: "instant" });
           }
@@ -147,6 +154,48 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
       };
 
       scrollRaf = window.requestAnimationFrame(tick);
+    };
+
+    // Use the browser's compositor-thread smooth scroll when taking over from an
+    // active native wheel coast (boundary entry / overshoot / settle). Replacing
+    // the in-flight compositor animation atomically avoids main-thread vs
+    // compositor tug-of-war jitter.
+    const nativeSmoothScrollTo = (targetY, maxWaitMs = 560) => {
+      cancelAnimatedScroll();
+      nativeTracker.reset();
+      if (Math.abs(targetY - window.scrollY) < 2) {
+        clampScrollInstant(targetY);
+        return;
+      }
+      isAnimating = true;
+      lastScrollY = targetY;
+      const startedAt = performance.now();
+
+      const finish = () => {
+        if (nativeScrollEndCleanup) {
+          nativeScrollEndCleanup();
+          nativeScrollEndCleanup = null;
+        }
+        isAnimating = false;
+        lastScrollY = window.scrollY;
+        syncSnapState();
+      };
+
+      const onScrollEnd = () => {
+        if (performance.now() - startedAt < 60 && Math.abs(window.scrollY - targetY) > 4) {
+          return;
+        }
+        finish();
+      };
+
+      const fallbackTimer = window.setTimeout(finish, maxWaitMs);
+      window.addEventListener("scrollend", onScrollEnd, { passive: true });
+      nativeScrollEndCleanup = () => {
+        window.clearTimeout(fallbackTimer);
+        window.removeEventListener("scrollend", onScrollEnd);
+      };
+
+      window.scrollTo({ top: targetY, left: 0, behavior: "smooth" });
     };
 
     const getDocumentTop = (el) => {
@@ -193,7 +242,7 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
       applySnapStates(nearestSnapIndex(geom.targets, window.scrollY));
     };
 
-    const schedulePointerReleaseSettle = () => {
+    const scheduleScrollSettle = (delayMs = 140) => {
       window.clearTimeout(settleTimer);
       if (!isWideSnapEnabled() || isAnimating || isPointerActive || !deviceEnv.hoverCapable) return;
       settleTimer = window.setTimeout(() => {
@@ -208,9 +257,9 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
         const targetY = geom.targets[idx];
         if (Math.abs(y - targetY) > 6) {
           applySnapStates(idx);
-          animateScrollTo(targetY, { durationMs: 360, easing: "out" });
+          nativeSmoothScrollTo(targetY, 440);
         }
-      }, 120);
+      }, delayMs);
     };
 
     const onWheel = (event) => {
@@ -221,11 +270,16 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
       const now = performance.now();
       lastWheelEventAt = now;
       const deltaY = normalizeWheelDeltaY(event.deltaY, event.deltaMode, window.innerHeight);
-      if (Math.abs(deltaY) < 4) return;
+      if (deltaY === 0) return;
 
       if (isAnimating) {
-        gate.evaluate(now, deltaY);
+        if (Math.abs(deltaY) >= 4) gate.evaluate(now, deltaY);
         event.preventDefault();
+        return;
+      }
+
+      if (Math.abs(deltaY) < 4) {
+        if (gate.isLocked(now)) event.preventDefault();
         return;
       }
 
@@ -265,9 +319,9 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
 
       if (isBoundaryEntry) {
         const dist = Math.abs(step.targetScrollY - currentY);
-        const durationMs = Math.round(Math.max(320, Math.min(540, 260 + dist * 0.42)));
+        const durationMs = Math.round(Math.max(360, Math.min(580, 280 + dist * 0.42)));
         gate.commit(now, deltaY, "item", durationMs);
-        animateScrollTo(step.targetScrollY, { durationMs, easing: "out" });
+        nativeSmoothScrollTo(step.targetScrollY, durationMs + 140);
       } else if (step.mode === "exit-top" || step.mode === "exit-bottom") {
         const dist = Math.abs(step.targetScrollY - currentY);
         const durationMs = Math.round(Math.max(460, Math.min(640, 380 + dist * 0.3)));
@@ -282,6 +336,7 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
 
     const onPointerStart = () => {
       isPointerActive = true;
+      lastWheelEventAt = 0;
       window.clearTimeout(settleTimer);
       nativeTracker.reset();
       if (isAnimating) {
@@ -294,10 +349,11 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
     const onPointerEnd = () => {
       if (!isPointerActive) return;
       isPointerActive = false;
-      schedulePointerReleaseSettle();
+      scheduleScrollSettle(120);
     };
 
     const onManualInterrupt = () => {
+      lastWheelEventAt = 0;
       window.clearTimeout(settleTimer);
       nativeTracker.reset();
       if (isAnimating) {
@@ -320,7 +376,7 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
         && deviceEnv.hoverCapable
         && !isAnimating
         && !isPointerActive
-        && now - lastWheelEventAt < 650
+        && now - lastWheelEventAt < 1800
       ) {
         const geom = measureSnapGeometry();
         if (geom) {
@@ -331,34 +387,29 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
             window.clearTimeout(settleTimer);
             nativeTracker.reset();
             applySnapStates(0);
-            if (currentY >= first) {
-              clampScrollInstant(first);
-              gate.commit(now, 100, "item", 380);
-            } else {
-              const durationMs = Math.round(Math.max(220, Math.min(360, 160 + (first - currentY) * 0.9)));
-              gate.commit(now, 100, "item", durationMs);
-              animateScrollTo(first, { durationMs, easing: "out" });
-            }
+            const dist = Math.abs(first - currentY);
+            const lockMs = Math.round(Math.max(320, Math.min(500, 260 + dist * 0.7)));
+            gate.commit(now, 100, "item", lockMs);
+            nativeSmoothScrollTo(first, lockMs + 140);
             return;
           }
           if (currentY < prevY && prevY > last + 4 && currentY <= last + brakeMargin) {
             window.clearTimeout(settleTimer);
             nativeTracker.reset();
             applySnapStates(geom.targets.length - 1);
-            if (currentY <= last) {
-              clampScrollInstant(last);
-              gate.commit(now, -100, "item", 380);
-            } else {
-              const durationMs = Math.round(Math.max(220, Math.min(360, 160 + (currentY - last) * 0.9)));
-              gate.commit(now, -100, "item", durationMs);
-              animateScrollTo(last, { durationMs, easing: "out" });
-            }
+            const dist = Math.abs(currentY - last);
+            const lockMs = Math.round(Math.max(320, Math.min(500, 260 + dist * 0.7)));
+            gate.commit(now, -100, "item", lockMs);
+            nativeSmoothScrollTo(last, lockMs + 140);
             return;
           }
         }
       }
 
       syncSnapState();
+      if (!isAnimating && !isPointerActive) {
+        scheduleScrollSettle(140);
+      }
     };
 
     const unsubscribeEnv = subscribeDeviceEnvironment((nextEnv) => {

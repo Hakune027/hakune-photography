@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { getDeviceEnvironment, subscribeDeviceEnvironment } from "../../../../shared/device-environment.js";
-import { easeOutExpo, resolveRectBoundaryCrossing, stepSpringPoint } from "../utils/cursor-trail-math.js";
+import { easeOutExpo, resolveRectBoundaryCrossing, sampleTrailPath } from "../utils/cursor-trail-math.js";
 
 const LIGHT_TRAIL_PALETTE = {
   accentStyle: "rgb(187, 45, 36)",
@@ -34,8 +34,11 @@ const PHOTO_CLIP_CONTAINER_SELECTOR = ".deferred-image-shell, .cover-drafting-fr
 const PHOTO_SCAN_SELECTOR = ".deferred-image-shell > img, .cover-drafting-frame__media img";
 const SUPPRESSED_SURFACE_SELECTOR = ".archive-nav, .site-preference-controls, .preference-menu__panel, .ukiyo-ink-bloom, .washi-veil-stage, .loupe-title, .lightbox__image-viewport.is-dragging";
 
-const MAX_MOTES = 54;
-const MOTE_SPAWN_DISTANCE_PX = 25;
+const MAX_MOTES = 50;
+const MAX_SPAWNS_PER_FRAME = 4;
+const MOTE_SPAWN_DISTANCE_PX = 28;
+const MIN_SAMPLE_STEP_PX = 1.5;
+const MAX_POINTER_SPEED_PX = 3600;
 const SCROLL_JUMP_THRESHOLD_PX = 420;
 const SCROLL_HIT_TEST_INTERVAL_MS = 200;
 const PHOTO_RECT_CACHE_TTL_MS = 450;
@@ -197,12 +200,12 @@ function createMote(pageX, pageY, vx, vy, palette, now, interactive = false, inP
   const sinPart = Math.sin(partingAngle);
 
   const isTransitioning = photoDepth > 0.08 && photoDepth < 0.92;
-  const brushOffset = randomRange(1.8, 6.8 + (1 - photoDepth) * 2.4);
+  const brushOffset = randomRange(1.2, 5.2 + (1 - photoDepth) * 1.8);
   const driftDistance =
-    (9 + (1 - photoDepth) * 10)
-    + randomRange(0, 14 + (1 - photoDepth) * 8)
-    + Math.min(12, speed * (0.008 + (1 - photoDepth) * 0.004));
-  const dragCarry = Math.min(6 + (1 - photoDepth) * 4, speed * 0.008);
+    (7 + (1 - photoDepth) * 8)
+    + randomRange(0, 11 + (1 - photoDepth) * 6)
+    + Math.min(10, speed * (0.006 + (1 - photoDepth) * 0.003));
+  const dragCarry = Math.min(5 + (1 - photoDepth) * 3, speed * 0.006);
 
   if (inPhotoRealm) {
     const kind = pickPhotoMoteKind();
@@ -443,7 +446,7 @@ function renderMotes(ctx, motes, glintSprites, photoPageRects, now, scrollX, scr
 
     const progress = elapsed / mote.duration;
     const eased = easeOutExpo(progress);
-    const fadeInRaw = Math.min(1, progress * 5.5);
+    const fadeInRaw = Math.min(1, elapsed / 75);
     const invFadeIn = 1 - fadeInRaw;
     const fadeIn = 1 - invFadeIn * invFadeIn * invFadeIn;
     const fadeOut = Math.pow(1 - progress, 1.38);
@@ -551,7 +554,6 @@ export function CursorTrail({ themeMode = "light" }) {
     let lastPhotoRectScanTime = 0;
     let cachedPhotoRects = [];
     let scrollDirty = false;
-    let pointerActive = false;
     let pointerInside = false;
     let pointerSuppressed = false;
     let clientX = 0;
@@ -569,7 +571,10 @@ export function CursorTrail({ themeMode = "light" }) {
     let moteDistanceAccumulator = 0;
     let lastDirtyRect = null;
 
-    let emitterState = { x: 0, y: 0, vx: 0, vy: 0, speed: 0 };
+    let trailAnchor = { x: 0, y: 0 };
+    let lastVelocityX = 0;
+    let lastVelocityY = 0;
+    const pendingSamples = [];
     const motes = [];
 
     const currentPalette = () => (
@@ -610,8 +615,8 @@ export function CursorTrail({ themeMode = "light" }) {
         createThresholdPortal(
           hit.x,
           hit.y,
-          emitterState.vx,
-          emitterState.vy,
+          lastVelocityX,
+          lastVelocityY,
           currentPalette(),
           now,
           enteringPhoto,
@@ -642,12 +647,12 @@ export function CursorTrail({ themeMode = "light" }) {
         frameId = null;
       }
       scrollDirty = false;
-      pointerActive = false;
       pointerInside = false;
       pointerSuppressed = false;
       photoDepth = 0;
       targetOverPhoto = false;
       activePhotoElement = null;
+      pendingSamples.length = 0;
       motes.length = 0;
       lastDirtyRect = null;
       ctx.clearRect(0, 0, width, height);
@@ -678,7 +683,10 @@ export function CursorTrail({ themeMode = "light" }) {
           targetPageY = clientY + scrollY;
 
           if (scrollJump > SCROLL_JUMP_THRESHOLD_PX) {
-            emitterState = { x: targetPageX, y: targetPageY, vx: 0, vy: 0, speed: 0 };
+            trailAnchor = { x: targetPageX, y: targetPageY };
+            pendingSamples.length = 0;
+            lastVelocityX = 0;
+            lastVelocityY = 0;
             lastHitTestPageX = targetPageX;
             lastHitTestPageY = targetPageY;
             moteDistanceAccumulator = 0;
@@ -689,7 +697,7 @@ export function CursorTrail({ themeMode = "light" }) {
               const hoveredElement = document.elementFromPoint?.(clientX, clientY);
               if (hoveredElement?.closest?.(SUPPRESSED_SURFACE_SELECTOR)) {
                 pointerSuppressed = true;
-                pointerActive = false;
+                pendingSamples.length = 0;
                 activePhotoElement = null;
               } else {
                 const nextPhotoElement = resolveHoveredPhotoElement(hoveredElement, clientX, clientY);
@@ -716,8 +724,18 @@ export function CursorTrail({ themeMode = "light" }) {
             }
 
             if (!pointerSuppressed) {
+              const scrollSpeed = Math.min(MAX_POINTER_SPEED_PX, scrollJump / dt);
+              const invJump = 1 / scrollJump;
+              lastVelocityX = (targetPageX - prevPageX) * invJump * scrollSpeed;
+              lastVelocityY = (targetPageY - prevPageY) * invJump * scrollSpeed;
+              pendingSamples.push({
+                x: targetPageX,
+                y: targetPageY,
+                vx: lastVelocityX,
+                vy: lastVelocityY,
+                speed: scrollSpeed,
+              });
               lastMoveTime = now;
-              pointerActive = true;
             }
           }
         }
@@ -735,54 +753,47 @@ export function CursorTrail({ themeMode = "light" }) {
       }
 
       if (
-        (pointerActive || motes.length > 0)
+        (pendingSamples.length > 0 || motes.length > 0)
         && (lastPhotoRectScanTime === 0 || now - lastPhotoRectScanTime >= PHOTO_RECT_CACHE_TTL_MS)
       ) {
         cachedPhotoRects = collectVisiblePhotoPageRects(scrollX, scrollY, width, height);
         lastPhotoRectScanTime = now;
       }
 
-      if (pointerActive && !pointerSuppressed) {
-        const prevX = emitterState.x;
-        const prevY = emitterState.y;
-        emitterState = stepSpringPoint(emitterState, targetPageX, targetPageY, dt, 44, 0.9);
-        const stepDist = Math.hypot(emitterState.x - prevX, emitterState.y - prevY);
+      if (pendingSamples.length > 0 && !pointerSuppressed) {
         const palette = currentPalette();
-
-        moteDistanceAccumulator += stepDist;
         const baseStep = MOTE_SPAWN_DISTANCE_PX + photoDepth * 5;
-        const spawnStep = baseStep + Math.min(34, emitterState.speed * 0.015);
-        if (moteDistanceAccumulator >= spawnStep) {
-          const spawnCount = Math.min(2, Math.floor(moteDistanceAccumulator / spawnStep));
-          moteDistanceAccumulator %= spawnStep;
-          for (let index = 0; index < spawnCount; index += 1) {
-            if (motes.length >= MAX_MOTES) break;
-            const t = (index + 1) / spawnCount;
-            const spawnPageX = prevX + (emitterState.x - prevX) * t;
-            const spawnPageY = prevY + (emitterState.y - prevY) * t;
-            const inPhotoRealm = pointInsideAnyRect(spawnPageX, spawnPageY, cachedPhotoRects);
-            motes.push(
-              createMote(
-                spawnPageX,
-                spawnPageY,
-                emitterState.vx,
-                emitterState.vy,
-                palette,
-                now,
-                targetInteractive,
-                inPhotoRealm,
-                photoDepth,
-              ),
-            );
-          }
-        }
+        const sampled = sampleTrailPath(
+          trailAnchor,
+          pendingSamples,
+          moteDistanceAccumulator,
+          (speed) => baseStep + Math.min(36, speed * 0.018),
+          MAX_SPAWNS_PER_FRAME,
+        );
+        trailAnchor = sampled.endPoint;
+        moteDistanceAccumulator = sampled.distanceAccumulator;
+        pendingSamples.length = 0;
 
-        if (
-          now - lastMoveTime > 95
-          && Math.hypot(targetPageX - emitterState.x, targetPageY - emitterState.y) < 0.35
-        ) {
-          pointerActive = false;
+        for (let index = 0; index < sampled.spawns.length; index += 1) {
+          const spawn = sampled.spawns[index];
+          if (motes.length >= MAX_MOTES) motes.shift();
+          const inPhotoRealm = pointInsideAnyRect(spawn.x, spawn.y, cachedPhotoRects);
+          motes.push(
+            createMote(
+              spawn.x,
+              spawn.y,
+              spawn.vx,
+              spawn.vy,
+              palette,
+              now,
+              targetInteractive,
+              inPhotoRealm,
+              photoDepth,
+            ),
+          );
         }
+      } else if (pendingSamples.length > 0) {
+        pendingSamples.length = 0;
       }
 
       if (motes.length > 0) {
@@ -800,7 +811,7 @@ export function CursorTrail({ themeMode = "light" }) {
       }
 
       const depthSettling = Math.abs(desiredPhotoDepth - photoDepth) > 0.01;
-      if (pointerActive || motes.length > 0 || scrollDirty || depthSettling) {
+      if (pendingSamples.length > 0 || motes.length > 0 || scrollDirty || depthSettling) {
         frameId = window.requestAnimationFrame(renderFrame);
       } else {
         frameId = null;
@@ -837,25 +848,81 @@ export function CursorTrail({ themeMode = "light" }) {
 
       if (suppressed) {
         pointerSuppressed = true;
-        pointerActive = false;
+        pendingSamples.length = 0;
         activePhotoElement = null;
         return;
       }
 
       const now = performance.now();
       const shouldSnap = !pointerInside || pointerSuppressed;
+      const coalesced = typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : null;
+      const rawPoints = [];
+
+      if (!shouldSnap) {
+        if (coalesced && coalesced.length > 0) {
+          for (let index = 0; index < coalesced.length; index += 1) {
+            const sample = coalesced[index];
+            if (typeof sample.clientX === "number" && typeof sample.clientY === "number") {
+              rawPoints.push({
+                x: sample.clientX + lastScrollX,
+                y: sample.clientY + lastScrollY,
+              });
+            }
+          }
+        }
+        const lastRaw = rawPoints[rawPoints.length - 1];
+        if (!lastRaw || Math.hypot(targetPageX - lastRaw.x, targetPageY - lastRaw.y) >= 0.5) {
+          rawPoints.push({ x: targetPageX, y: targetPageY });
+        }
+
+        const dtMove = lastMoveTime > 0 ? Math.max(0.004, Math.min(0.05, (now - lastMoveTime) / 1000)) : 0.016;
+        let batchDist = 0;
+        let runX = prevPageX;
+        let runY = prevPageY;
+        for (let index = 0; index < rawPoints.length; index += 1) {
+          const pt = rawPoints[index];
+          batchDist += Math.hypot(pt.x - runX, pt.y - runY);
+          runX = pt.x;
+          runY = pt.y;
+        }
+        const batchSpeed = Math.min(MAX_POINTER_SPEED_PX, batchDist / dtMove);
+
+        runX = prevPageX;
+        runY = prevPageY;
+        for (let index = 0; index < rawPoints.length; index += 1) {
+          const pt = rawPoints[index];
+          const dx = pt.x - runX;
+          const dy = pt.y - runY;
+          const dist = Math.hypot(dx, dy);
+          if (dist < MIN_SAMPLE_STEP_PX && index < rawPoints.length - 1) continue;
+          if (dist > 0.01) {
+            const inv = 1 / dist;
+            lastVelocityX = dx * inv * batchSpeed;
+            lastVelocityY = dy * inv * batchSpeed;
+            pendingSamples.push({
+              x: pt.x,
+              y: pt.y,
+              vx: lastVelocityX,
+              vy: lastVelocityY,
+              speed: batchSpeed,
+            });
+            runX = pt.x;
+            runY = pt.y;
+          }
+        }
+      }
+
       const nextPhotoElement = resolveHoveredPhotoElement(targetElement, clientX, clientY);
       const nextOverPhoto = Boolean(nextPhotoElement);
 
       if (!shouldSnap && nextOverPhoto !== targetOverPhoto) {
         const boundaryElement = nextOverPhoto ? nextPhotoElement : activePhotoElement;
-        const coalesced = typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : null;
         let segPrevX = prevPageX;
         let segPrevY = prevPageY;
         let segNextX = targetPageX;
         let segNextY = targetPageY;
 
-        if (coalesced && coalesced.length > 1 && boundaryElement?.isConnected) {
+        if (rawPoints.length > 1 && boundaryElement?.isConnected) {
           const visibleRect = getVisiblePhotoRect(boundaryElement);
           if (visibleRect) {
             const pageRect = {
@@ -867,9 +934,9 @@ export function CursorTrail({ themeMode = "light" }) {
             let runX = prevPageX;
             let runY = prevPageY;
             let runInside = pointInsideRect(runX, runY, pageRect);
-            for (const sample of coalesced) {
-              const sx = sample.clientX + lastScrollX;
-              const sy = sample.clientY + lastScrollY;
+            for (let index = 0; index < rawPoints.length; index += 1) {
+              const sx = rawPoints[index].x;
+              const sy = rawPoints[index].y;
               const sInside = pointInsideRect(sx, sy, pageRect);
               if (sInside !== runInside) {
                 segPrevX = runX;
@@ -897,11 +964,13 @@ export function CursorTrail({ themeMode = "light" }) {
       lastMoveTime = now;
       pointerInside = true;
       pointerSuppressed = false;
-      pointerActive = true;
 
       if (shouldSnap) {
         photoDepth = nextOverPhoto ? 1 : 0;
-        emitterState = { x: targetPageX, y: targetPageY, vx: 0, vy: 0, speed: 0 };
+        trailAnchor = { x: targetPageX, y: targetPageY };
+        pendingSamples.length = 0;
+        lastVelocityX = 0;
+        lastVelocityY = 0;
         moteDistanceAccumulator = 0;
       }
 
@@ -915,9 +984,9 @@ export function CursorTrail({ themeMode = "light" }) {
     };
 
     const handlePointerLeave = () => {
-      pointerActive = false;
       pointerInside = false;
       pointerSuppressed = false;
+      pendingSamples.length = 0;
     };
 
     const handleVisibilityChange = () => {

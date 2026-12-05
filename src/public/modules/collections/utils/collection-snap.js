@@ -79,7 +79,7 @@ export function resolveCollectionWheelStep({
     if (deltaY > 0) {
       const rawProjected = Number.isFinite(projectedScrollY) ? projectedScrollY : scrollY + deltaY;
       const furthestY = Math.min(scrollY + maxLookahead, Math.max(scrollY, rawProjected));
-      if (furthestY >= firstTarget - entryCatchMargin) {
+      if (furthestY >= firstTarget - entryCatchMargin || rawProjected >= firstTarget) {
         return { targetScrollY: firstTarget, mode: "item", index: 0 };
       }
     }
@@ -91,7 +91,7 @@ export function resolveCollectionWheelStep({
     if (deltaY < 0) {
       const rawProjected = Number.isFinite(projectedScrollY) ? projectedScrollY : scrollY + deltaY;
       const furthestY = Math.max(scrollY - maxLookahead, Math.min(scrollY, rawProjected));
-      if (furthestY <= lastTarget + entryCatchMargin) {
+      if (furthestY <= lastTarget + entryCatchMargin || rawProjected <= lastTarget) {
         return { targetScrollY: lastTarget, mode: "item", index: n - 1 };
       }
     }

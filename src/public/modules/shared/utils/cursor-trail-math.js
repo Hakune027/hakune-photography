@@ -35,6 +35,81 @@ export function stepSpringPoint(state, targetX, targetY, dtSeconds, omega = 44, 
   };
 }
 
+export function sampleTrailPath(startPoint, points, distanceAccumulator, getSpawnStep, maxSpawns = 8) {
+  let prevX = startPoint.x;
+  let prevY = startPoint.y;
+  let accumulator = Math.max(0, Number.isFinite(distanceAccumulator) ? distanceAccumulator : 0);
+
+  if (!Array.isArray(points) || points.length === 0) {
+    return {
+      spawns: [],
+      distanceAccumulator: accumulator,
+      endPoint: { x: prevX, y: prevY },
+    };
+  }
+
+  let totalDistance = 0;
+  let runX = prevX;
+  let runY = prevY;
+  for (let index = 0; index < points.length; index += 1) {
+    const pt = points[index];
+    totalDistance += Math.hypot(pt.x - runX, pt.y - runY);
+    runX = pt.x;
+    runY = pt.y;
+  }
+
+  const minBatchStep = maxSpawns > 0 && totalDistance > 0
+    ? totalDistance / maxSpawns
+    : 0;
+
+  const spawns = [];
+
+  for (let index = 0; index < points.length; index += 1) {
+    const pt = points[index];
+    const segDx = pt.x - prevX;
+    const segDy = pt.y - prevY;
+    const segLen = Math.hypot(segDx, segDy);
+    if (segLen < 0.01) continue;
+
+    const ux = segDx / segLen;
+    const uy = segDy / segLen;
+    const rawStep = typeof getSpawnStep === "function" ? getSpawnStep(pt.speed || 0) : 24;
+    const spawnStep = Math.max(8, rawStep, minBatchStep);
+
+    let traveled = 0;
+    let remaining = Math.max(0, spawnStep - accumulator);
+
+    if (remaining > segLen) {
+      accumulator += segLen;
+    } else {
+      while (traveled + remaining <= segLen + 1e-6) {
+        traveled += remaining;
+        if (spawns.length < maxSpawns) {
+          spawns.push({
+            x: prevX + ux * traveled,
+            y: prevY + uy * traveled,
+            vx: pt.vx || 0,
+            vy: pt.vy || 0,
+            speed: pt.speed || 0,
+          });
+        }
+        accumulator = 0;
+        remaining = spawnStep;
+      }
+      accumulator = Math.max(0, segLen - traveled);
+    }
+
+    prevX = pt.x;
+    prevY = pt.y;
+  }
+
+  return {
+    spawns,
+    distanceAccumulator: accumulator,
+    endPoint: { x: prevX, y: prevY },
+  };
+}
+
 export function resolveRectBoundaryCrossing(x0, y0, x1, y1, rect, entering) {
   if (!rect || rect.right <= rect.left || rect.bottom <= rect.top) {
     return { x: x1, y: y1 };
