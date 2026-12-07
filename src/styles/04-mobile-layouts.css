@@ -895,7 +895,9 @@
 
 .about-page__identity.has-avatar h1 {
   min-width: 0;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 @media (max-width: 900px) {
@@ -983,10 +985,11 @@ body.lightbox-open {
 @media (min-width: 901px) {
   .about-page {
     min-height: 100svh;
-    grid-template-columns: minmax(150px, .36fr) minmax(0, 1.64fr);
-    gap: clamp(64px, 8vw, 132px);
+    grid-template-columns: clamp(118px, 10vw, 152px) minmax(0, 940px);
+    justify-content: center;
+    gap: clamp(36px, 4vw, 72px);
     align-items: center;
-    padding: clamp(116px, 14vh, 176px) clamp(56px, 9vw, 150px);
+    padding: clamp(116px, 14vh, 176px) clamp(72px, 10.5vw, 176px) clamp(116px, 14vh, 176px) clamp(36px, 4.5vw, 72px);
   }
 
   .about-page__heading {
@@ -1006,7 +1009,7 @@ body.lightbox-open {
   }
 
   .about-page__body {
-    width: min(100%, 1040px);
+    width: min(100%, 940px);
     min-width: 0;
   }
 
@@ -1027,9 +1030,9 @@ body.lightbox-open {
   }
 
   .about-page__identity.has-avatar {
-    grid-template-columns: clamp(210px, 18vw, 292px) minmax(0, 1fr);
+    grid-template-columns: clamp(210px, 17.5vw, 280px) minmax(0, 1fr);
     align-items: center;
-    gap: clamp(52px, 6.5vw, 104px);
+    gap: clamp(42px, 4.8vw, 78px);
   }
 
   .about-page__portrait {
@@ -1079,8 +1082,13 @@ body.lightbox-open {
     font-size: clamp(62px, 7.1vw, 116px);
     line-height: .9;
     letter-spacing: .105em;
+    white-space: nowrap;
     overflow-wrap: normal;
-    word-break: break-word;
+    word-break: normal;
+  }
+
+  .about-page__identity.has-avatar h1 {
+    font-size: clamp(46px, 6.2vw, 102px);
   }
 
   .about-page__body > .about-page__copy {
@@ -1178,8 +1186,9 @@ body.lightbox-open {
     width: 100%;
     margin: 0;
     text-align: center;
+    white-space: nowrap;
     overflow-wrap: normal;
-    word-break: break-word;
+    word-break: normal;
   }
 
   .about-page__body > .about-page__copy {

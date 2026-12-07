@@ -17,3 +17,5 @@ export { MusicEntryTransition } from "./components/MusicEntryTransition.jsx";
 export { SectionIntro } from "./components/SectionIntro.jsx";
 export { LoupeTitle } from "./components/LoupeTitle.jsx";
 export { MobileDesktopNotice } from "./components/MobileDesktopNotice.jsx";
+export { FooterMascot } from "./components/FooterMascot.jsx";
+export { AboutMascot } from "./components/AboutMascot.jsx";

@@ -1,6 +1,12 @@
 import { useEffect, useRef } from "react";
 import { getDeviceEnvironment, subscribeDeviceEnvironment } from "../../../../shared/device-environment.js";
-import { easeOutExpo, resolveRectBoundaryCrossing, sampleTrailPath } from "../utils/cursor-trail-math.js";
+import {
+  easeOutExpo,
+  findRectCrossingSegment,
+  resolveRectBoundaryCrossing,
+  sampleTrailPath,
+} from "../utils/cursor-trail-math.js";
+import { createPhotoWaterRippleEngine } from "../utils/photo-water-ripple.js";
 
 const LIGHT_TRAIL_PALETTE = {
   accentStyle: "rgb(187, 45, 36)",
@@ -127,6 +133,30 @@ function pointInsideRect(x, y, rect) {
   return Boolean(rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom);
 }
 
+function distanceInsideRectEdge(x, y, rect) {
+  return Math.min(x - rect.left, rect.right - x, y - rect.top, rect.bottom - y);
+}
+
+function distanceOutsideRect(x, y, rect) {
+  const dx = x < rect.left ? rect.left - x : x > rect.right ? x - rect.right : 0;
+  const dy = y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;
+  return Math.hypot(dx, dy);
+}
+
+function snapPointToRectEdge(x, y, rect) {
+  const cx = Math.min(rect.right, Math.max(rect.left, x));
+  const cy = Math.min(rect.bottom, Math.max(rect.top, y));
+  const distLeft = Math.abs(cx - rect.left);
+  const distRight = Math.abs(rect.right - cx);
+  const distTop = Math.abs(cy - rect.top);
+  const distBottom = Math.abs(rect.bottom - cy);
+  const minDist = Math.min(distLeft, distRight, distTop, distBottom);
+  if (minDist === distLeft) return { x: rect.left, y: cy };
+  if (minDist === distRight) return { x: rect.right, y: cy };
+  if (minDist === distTop) return { x: cx, y: rect.top };
+  return { x: cx, y: rect.bottom };
+}
+
 function pointInsideAnyRect(x, y, rects) {
   for (let index = 0; index < rects.length; index += 1) {
     if (pointInsideRect(x, y, rects[index])) return true;
@@ -162,7 +192,10 @@ function collectVisiblePhotoPageRects(scrollX, scrollY, viewportWidth, viewportH
 }
 
 function resolveHoveredPhotoElement(targetElement, clientX, clientY) {
-  const candidate = targetElement?.closest?.(PHOTO_SURFACE_SELECTOR) || null;
+  const candidate =
+    targetElement?.closest?.(PHOTO_SURFACE_SELECTOR)
+    || (targetElement?.tagName === "BUTTON" ? targetElement.querySelector?.(":scope > .deferred-image-shell") : null)
+    || null;
   if (!candidate) return null;
   const rect = getVisiblePhotoRect(candidate);
   if (!pointInsideRect(clientX, clientY, rect)) return null;
@@ -543,6 +576,7 @@ export function CursorTrail({ themeMode = "light" }) {
     const reducedMotionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     let deviceEnv = getDeviceEnvironment();
     const glintSprites = createGlintSprites();
+    const waterRippleEngine = createPhotoWaterRippleEngine();
 
     let width = 0;
     let height = 0;
@@ -550,7 +584,8 @@ export function CursorTrail({ themeMode = "light" }) {
     let lastFrameTime = 0;
     let lastMoveTime = 0;
     let lastScrollHitTestTime = 0;
-    let lastThresholdTime = 0;
+    let lastEnterThreshold = { time: -Infinity, element: null };
+    let lastExitThreshold = { time: -Infinity, element: null };
     let lastPhotoRectScanTime = 0;
     let cachedPhotoRects = [];
     let scrollDirty = false;
@@ -581,8 +616,34 @@ export function CursorTrail({ themeMode = "light" }) {
       themeModeRef.current === "dark" ? DARK_TRAIL_PALETTE : LIGHT_TRAIL_PALETTE
     );
 
-    const emitThresholdPortal = (prevPageX, prevPageY, nextPageX, nextPageY, boundaryElement, enteringPhoto, now) => {
-      if (now - lastThresholdTime < THRESHOLD_COOLDOWN_MS) return;
+    const pushMote = (mote) => {
+      if (motes.length >= MAX_MOTES) {
+        const evictIndex = motes.findIndex((item) => item.layer !== "portal");
+        if (evictIndex >= 0) {
+          motes.splice(evictIndex, 1);
+        } else {
+          motes.shift();
+        }
+      }
+      motes.push(mote);
+    };
+
+    const emitThresholdPortal = (
+      prevPageX,
+      prevPageY,
+      nextPageX,
+      nextPageY,
+      boundaryElement,
+      enteringPhoto,
+      now,
+      rawPoints = null,
+    ) => {
+      if (!boundaryElement?.isConnected) return;
+      const lastThreshold = enteringPhoto ? lastEnterThreshold : lastExitThreshold;
+      if (lastThreshold.element === boundaryElement && now - lastThreshold.time < THRESHOLD_COOLDOWN_MS) {
+        return;
+      }
+
       const visibleRect = getVisiblePhotoRect(boundaryElement);
       if (!visibleRect) return;
 
@@ -595,23 +656,52 @@ export function CursorTrail({ themeMode = "light" }) {
         bottom: visibleRect.bottom + scrollY,
       };
 
-      const prevInside = pointInsideRect(prevPageX, prevPageY, pageRect);
-      const nextInside = pointInsideRect(nextPageX, nextPageY, pageRect);
-      if (enteringPhoto && (prevInside || !nextInside)) return;
-      if (!enteringPhoto && (!prevInside || nextInside)) return;
+      let segPrevX = prevPageX;
+      let segPrevY = prevPageY;
+      let segNextX = nextPageX;
+      let segNextY = nextPageY;
 
-      lastThresholdTime = now;
-      const hit = resolveRectBoundaryCrossing(
-        prevPageX,
-        prevPageY,
-        nextPageX,
-        nextPageY,
-        pageRect,
-        enteringPhoto,
-      );
+      if (rawPoints && rawPoints.length > 0) {
+        const crossing = findRectCrossingSegment(prevPageX, prevPageY, rawPoints, pageRect, enteringPhoto);
+        if (crossing) {
+          segPrevX = crossing.x0;
+          segPrevY = crossing.y0;
+          segNextX = crossing.x1;
+          segNextY = crossing.y1;
+        }
+      }
 
-      if (motes.length >= MAX_MOTES) motes.shift();
-      motes.push(
+      const prevInside = pointInsideRect(segPrevX, segPrevY, pageRect);
+      const nextInside = pointInsideRect(segNextX, segNextY, pageRect);
+
+      let hit = null;
+      if (enteringPhoto) {
+        if (!nextInside && distanceOutsideRect(segNextX, segNextY, pageRect) > 2) return;
+        if (prevInside) {
+          if (distanceInsideRectEdge(segPrevX, segPrevY, pageRect) > 12) return;
+          hit = snapPointToRectEdge(segPrevX, segPrevY, pageRect);
+        } else {
+          hit = resolveRectBoundaryCrossing(segPrevX, segPrevY, segNextX, segNextY, pageRect, true);
+        }
+      } else {
+        if (nextInside && distanceInsideRectEdge(segNextX, segNextY, pageRect) > 2) return;
+        if (!prevInside) {
+          if (distanceOutsideRect(segPrevX, segPrevY, pageRect) > 12) return;
+          hit = snapPointToRectEdge(segPrevX, segPrevY, pageRect);
+        } else if (nextInside) {
+          hit = snapPointToRectEdge(segNextX, segNextY, pageRect);
+        } else {
+          hit = resolveRectBoundaryCrossing(segPrevX, segPrevY, segNextX, segNextY, pageRect, false);
+        }
+      }
+
+      if (enteringPhoto) {
+        lastEnterThreshold = { time: now, element: boundaryElement };
+      } else {
+        lastExitThreshold = { time: now, element: boundaryElement };
+      }
+
+      pushMote(
         createThresholdPortal(
           hit.x,
           hit.y,
@@ -622,6 +712,16 @@ export function CursorTrail({ themeMode = "light" }) {
           enteringPhoto,
         ),
       );
+      if (enteringPhoto) {
+        waterRippleEngine.triggerRipple(
+          boundaryElement,
+          hit.x - scrollX,
+          hit.y - scrollY,
+          lastVelocityX,
+          lastVelocityY,
+          now,
+        );
+      }
     };
 
     const setCanvasSize = () => {
@@ -639,6 +739,7 @@ export function CursorTrail({ themeMode = "light" }) {
 
     const invalidatePhotoRects = () => {
       lastPhotoRectScanTime = 0;
+      waterRippleEngine.clearAll();
     };
 
     const stopAndClear = () => {
@@ -646,12 +747,15 @@ export function CursorTrail({ themeMode = "light" }) {
         window.cancelAnimationFrame(frameId);
         frameId = null;
       }
+      waterRippleEngine.clearAll();
       scrollDirty = false;
       pointerInside = false;
       pointerSuppressed = false;
       photoDepth = 0;
       targetOverPhoto = false;
       activePhotoElement = null;
+      lastEnterThreshold = { time: -Infinity, element: null };
+      lastExitThreshold = { time: -Infinity, element: null };
       pendingSamples.length = 0;
       motes.length = 0;
       lastDirtyRect = null;
@@ -702,17 +806,43 @@ export function CursorTrail({ themeMode = "light" }) {
               } else {
                 const nextPhotoElement = resolveHoveredPhotoElement(hoveredElement, clientX, clientY);
                 const nextOverPhoto = Boolean(nextPhotoElement);
-                if (!pointerSuppressed && nextOverPhoto !== targetOverPhoto) {
-                  const boundaryElement = nextOverPhoto ? nextPhotoElement : activePhotoElement;
-                  emitThresholdPortal(
-                    lastHitTestPageX,
-                    lastHitTestPageY,
-                    targetPageX,
-                    targetPageY,
-                    boundaryElement,
-                    nextOverPhoto,
-                    now,
-                  );
+                if (!pointerSuppressed) {
+                  if (nextOverPhoto !== targetOverPhoto) {
+                    const boundaryElement = nextOverPhoto ? nextPhotoElement : activePhotoElement;
+                    emitThresholdPortal(
+                      lastHitTestPageX,
+                      lastHitTestPageY,
+                      targetPageX,
+                      targetPageY,
+                      boundaryElement,
+                      nextOverPhoto,
+                      now,
+                    );
+                  } else if (
+                    nextOverPhoto
+                    && activePhotoElement
+                    && nextPhotoElement
+                    && activePhotoElement !== nextPhotoElement
+                  ) {
+                    emitThresholdPortal(
+                      lastHitTestPageX,
+                      lastHitTestPageY,
+                      targetPageX,
+                      targetPageY,
+                      activePhotoElement,
+                      false,
+                      now,
+                    );
+                    emitThresholdPortal(
+                      lastHitTestPageX,
+                      lastHitTestPageY,
+                      targetPageX,
+                      targetPageY,
+                      nextPhotoElement,
+                      true,
+                      now,
+                    );
+                  }
                 }
                 pointerSuppressed = false;
                 targetInteractive = Boolean(hoveredElement?.closest?.(INTERACTIVE_SELECTOR));
@@ -776,9 +906,8 @@ export function CursorTrail({ themeMode = "light" }) {
 
         for (let index = 0; index < sampled.spawns.length; index += 1) {
           const spawn = sampled.spawns[index];
-          if (motes.length >= MAX_MOTES) motes.shift();
           const inPhotoRealm = pointInsideAnyRect(spawn.x, spawn.y, cachedPhotoRects);
-          motes.push(
+          pushMote(
             createMote(
               spawn.x,
               spawn.y,
@@ -915,44 +1044,46 @@ export function CursorTrail({ themeMode = "light" }) {
       const nextPhotoElement = resolveHoveredPhotoElement(targetElement, clientX, clientY);
       const nextOverPhoto = Boolean(nextPhotoElement);
 
-      if (!shouldSnap && nextOverPhoto !== targetOverPhoto) {
-        const boundaryElement = nextOverPhoto ? nextPhotoElement : activePhotoElement;
-        let segPrevX = prevPageX;
-        let segPrevY = prevPageY;
-        let segNextX = targetPageX;
-        let segNextY = targetPageY;
-
-        if (rawPoints.length > 1 && boundaryElement?.isConnected) {
-          const visibleRect = getVisiblePhotoRect(boundaryElement);
-          if (visibleRect) {
-            const pageRect = {
-              left: visibleRect.left + lastScrollX,
-              right: visibleRect.right + lastScrollX,
-              top: visibleRect.top + lastScrollY,
-              bottom: visibleRect.bottom + lastScrollY,
-            };
-            let runX = prevPageX;
-            let runY = prevPageY;
-            let runInside = pointInsideRect(runX, runY, pageRect);
-            for (let index = 0; index < rawPoints.length; index += 1) {
-              const sx = rawPoints[index].x;
-              const sy = rawPoints[index].y;
-              const sInside = pointInsideRect(sx, sy, pageRect);
-              if (sInside !== runInside) {
-                segPrevX = runX;
-                segPrevY = runY;
-                segNextX = sx;
-                segNextY = sy;
-                break;
-              }
-              runX = sx;
-              runY = sy;
-              runInside = sInside;
-            }
-          }
+      if (!shouldSnap) {
+        if (nextOverPhoto !== targetOverPhoto) {
+          const boundaryElement = nextOverPhoto ? nextPhotoElement : activePhotoElement;
+          emitThresholdPortal(
+            prevPageX,
+            prevPageY,
+            targetPageX,
+            targetPageY,
+            boundaryElement,
+            nextOverPhoto,
+            now,
+            rawPoints,
+          );
+        } else if (
+          nextOverPhoto
+          && activePhotoElement
+          && nextPhotoElement
+          && activePhotoElement !== nextPhotoElement
+        ) {
+          emitThresholdPortal(
+            prevPageX,
+            prevPageY,
+            targetPageX,
+            targetPageY,
+            activePhotoElement,
+            false,
+            now,
+            rawPoints,
+          );
+          emitThresholdPortal(
+            prevPageX,
+            prevPageY,
+            targetPageX,
+            targetPageY,
+            nextPhotoElement,
+            true,
+            now,
+            rawPoints,
+          );
         }
-
-        emitThresholdPortal(segPrevX, segPrevY, segNextX, segNextY, boundaryElement, nextOverPhoto, now);
       }
 
       targetInteractive = Boolean(targetElement?.closest?.(INTERACTIVE_SELECTOR));
@@ -1007,6 +1138,14 @@ export function CursorTrail({ themeMode = "light" }) {
     });
 
     setCanvasSize();
+    let warmUpHandle = null;
+    if (!reducedMotionQuery?.matches && deviceEnv.hoverCapable) {
+      if (typeof window.requestIdleCallback === "function") {
+        warmUpHandle = { type: "idle", id: window.requestIdleCallback(() => waterRippleEngine.warmUp(), { timeout: 600 }) };
+      } else {
+        warmUpHandle = { type: "timeout", id: window.setTimeout(() => waterRippleEngine.warmUp(), 180) };
+      }
+    }
     document.addEventListener("pointermove", handlePointerMove, { passive: true, capture: true });
     document.addEventListener("pointerleave", handlePointerLeave, { passive: true });
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -1017,6 +1156,10 @@ export function CursorTrail({ themeMode = "light" }) {
     reducedMotionQuery?.addEventListener?.("change", handleMotionOrPointerChange);
 
     return () => {
+      if (warmUpHandle) {
+        if (warmUpHandle.type === "idle") window.cancelIdleCallback?.(warmUpHandle.id);
+        else window.clearTimeout(warmUpHandle.id);
+      }
       document.removeEventListener("pointermove", handlePointerMove, true);
       document.removeEventListener("pointerleave", handlePointerLeave);
       window.removeEventListener("scroll", handleScroll);
@@ -1027,6 +1170,7 @@ export function CursorTrail({ themeMode = "light" }) {
       reducedMotionQuery?.removeEventListener?.("change", handleMotionOrPointerChange);
       unsubscribeDeviceEnv();
       stopAndClear();
+      waterRippleEngine.dispose();
     };
   }, []);
 

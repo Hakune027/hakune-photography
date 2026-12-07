@@ -753,9 +753,9 @@ export function initializeMusicBox(musicRoot) {
         var deck = $('#deck'), discCarrier = $('#discCarrier'), rec = $('#rec'), shimmer = $('#vinylShimmer'), plinthRpmVal = $('#plinthRpmVal'), lastRpmStr = '';
         var arm = $('#tonearmPivotGroup'), armSh = $('#tonearmShadowGroup');
         var rowsEl = $('#rows'), emptyDropzone = $('#emptyDropzone');
-        var musicProgress = $('#musicProgress'), progressControl = $('#progressControl'), progressCanvas = $('#progressCanvas'), progressBuffered = $('#progressBuffered'), progressFill = $('#progressFill'), progressThumb = $('#progressThumb'), progressCurrent = $('#progressCurrent'), progressDuration = $('#progressDuration'), progressStatus = $('#progressStatus');
+        var musicProgress = $('#musicProgress'), progressControl = $('#progressControl'), progressCanvas = $('#progressCanvas'), progressBuffered = $('#progressBuffered'), progressFill = $('#progressFill'), progressThumb = $('#progressThumb'), progressHover = $('#progressHover'), progressCurrent = $('#progressCurrent'), progressDuration = $('#progressDuration'), progressStatus = $('#progressStatus');
         var isSeekingProgress = false, seekPreviewRatio = 0, lastProgressPct = '', lastProgressCurStr = '', lastProgressDurStr = '', lastBufferedPct = '';
-        var progressRatio = 0;
+        var progressRatio = 0, isHoveringProgress = false;
         var particleSpawnAccum = 0, particleLastX = -1, progressParticles = [];
         var progressThemeDirty = true, progressVisualDirty = false, progressColors = null;
 
@@ -771,23 +771,24 @@ export function initializeMusicBox(musicRoot) {
           return progressColors;
         }
 
-        function spawnProgressParticle(originX, baseY, burst) {
+        function spawnProgressParticle(originX, baseY, burst, compact) {
           if (reduceMotion || originX <= 2) return;
-          if (progressParticles.length >= 10) progressParticles.shift();
+          if (progressParticles.length >= (compact ? 7 : 10)) progressParticles.shift();
           var roll = Math.random();
           var noteType = roll < 0.48 ? 0 : (roll < 0.76 ? 1 : 2);
+          var speedScale = compact ? 0.74 : 1;
           progressParticles.push({
             x: originX - Math.random() * (burst ? 3 : 1.5),
             y: baseY - 1 - Math.random() * (burst ? 2 : 1),
-            vx: -(14 + Math.random() * (burst ? 12 : 9.5) + innerBreath * 6),
-            vy: -(12.5 + Math.random() * (burst ? 6 : 5) + innerBreath * 4),
-            swayAmp: 1.8 + Math.random() * 1.8,
+            vx: -(14 + Math.random() * (burst ? 12 : 9.5) + innerBreath * 6) * speedScale,
+            vy: -(12.5 + Math.random() * (burst ? 6 : 5) + innerBreath * 4) * (compact ? 0.68 : 1),
+            swayAmp: (compact ? 1.2 : 1.8) + Math.random() * (compact ? 1.2 : 1.8),
             swayFreq: 2.2 + Math.random() * 1.4,
             phase: Math.random() * Math.PI * 2,
             rot: -(0.06 + Math.random() * 0.16),
             life: 0,
-            maxLife: (burst ? 1.55 : 1.9) + Math.random() * 0.65,
-            scale: 0.78 + Math.random() * 0.26,
+            maxLife: (compact ? (burst ? 1.25 : 1.55) : (burst ? 1.55 : 1.9)) + Math.random() * (compact ? 0.45 : 0.65),
+            scale: (compact ? 0.7 : 0.78) + Math.random() * (compact ? 0.2 : 0.26),
             peakAlpha: 0.44 + Math.random() * 0.2,
             type: noteType,
             inkTone: Math.random() > 0.76
@@ -799,14 +800,15 @@ export function initializeMusicBox(musicRoot) {
             progressParticles.length = 0;
             return;
           }
+          var compact = canvasH <= 36 || canvasW <= 380;
           var baseY = canvasH - 4;
           var playX = Math.max(0, Math.min(canvasW, progressRatio * canvasW));
           if (emitting && playX > 3) {
-            var spawnRate = 0.65 + innerBreath * 0.95;
+            var spawnRate = (compact ? 0.52 : 0.65) + innerBreath * (compact ? 0.75 : 0.95);
             particleSpawnAccum += dt * spawnRate * (0.75 + Math.random() * 0.5);
             while (particleSpawnAccum >= 1) {
               particleSpawnAccum -= 1;
-              spawnProgressParticle(playX, baseY, false);
+              spawnProgressParticle(playX, baseY, false, compact);
             }
           } else {
             particleSpawnAccum = 0;
@@ -825,13 +827,36 @@ export function initializeMusicBox(musicRoot) {
           }
         }
 
+        function updateProgressHoverUI(show, ratio) {
+          if (!progressHover || !progressControl) return;
+          if (!show || tracks.length === 0) {
+            progressHover.classList.remove('is-visible');
+            return;
+          }
+          var dur = getTrackDuration();
+          if (dur <= 0) {
+            progressHover.classList.remove('is-visible');
+            return;
+          }
+          var rect = progressControl.getBoundingClientRect();
+          if (!rect.width) return;
+          var clamped = Math.min(1, Math.max(0, ratio));
+          var px = clamped * rect.width;
+          var edge = Math.min(20, rect.width * 0.25);
+          var clampedPx = Math.min(rect.width - edge, Math.max(edge, px));
+          progressHover.style.left = clampedPx.toFixed(1) + 'px';
+          progressHover.textContent = fmt(clamped * dur);
+          progressHover.classList.add('is-visible');
+        }
+
         function burstParticlesAt(ratio) {
           if (!progressCanvas || reduceMotion) return;
           var rect = progressCanvas.getBoundingClientRect();
           if (!rect.width || !rect.height) return;
+          var compact = rect.height <= 36 || rect.width <= 380;
           var x = Math.max(4, Math.min(rect.width - 2, ratio * rect.width));
           var baseY = rect.height - 4;
-          spawnProgressParticle(x, baseY, true);
+          spawnProgressParticle(x, baseY, true, compact);
           progressVisualDirty = true;
           ensureLoop();
         }
@@ -929,7 +954,8 @@ export function initializeMusicBox(musicRoot) {
               var note = progressParticles[pi];
               var t = note.life / note.maxLife;
               var fadeIn = Math.min(1, t / 0.16);
-              var alpha = fadeIn * Math.pow(1 - t, 1.45) * note.peakAlpha;
+              var topFade = Math.min(1, Math.max(0, (note.y - 2) / 10));
+              var alpha = fadeIn * Math.pow(1 - t, 1.45) * topFade * note.peakAlpha;
               if (alpha <= 0.01) continue;
               var sway = Math.sin(note.life * note.swayFreq + note.phase) * note.swayAmp * t;
               var scale = note.scale * (0.92 + 0.14 * Math.sin(Math.min(1, t * 2.2) * Math.PI * 0.5));
@@ -1051,6 +1077,15 @@ export function initializeMusicBox(musicRoot) {
             return Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
           }
           progressControl.addEventListener('click', function (event) { event.stopPropagation(); });
+          progressControl.addEventListener('pointerenter', function (event) {
+            if (event.pointerType === 'touch' || tracks.length === 0) return;
+            isHoveringProgress = true;
+            updateProgressHoverUI(true, progressRatioFromEvent(event));
+          });
+          progressControl.addEventListener('pointerleave', function () {
+            isHoveringProgress = false;
+            if (!isSeekingProgress) updateProgressHoverUI(false, 0);
+          });
           progressControl.addEventListener('pointerdown', function (event) {
             if (tracks.length === 0 || swapping) return;
             event.stopPropagation();
@@ -1061,19 +1096,29 @@ export function initializeMusicBox(musicRoot) {
             seekPreviewRatio = progressRatioFromEvent(event);
             var dur = getTrackDuration();
             renderProgress(seekPreviewRatio * dur, dur, true);
+            updateProgressHoverUI(true, seekPreviewRatio);
           });
           progressControl.addEventListener('pointermove', function (event) {
-            if (!isSeekingProgress) return;
+            if (tracks.length === 0) return;
+            var ratioNow = progressRatioFromEvent(event);
+            if (!isSeekingProgress) {
+              if (event.pointerType !== 'touch') {
+                isHoveringProgress = true;
+                updateProgressHoverUI(true, ratioNow);
+              }
+              return;
+            }
             event.stopPropagation();
-            seekPreviewRatio = progressRatioFromEvent(event);
+            seekPreviewRatio = ratioNow;
             var dur = getTrackDuration();
             renderProgress(seekPreviewRatio * dur, dur, true);
+            updateProgressHoverUI(true, seekPreviewRatio);
             if (!reduceMotion && progressCanvas) {
               var seekRect = progressCanvas.getBoundingClientRect();
               var nextX = seekPreviewRatio * seekRect.width;
               if (particleLastX < 0 || Math.abs(nextX - particleLastX) > 42) {
                 particleLastX = nextX;
-                spawnProgressParticle(nextX, seekRect.height - 4, false);
+                spawnProgressParticle(nextX, seekRect.height - 4, false, seekRect.height <= 36 || seekRect.width <= 380);
                 ensureLoop();
               }
             }
@@ -1089,6 +1134,9 @@ export function initializeMusicBox(musicRoot) {
               seekToRatio(progressRatioFromEvent(event));
             } else {
               renderProgress(elapsed, getTrackDuration(), true);
+            }
+            if (!isHoveringProgress || event.pointerType === 'touch') {
+              updateProgressHoverUI(false, 0);
             }
           }
           progressControl.addEventListener('pointerup', function (event) { finishProgressSeek(event, true); });

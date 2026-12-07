@@ -160,3 +160,31 @@ export function resolveRectBoundaryCrossing(x0, y0, x1, y1, rect, entering) {
   if (minDist === distTop) return { x: cx, y: rect.top };
   return { x: cx, y: rect.bottom };
 }
+
+export function findRectCrossingSegment(prevX, prevY, points, rect, entering) {
+  if (!rect || rect.right <= rect.left || rect.bottom <= rect.top) return null;
+  if (!Array.isArray(points) || points.length === 0) return null;
+
+  const isInside = (x, y) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+  let runX = prevX;
+  let runY = prevY;
+  let runInside = isInside(runX, runY);
+
+  for (let index = 0; index < points.length; index += 1) {
+    const pt = points[index];
+    const nextInside = isInside(pt.x, pt.y);
+    if (runInside !== entering && nextInside === entering) {
+      return {
+        x0: runX,
+        y0: runY,
+        x1: pt.x,
+        y1: pt.y,
+      };
+    }
+    runX = pt.x;
+    runY = pt.y;
+    runInside = nextInside;
+  }
+
+  return null;
+}

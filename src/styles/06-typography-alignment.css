@@ -1254,6 +1254,11 @@ footer a {
     font-size: clamp(62px, 7.1vw, 116px);
     line-height: .9;
     letter-spacing: .105em;
+    white-space: nowrap;
+  }
+
+  .about-page__identity.has-avatar h1 {
+    font-size: clamp(46px, 6.2vw, 102px);
   }
 
   .about-page__body > .about-page__copy p {

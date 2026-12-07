@@ -21,7 +21,7 @@ import {
   routeFromHashValue,
 } from "./public/route-utils";
 import { removePhotoShareParam, sharedPhotoIdFromSearch } from "./public/share-utils";
-import { AmbientField, ClickFireworks, CursorTrail, LanguageSwitcher, MobileDesktopNotice, MusicEntryTransition, PageTransitionWipe, PreferenceMenu, useDeviceEnvironment, useInteractionSound } from "./public/modules/shared/index.js";
+import { AmbientField, ClickFireworks, CursorTrail, FooterMascot, LanguageSwitcher, MobileDesktopNotice, MusicEntryTransition, PageTransitionWipe, PreferenceMenu, useDeviceEnvironment, useInteractionSound } from "./public/modules/shared/index.js";
 import { normalizeThemeMode, resolveThemeTokens, setDocumentMeta, siteShareDescription } from "./public/theme-utils";
 import { loadStudioContent } from "./studio/api.js";
 
@@ -1013,6 +1013,7 @@ export function App() {
         </Suspense>
       )}
 
+      {route.page !== "music" && (
       <div ref={motionRootRef} className={`page-transition-layer page-transition-layer--${route.page} motion-root`} key={`${route.page}-${route.id || ""}`}>
         {route.page === "home" && (
           <main className="home-page">
@@ -1078,8 +1079,10 @@ export function App() {
             </button>
           )}
           <p>{content.site.copyright}</p>
+          <FooterMascot language={language} />
         </footer>
       </div>
+      )}
 
       {externalSocialPhotoId && activeIndex === null && (
         <Suspense fallback={null}>

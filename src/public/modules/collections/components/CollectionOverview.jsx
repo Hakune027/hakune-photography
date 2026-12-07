@@ -7,7 +7,7 @@ import {
 import { getDeviceEnvironment, subscribeDeviceEnvironment } from "../../../../shared/device-environment.js";
 import { latestPhotoDate, localizedField, publicPhotoTitle } from "../../../photo-utils";
 import { collectionHref } from "../../../route-utils";
-import { CoverDraftingCorners, DeferredImage, SectionIntro } from "../../shared/index.js";
+import { CoverDraftingCorners, DeferredImage, FooterMascot, SectionIntro } from "../../shared/index.js";
 import {
   createWheelStepGate,
   nearestSnapIndex,
@@ -585,6 +585,7 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
         title={language === "zh" ? "从一组影像开始" : "ひとつのまとまりから"}
         english="SELECTED PHOTOGRAPHIC COLLECTIONS"
         description={language === "zh" ? "每个分类收录一段独立的观看路径。选择其一，沿着章节与影像逐步展开。" : "各分類には、それぞれ異なる視線の流れが収められている。ひとつを選び、章と写真を順に辿る。"}
+        mascot={<FooterMascot language={language} variant="section" />}
       />
 
       <ol ref={listRef} className="collection-overview__list">
