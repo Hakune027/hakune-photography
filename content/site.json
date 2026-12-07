@@ -43,7 +43,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-12-05T09:45:48.553Z"
+    "updatedAt": "2026-12-07T04:40:44.677Z"
   },
   "theme": {
     "paper": "#f7f5f0",
@@ -6383,6 +6383,22 @@
       "title": "運命と出会う",
       "artist": "有限会社CIRCUS",
       "duration": 139
+    },
+    {
+      "id": "d7b02d61-d3ef-4d0c-84ac-e66c823378bc",
+      "src": "/audio/d7b02d61-d3ef-4d0c-84ac-e66c823378bc.mp3",
+      "coverSrc": "/audio/d7b02d61-d3ef-4d0c-84ac-e66c823378bc-cover.png",
+      "title": "地上の、ひとひら",
+      "artist": "忍",
+      "duration": 134.84
+    },
+    {
+      "id": "3595f029-d4d2-44ac-9876-ea3dd7acfd0f",
+      "src": "/audio/3595f029-d4d2-44ac-9876-ea3dd7acfd0f.mp3",
+      "coverSrc": "/audio/3595f029-d4d2-44ac-9876-ea3dd7acfd0f-cover.png",
+      "title": "さくら、Reincarnation -Arrange-",
+      "artist": "忍",
+      "duration": 665.973333
     }
   ]
 }

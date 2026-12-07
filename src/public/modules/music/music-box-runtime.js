@@ -68,18 +68,10 @@ export function initializeMusicBox(musicRoot) {
            Tonearm Pivot Center: (536, 52)
            Stylus Tip at θ = 0°:  (545.5, 444) -> dx0 = +9.5, dy0 = +392
            Playable Groove Radius Span: 261.6 down to 122.4 (span = 139.2) */
-        var BAND_O = 261.6, TOTAL_SPAN = 139.2;
+        var BAND_O = 261.6, TOTAL_SPAN = 139.2, BAND_I = BAND_O - TOTAL_SPAN;
         var PX = 536, PY = 52, CX = 300, CY = 300;
         var DX0 = 9.5, DY0 = 392;
         var REST = -11.5;
-  
-        function bandMetrics(count) {
-          var n = Math.max(1, count);
-          var w = TOTAL_SPAN / n;
-          var land = Math.min(3.3, w * 0.19);
-          var g = w - land;
-          return { w: w, g: g };
-        }
   
         function fmt(s) {
           if (!isFinite(s) || s < 0) return '--:--';
@@ -438,7 +430,7 @@ export function initializeMusicBox(musicRoot) {
         var labelCoverImg = $('#labelCoverImg');
         var labelDefaultTypo = $('#labelDefaultTypo');
   
-        function buildGrooves(count) {
+        function buildGrooves() {
           groovesEl.innerHTML = '';
           var ns = 'http://www.w3.org/2000/svg', seed = 7, frag = document.createDocumentFragment();
           function rnd() {
@@ -460,19 +452,10 @@ export function initializeMusicBox(musicRoot) {
             add(r, '#FFFFFF', 0.025 + rnd() * 0.035, 0.65);
             add(r - 0.55, '#000000', 0.35, 0.55);
           }
-          var nBands = count > 0 ? count : 8;
-          var m = bandMetrics(nBands);
-          for (var i = 0; i < nBands; i++) {
-            var o = BAND_O - i * m.w, inn = o - m.g;
-            for (r = inn; r <= o; r += 1.15) {
-              var mod = 0.03 + rnd() * 0.095;
-              add(r, '#FFFFFF', mod, 0.58);
-              add(r - 0.48, '#000000', 0.42, 0.52);
-            }
-            if (i < nBands - 1) {
-              var landR = inn - (m.w - m.g) * 0.5;
-              add(landR, '#FFFFFF', 0.075, 1.35);
-            }
+          for (r = BAND_I; r <= BAND_O; r += 1.15) {
+            var mod = 0.03 + rnd() * 0.095;
+            add(r, '#FFFFFF', mod, 0.58);
+            add(r - 0.48, '#000000', 0.42, 0.52);
           }
           for (r = 103.5; r <= 116.5; r += 3.2) {
             add(r, '#FFFFFF', 0.035 + rnd() * 0.025, 0.65);
@@ -495,7 +478,7 @@ export function initializeMusicBox(musicRoot) {
           }
         }
   
-        buildGrooves(0);
+        buildGrooves();
   
         /* =========================================================================
            Exact Tonearm Radial Positioning Math (Binary Search Solver)
@@ -518,9 +501,9 @@ export function initializeMusicBox(musicRoot) {
           return (lo + hi) / 2;
         }
   
-        function needleD(i, p) {
-          var m = bandMetrics(tracks.length);
-          return BAND_O - i * m.w - p * m.g;
+        function needleD(p) {
+          var progress = Math.min(1, Math.max(0, isFinite(p) ? p : 0));
+          return BAND_O - progress * TOTAL_SPAN;
         }
   
         /* =========================================================================
@@ -770,8 +753,197 @@ export function initializeMusicBox(musicRoot) {
         var deck = $('#deck'), discCarrier = $('#discCarrier'), rec = $('#rec'), shimmer = $('#vinylShimmer'), plinthRpmVal = $('#plinthRpmVal'), lastRpmStr = '';
         var arm = $('#tonearmPivotGroup'), armSh = $('#tonearmShadowGroup');
         var rowsEl = $('#rows'), emptyDropzone = $('#emptyDropzone');
-        var musicProgress = $('#musicProgress'), progressControl = $('#progressControl'), progressBuffered = $('#progressBuffered'), progressFill = $('#progressFill'), progressThumb = $('#progressThumb'), progressCurrent = $('#progressCurrent'), progressDuration = $('#progressDuration'), progressStatus = $('#progressStatus');
+        var musicProgress = $('#musicProgress'), progressControl = $('#progressControl'), progressCanvas = $('#progressCanvas'), progressBuffered = $('#progressBuffered'), progressFill = $('#progressFill'), progressThumb = $('#progressThumb'), progressCurrent = $('#progressCurrent'), progressDuration = $('#progressDuration'), progressStatus = $('#progressStatus');
         var isSeekingProgress = false, seekPreviewRatio = 0, lastProgressPct = '', lastProgressCurStr = '', lastProgressDurStr = '', lastBufferedPct = '';
+        var progressRatio = 0;
+        var particleSpawnAccum = 0, particleLastX = -1, progressParticles = [];
+        var progressThemeDirty = true, progressVisualDirty = false, progressColors = null;
+
+        function readProgressColors() {
+          if (!progressThemeDirty && progressColors) return progressColors;
+          var styleSource = musicProgress ? window.getComputedStyle(musicProgress) : null;
+          var isDark = document.documentElement.dataset.themeMode === 'dark';
+          progressColors = {
+            accent: (styleSource && styleSource.getPropertyValue('--index-accent').trim()) || (isDark ? '#C96559' : '#B83B32'),
+            muted: (styleSource && styleSource.getPropertyValue('--index-muted').trim()) || (isDark ? '#948D82' : '#6E6A63')
+          };
+          progressThemeDirty = false;
+          return progressColors;
+        }
+
+        function spawnProgressParticle(originX, baseY, burst) {
+          if (reduceMotion || originX <= 2) return;
+          if (progressParticles.length >= 10) progressParticles.shift();
+          var roll = Math.random();
+          var noteType = roll < 0.48 ? 0 : (roll < 0.76 ? 1 : 2);
+          progressParticles.push({
+            x: originX - Math.random() * (burst ? 3 : 1.5),
+            y: baseY - 1 - Math.random() * (burst ? 2 : 1),
+            vx: -(14 + Math.random() * (burst ? 12 : 9.5) + innerBreath * 6),
+            vy: -(12.5 + Math.random() * (burst ? 6 : 5) + innerBreath * 4),
+            swayAmp: 1.8 + Math.random() * 1.8,
+            swayFreq: 2.2 + Math.random() * 1.4,
+            phase: Math.random() * Math.PI * 2,
+            rot: -(0.06 + Math.random() * 0.16),
+            life: 0,
+            maxLife: (burst ? 1.55 : 1.9) + Math.random() * 0.65,
+            scale: 0.78 + Math.random() * 0.26,
+            peakAlpha: 0.44 + Math.random() * 0.2,
+            type: noteType,
+            inkTone: Math.random() > 0.76
+          });
+        }
+
+        function stepProgressParticles(dt, emitting, canvasW, canvasH) {
+          if (reduceMotion) {
+            progressParticles.length = 0;
+            return;
+          }
+          var baseY = canvasH - 4;
+          var playX = Math.max(0, Math.min(canvasW, progressRatio * canvasW));
+          if (emitting && playX > 3) {
+            var spawnRate = 0.65 + innerBreath * 0.95;
+            particleSpawnAccum += dt * spawnRate * (0.75 + Math.random() * 0.5);
+            while (particleSpawnAccum >= 1) {
+              particleSpawnAccum -= 1;
+              spawnProgressParticle(playX, baseY, false);
+            }
+          } else {
+            particleSpawnAccum = 0;
+          }
+          for (var i = progressParticles.length - 1; i >= 0; i--) {
+            var p = progressParticles[i];
+            p.life += dt;
+            if (p.life >= p.maxLife || p.y < -8 || p.x < -12) {
+              progressParticles.splice(i, 1);
+              continue;
+            }
+            p.vx *= Math.exp(-dt * 0.42);
+            p.vy *= Math.exp(-dt * 0.38);
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+          }
+        }
+
+        function burstParticlesAt(ratio) {
+          if (!progressCanvas || reduceMotion) return;
+          var rect = progressCanvas.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          var x = Math.max(4, Math.min(rect.width - 2, ratio * rect.width));
+          var baseY = rect.height - 4;
+          spawnProgressParticle(x, baseY, true);
+          progressVisualDirty = true;
+          ensureLoop();
+        }
+
+        function drawMiniNoteGlyph(ctx, note, drawX, drawY, scale) {
+          ctx.save();
+          ctx.translate(drawX, drawY);
+          ctx.rotate(note.rot + Math.sin(note.life * 3.2 + note.phase) * 0.06);
+          ctx.scale(scale, scale);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          if (note.type === 2) {
+            /* Beamed eighth-note pair (♫) */
+            ctx.save();
+            ctx.translate(-1.9, 0.4);
+            ctx.rotate(-0.36);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 1.65, 1.15, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(1.9, -0.4);
+            ctx.rotate(-0.36);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 1.65, 1.15, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.lineWidth = 0.85;
+            ctx.beginPath();
+            ctx.moveTo(-0.55, 0.1);
+            ctx.lineTo(-0.55, -5.8);
+            ctx.moveTo(3.25, -0.7);
+            ctx.lineTo(3.25, -6.6);
+            ctx.stroke();
+
+            ctx.lineWidth = 1.15;
+            ctx.beginPath();
+            ctx.moveTo(-0.55, -5.75);
+            ctx.lineTo(3.25, -6.55);
+            ctx.stroke();
+          } else {
+            /* Tilted oval notehead */
+            ctx.save();
+            ctx.rotate(-0.38);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 1.8, 1.24, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            /* Slender stem */
+            ctx.lineWidth = 0.88;
+            ctx.beginPath();
+            ctx.moveTo(1.45, -0.3);
+            ctx.lineTo(1.45, -6.7);
+            ctx.stroke();
+
+            /* Graceful curved flag for eighth note (♪) */
+            if (note.type === 0) {
+              ctx.lineWidth = 0.85;
+              ctx.beginPath();
+              ctx.moveTo(1.45, -6.65);
+              ctx.bezierCurveTo(2.9, -5.9, 4.1, -4.7, 3.35, -2.5);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        function drawProgressVisual() {
+          if (!progressCanvas || !musicProgress || musicProgress.hidden) {
+            progressVisualDirty = false;
+            return;
+          }
+          var rect = progressCanvas.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          var dpr = Math.min(2, window.devicePixelRatio || 1);
+          var targetW = Math.round(rect.width * dpr);
+          var targetH = Math.round(rect.height * dpr);
+          if (progressCanvas.width !== targetW || progressCanvas.height !== targetH) {
+            progressCanvas.width = targetW;
+            progressCanvas.height = targetH;
+          }
+          var ctx = progressCanvas.getContext('2d');
+          if (!ctx) return;
+          ctx.save();
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, rect.width, rect.height);
+
+          if (progressParticles.length > 0 && !reduceMotion) {
+            var colors = readProgressColors();
+            for (var pi = 0; pi < progressParticles.length; pi++) {
+              var note = progressParticles[pi];
+              var t = note.life / note.maxLife;
+              var fadeIn = Math.min(1, t / 0.16);
+              var alpha = fadeIn * Math.pow(1 - t, 1.45) * note.peakAlpha;
+              if (alpha <= 0.01) continue;
+              var sway = Math.sin(note.life * note.swayFreq + note.phase) * note.swayAmp * t;
+              var scale = note.scale * (0.92 + 0.14 * Math.sin(Math.min(1, t * 2.2) * Math.PI * 0.5));
+              var tone = note.inkTone ? colors.muted : colors.accent;
+              ctx.fillStyle = tone;
+              ctx.strokeStyle = tone;
+              ctx.globalAlpha = alpha;
+              drawMiniNoteGlyph(ctx, note, note.x + sway, note.y, scale);
+            }
+          }
+
+          ctx.restore();
+          progressVisualDirty = false;
+        }
         var buffering = false, bufferingTimer = null;
         var audioInput = $('#audioInput');
         var swapTimer1 = null, swapTimer2 = null, swapTimer3 = null;
@@ -840,6 +1012,7 @@ export function initializeMusicBox(musicRoot) {
           var safeElapsed = Math.max(0, isFinite(displayElapsed) ? displayElapsed : 0);
           if (safeDur > 0 && safeElapsed > safeDur) safeElapsed = safeDur;
           var ratio = safeDur > 0 ? Math.min(1, Math.max(0, safeElapsed / safeDur)) : 0;
+          progressRatio = ratio;
           var pctStr = (ratio * 100).toFixed(3) + '%';
           var curStr = fmt(safeElapsed);
           var durStr = safeDur > 0 ? fmt(safeDur) : '--:--';
@@ -868,6 +1041,7 @@ export function initializeMusicBox(musicRoot) {
             try { audioEl.currentTime = targetTime; } catch (e) {}
           }
           renderProgress(elapsed, dur, true);
+          burstParticlesAt(clamped);
         }
 
         if (progressControl) {
@@ -881,6 +1055,7 @@ export function initializeMusicBox(musicRoot) {
             if (tracks.length === 0 || swapping) return;
             event.stopPropagation();
             isSeekingProgress = true;
+            particleLastX = -1;
             if (musicProgress) musicProgress.classList.add('is-seeking');
             try { progressControl.setPointerCapture(event.pointerId); } catch (err) {}
             seekPreviewRatio = progressRatioFromEvent(event);
@@ -893,11 +1068,21 @@ export function initializeMusicBox(musicRoot) {
             seekPreviewRatio = progressRatioFromEvent(event);
             var dur = getTrackDuration();
             renderProgress(seekPreviewRatio * dur, dur, true);
+            if (!reduceMotion && progressCanvas) {
+              var seekRect = progressCanvas.getBoundingClientRect();
+              var nextX = seekPreviewRatio * seekRect.width;
+              if (particleLastX < 0 || Math.abs(nextX - particleLastX) > 42) {
+                particleLastX = nextX;
+                spawnProgressParticle(nextX, seekRect.height - 4, false);
+                ensureLoop();
+              }
+            }
           });
           function finishProgressSeek(event, commit) {
             if (!isSeekingProgress) return;
             event.stopPropagation();
             isSeekingProgress = false;
+            particleLastX = -1;
             if (musicProgress) musicProgress.classList.remove('is-seeking');
             try { progressControl.releasePointerCapture(event.pointerId); } catch (err) {}
             if (commit) {
@@ -1034,7 +1219,7 @@ export function initializeMusicBox(musicRoot) {
             omega = playing ? 200 : 0;
             recAngle = 0;
             rec.style.transform = 'rotate(0deg)';
-            armTheta = playing ? thetaFor(needleD(idx, 0)) : REST;
+            armTheta = playing ? thetaFor(needleD(0)) : REST;
             renderUI();
             if (playing) landed();
             return;
@@ -1123,7 +1308,7 @@ export function initializeMusicBox(musicRoot) {
             rowsEl.hidden = true;
             rowsEl.innerHTML = '';
             updateDiscCover();
-            syncListEdgeBlur();
+            syncListEdgeBlur(true);
             return;
           }
   
@@ -1180,7 +1365,7 @@ export function initializeMusicBox(musicRoot) {
           rowsEl.appendChild(bottomBlur);
 
           updateDiscCover();
-          requestAnimationFrame(syncListEdgeBlur);
+          requestAnimationFrame(function () { syncListEdgeBlur(true); });
         }
   
         function renderUI() {
@@ -1282,7 +1467,6 @@ export function initializeMusicBox(musicRoot) {
             if (removed.audioUrl) URL.revokeObjectURL(removed.audioUrl);
             if (removed.coverUrl) URL.revokeObjectURL(removed.coverUrl);
           }
-          buildGrooves(tracks.length);
   
           if (tracks.length === 0) {
             if (settled) lifted();
@@ -1363,7 +1547,6 @@ export function initializeMusicBox(musicRoot) {
             });
           })).then(function (newItems) {
             tracks = tracks.concat(newItems);
-            buildGrooves(tracks.length);
             if (wasEmpty) {
               idx = 0;
               loadTrackSource(0, true);
@@ -1469,34 +1652,134 @@ export function initializeMusicBox(musicRoot) {
         var drawerToggle = $('#drawerToggle');
         var drawerPanel = $('#drawerPanel');
         var archiveStage = document.querySelector('.archive-stage');
-        function syncListEdgeBlur() {
-          if (!rowsEl || rowsEl.hidden) {
-            if (rowsEl) {
-              rowsEl.classList.remove('has-top-blur', 'has-bottom-blur');
-              rowsEl.style.removeProperty('--top-fade');
-              rowsEl.style.removeProperty('--bottom-fade');
-            }
-            return;
+        var EDGE_FADE_WEIGHTS = [1, 0.94, 0.78, 0.50, 0.22, 0.06];
+        var EDGE_FADE_TOP_RANGE = 56;
+        var EDGE_FADE_BOTTOM_RANGE = 60;
+        var EDGE_FADE_TAU = 0.065;
+        var edgeFadeState = {
+          top: 0,
+          bottom: 0,
+          targetTop: 0,
+          targetBottom: 0,
+          initialized: false,
+          rafId: null,
+          lastTime: 0,
+        };
+        function edgeFadeProgress(distance, range) {
+          if (distance <= 0.5 || range <= 0) return 0;
+          var t = Math.min(1, (distance - 0.5) / range);
+          return t * t * (3 - 2 * t);
+        }
+        function clearListEdgeBlurProps() {
+          if (!rowsEl) return;
+          rowsEl.classList.remove('has-top-blur', 'has-bottom-blur');
+          rowsEl.style.removeProperty('--top-fade');
+          rowsEl.style.removeProperty('--bottom-fade');
+          for (var i = 0; i < EDGE_FADE_WEIGHTS.length; i++) {
+            rowsEl.style.removeProperty('--top-alpha-' + i);
+            rowsEl.style.removeProperty('--bottom-alpha-' + i);
           }
-          var st = rowsEl.scrollTop;
-          var maxScroll = Math.max(0, rowsEl.scrollHeight - rowsEl.clientHeight);
-          var remain = Math.max(0, maxScroll - st);
-          var hasTop = st > 1;
-          var hasBottom = remain > 1;
+        }
+        function applyListEdgeBlur(topStrength, bottomStrength) {
+          if (!rowsEl) return;
+          var hasTop = topStrength > 0.001;
+          var hasBottom = bottomStrength > 0.001;
+          var maxEdge = Math.max(0, rowsEl.clientHeight * 0.42);
+          var topMax = Math.min(48, maxEdge);
+          var bottomMax = Math.min(52, maxEdge);
+          var topHeight = hasTop ? topMax * (0.35 + 0.65 * topStrength) : 0;
+          var bottomHeight = hasBottom ? bottomMax * (0.35 + 0.65 * bottomStrength) : 0;
+
           rowsEl.classList.toggle('has-top-blur', hasTop);
           rowsEl.classList.toggle('has-bottom-blur', hasBottom);
-          rowsEl.style.setProperty('--top-fade', (hasTop ? Math.min(48, Math.max(12, st * 1.35)) : 0).toFixed(1) + 'px');
-          rowsEl.style.setProperty('--bottom-fade', (hasBottom ? Math.min(52, Math.max(12, remain * 1.35)) : 0).toFixed(1) + 'px');
+          rowsEl.style.setProperty('--top-fade', topHeight.toFixed(1) + 'px');
+          rowsEl.style.setProperty('--bottom-fade', bottomHeight.toFixed(1) + 'px');
+          for (var i = 0; i < EDGE_FADE_WEIGHTS.length; i++) {
+            var weight = EDGE_FADE_WEIGHTS[i];
+            rowsEl.style.setProperty('--top-alpha-' + i, (hasTop ? Math.max(0, 1 - topStrength * weight) : 1).toFixed(3));
+            rowsEl.style.setProperty('--bottom-alpha-' + i, (hasBottom ? Math.max(0, 1 - bottomStrength * weight) : 1).toFixed(3));
+          }
+        }
+        function stepListEdgeBlur(now) {
+          edgeFadeState.rafId = null;
+          if (disposed || !rowsEl || rowsEl.hidden) return;
+          var dt = Math.min(0.05, Math.max(0.001, (now - edgeFadeState.lastTime) / 1000));
+          edgeFadeState.lastTime = now;
+          var blend = 1 - Math.exp(-dt / EDGE_FADE_TAU);
+          edgeFadeState.top += (edgeFadeState.targetTop - edgeFadeState.top) * blend;
+          edgeFadeState.bottom += (edgeFadeState.targetBottom - edgeFadeState.bottom) * blend;
+          if (Math.abs(edgeFadeState.targetTop - edgeFadeState.top) <= 0.002) {
+            edgeFadeState.top = edgeFadeState.targetTop;
+          }
+          if (Math.abs(edgeFadeState.targetBottom - edgeFadeState.bottom) <= 0.002) {
+            edgeFadeState.bottom = edgeFadeState.targetBottom;
+          }
+          applyListEdgeBlur(edgeFadeState.top, edgeFadeState.bottom);
+          if (edgeFadeState.top !== edgeFadeState.targetTop || edgeFadeState.bottom !== edgeFadeState.targetBottom) {
+            edgeFadeState.rafId = requestAnimationFrame(stepListEdgeBlur);
+          }
+        }
+        function syncListEdgeBlur(immediate) {
+          if (!rowsEl || rowsEl.hidden) {
+            if (edgeFadeState.rafId !== null) {
+              cancelAnimationFrame(edgeFadeState.rafId);
+              edgeFadeState.rafId = null;
+            }
+            edgeFadeState.top = 0;
+            edgeFadeState.bottom = 0;
+            edgeFadeState.targetTop = 0;
+            edgeFadeState.targetBottom = 0;
+            edgeFadeState.initialized = false;
+            clearListEdgeBlurProps();
+            return;
+          }
+          var clientHeight = rowsEl.clientHeight;
+          if (clientHeight <= 0) return;
+          var st = rowsEl.scrollTop;
+          var maxScroll = Math.max(0, rowsEl.scrollHeight - clientHeight);
+          var remain = Math.max(0, maxScroll - st);
+          edgeFadeState.targetTop = edgeFadeProgress(st, EDGE_FADE_TOP_RANGE);
+          edgeFadeState.targetBottom = edgeFadeProgress(remain, EDGE_FADE_BOTTOM_RANGE);
+
+          var snap = immediate === true || reduceMotion || !edgeFadeState.initialized;
+          edgeFadeState.initialized = true;
+          if (snap) {
+            if (edgeFadeState.rafId !== null) {
+              cancelAnimationFrame(edgeFadeState.rafId);
+              edgeFadeState.rafId = null;
+            }
+            edgeFadeState.top = edgeFadeState.targetTop;
+            edgeFadeState.bottom = edgeFadeState.targetBottom;
+            applyListEdgeBlur(edgeFadeState.top, edgeFadeState.bottom);
+            return;
+          }
+
+          if (edgeFadeState.top === edgeFadeState.targetTop && edgeFadeState.bottom === edgeFadeState.targetBottom) {
+            applyListEdgeBlur(edgeFadeState.top, edgeFadeState.bottom);
+            return;
+          }
+
+          if (edgeFadeState.rafId === null) {
+            edgeFadeState.lastTime = performance.now();
+            edgeFadeState.rafId = requestAnimationFrame(stepListEdgeBlur);
+          }
+        }
+        function handleListScroll() { syncListEdgeBlur(false); }
+        function handleListLayoutSync() {
+          syncListEdgeBlur(true);
+          progressVisualDirty = true;
+          drawProgressVisual();
         }
         var listResizeObserver = null;
         if (rowsEl) {
-          rowsEl.addEventListener('scroll', syncListEdgeBlur, { passive: true });
+          rowsEl.addEventListener('scroll', handleListScroll, { passive: true });
           if (typeof ResizeObserver === 'function') {
-            listResizeObserver = new ResizeObserver(syncListEdgeBlur);
+            listResizeObserver = new ResizeObserver(handleListLayoutSync);
             listResizeObserver.observe(rowsEl);
+            if (progressControl) listResizeObserver.observe(progressControl);
           }
         }
-        window.addEventListener('resize', syncListEdgeBlur, { passive: true });
+        window.addEventListener('resize', handleListLayoutSync, { passive: true });
         drawerToggle.addEventListener('click', function () {
           var open = !archiveStage.classList.contains('has-drawer');
           archiveStage.classList.toggle('has-drawer', open);
@@ -1608,7 +1891,17 @@ export function initializeMusicBox(musicRoot) {
           if (!isSeekingProgress) {
             renderProgress(elapsed, trackDur, false);
           }
-          var target = activePlay ? thetaFor(needleD(idx, p)) : REST;
+          if (progressCanvas && musicProgress && !musicProgress.hidden) {
+            var emittingParticles = activePlay && settled && !audioEl.paused && !isSeekingProgress;
+            if (emittingParticles || progressParticles.length > 0 || progressVisualDirty) {
+              var cRect = progressCanvas.getBoundingClientRect();
+              if (cRect.width && cRect.height) {
+                stepProgressParticles(dt, emittingParticles, cRect.width, cRect.height);
+              }
+              drawProgressVisual();
+            }
+          }
+          var target = activePlay ? thetaFor(needleD(p)) : REST;
           var diff = target - armTheta;
           if (Math.abs(diff) < 0.04) {
             armTheta = target;
@@ -1645,7 +1938,9 @@ export function initializeMusicBox(musicRoot) {
             && Math.abs(target - armTheta) < 0.04
             && Math.abs(liftT - lift) < 0.005
             && innerBreath < 0.002
-            && outerBreath < 0.002;
+            && outerBreath < 0.002
+            && progressParticles.length === 0
+            && !progressVisualDirty;
           if (!isIdle) {
             loopRafId = requestAnimationFrame(frame);
           } else {
@@ -1666,7 +1961,7 @@ export function initializeMusicBox(musicRoot) {
             var dur = (curTrack && isFinite(curTrack.dur) && curTrack.dur > 0) ? curTrack.dur : 180;
             var p = Math.min(1, Math.max(0, elapsed / dur));
             omega = 200;
-            armTheta = thetaFor(needleD(idx, p));
+            armTheta = thetaFor(needleD(p));
             renderUI();
             landed();
           }
@@ -1685,11 +1980,18 @@ export function initializeMusicBox(musicRoot) {
               clearTimeout(bufferingTimer);
               bufferingTimer = null;
             }
+            if (edgeFadeState.rafId !== null) {
+              cancelAnimationFrame(edgeFadeState.rafId);
+              edgeFadeState.rafId = null;
+            }
+            if (rowsEl) {
+              rowsEl.removeEventListener('scroll', handleListScroll);
+            }
             if (listResizeObserver) {
               listResizeObserver.disconnect();
               listResizeObserver = null;
             }
-            window.removeEventListener('resize', syncListEdgeBlur);
+            window.removeEventListener('resize', handleListLayoutSync);
             nativeDocument.removeEventListener('visibilitychange', handleVisibilityChange);
             return;
           }
@@ -1699,6 +2001,9 @@ export function initializeMusicBox(musicRoot) {
           }
           if (data.type === "hakune-music-theme") {
             document.documentElement.dataset.themeMode = data.mode === "dark" ? "dark" : "light";
+            progressThemeDirty = true;
+            progressVisualDirty = true;
+            drawProgressVisual();
             return;
           }
           if (data.type === "hakune-music-prepare") {
@@ -1727,16 +2032,16 @@ export function initializeMusicBox(musicRoot) {
             document.documentElement.classList.add('music-motion-ready');
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
               elements.forEach(function (element) { element.classList.remove('is-motion-pending'); element.classList.add('is-visible'); });
-              syncListEdgeBlur();
+              syncListEdgeBlur(true);
             } else {
               requestAnimationFrame(function () {
-                syncListEdgeBlur();
+                syncListEdgeBlur(true);
                 requestAnimationFrame(function () {
                   elements.forEach(function (element) {
                     element.classList.remove('is-motion-pending');
                     element.classList.add('is-visible');
                   });
-                  syncListEdgeBlur();
+                  syncListEdgeBlur(true);
                 });
               });
             }
@@ -1750,7 +2055,7 @@ export function initializeMusicBox(musicRoot) {
           if (restoredIndex < 0 && lastTrackUrl) restoredIndex = tracks.findIndex(function (track) { return track.audioUrl === lastTrackUrl; });
           idx = restoredIndex >= 0 ? restoredIndex : 0; selectedIdx = idx; playing = false; swapping = false;
           if (tracks.length) saveLastTrack(tracks[idx]);
-          loadTrackSource(tracks.length ? idx : -1, true); buildGrooves(tracks.length); renderTracklist(); renderUI();
+          loadTrackSource(tracks.length ? idx : -1, true); renderTracklist(); renderUI();
         });
         renderTracklist();
         renderUI();
