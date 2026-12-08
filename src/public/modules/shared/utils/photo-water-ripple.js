@@ -1,6 +1,7 @@
 const MAX_RIPPLES_PER_SURFACE = 4;
 const MAX_ACTIVE_SURFACES = 4;
-const MAX_CACHED_TEXTURES = 16;
+const MAX_CACHED_TEXTURES = 6;
+const IDLE_TEXTURE_RELEASE_MS = 12000;
 const MAX_RENDER_DIM = 1440;
 
 const VERTEX_SHADER_SOURCE = `
@@ -21,6 +22,7 @@ varying vec2 v_canvasUv;
 
 uniform sampler2D u_image;
 uniform vec2 u_canvasSize;
+uniform vec4 u_subRect;
 uniform vec4 u_uvRect;
 uniform vec2 u_texSize;
 uniform float u_saturation;
@@ -38,7 +40,7 @@ vec3 applySaturation(vec3 color, float saturation) {
 }
 
 void main() {
-  vec2 px = v_canvasUv * u_canvasSize;
+  vec2 px = u_subRect.xy + v_canvasUv * u_subRect.zw;
   vec2 totalGrad = vec2(0.0);
 
   for (int i = 0; i < ${MAX_RIPPLES_PER_SURFACE}; i++) {
@@ -134,9 +136,10 @@ void main() {
 
   // Pure optical Snell-law refraction scaled proportionally to photo display size
   vec2 refractPx = -totalGrad * u_refractPx * edgeFade;
+  vec2 fullCanvasUv = px / max(u_canvasSize, vec2(1.0));
   vec2 pxToUv = u_uvRect.zw / max(u_canvasSize, vec2(1.0));
   vec2 refractUv = refractPx * pxToUv;
-  vec2 baseUv = u_uvRect.xy + v_canvasUv * u_uvRect.zw;
+  vec2 baseUv = u_uvRect.xy + fullCanvasUv * u_uvRect.zw;
 
   vec2 halfTexel = 0.5 / max(u_texSize, vec2(1.0));
   vec2 uvMin = halfTexel;
@@ -300,6 +303,9 @@ function measureImagePaintedBox(img) {
 
   const { scaleX, scaleY } = parseTransformScale(computed.transform);
   const saturation = parseFilterSaturation(computed.filter);
+  const opacityRaw = parseFloat(computed.opacity);
+  const opacity = Number.isFinite(opacityRaw) ? opacityRaw : 1;
+  const clipPath = computed.clipPath && computed.clipPath !== "none" ? computed.clipPath : "";
 
   const originX = imgW * 0.5;
   const originY = imgH * 0.5;
@@ -318,6 +324,8 @@ function measureImagePaintedBox(img) {
     uScale,
     vScale,
     saturation,
+    opacity,
+    clipPath,
   };
 }
 
@@ -329,6 +337,7 @@ export function createPhotoWaterRippleEngine() {
   let uniforms = null;
   let contextUnavailable = false;
   let frameId = null;
+  let idleReleaseTimer = null;
 
   const textureCache = new Map();
   const activeSurfaces = new Map();
@@ -336,6 +345,38 @@ export function createPhotoWaterRippleEngine() {
   const ripplePosArray = new Float32Array(MAX_RIPPLES_PER_SURFACE * 4);
   const rippleMetaArray = new Float32Array(MAX_RIPPLES_PER_SURFACE * 4);
   const rippleVarArray = new Float32Array(MAX_RIPPLES_PER_SURFACE * 4);
+
+  const cancelIdleTextureRelease = () => {
+    if (idleReleaseTimer !== null) {
+      window.clearTimeout(idleReleaseTimer);
+      idleReleaseTimer = null;
+    }
+  };
+
+  const releaseCachedTextures = () => {
+    cancelIdleTextureRelease();
+    if (gl && !gl.isContextLost()) {
+      for (const entry of textureCache.values()) {
+        if (entry.texture) gl.deleteTexture(entry.texture);
+      }
+    }
+    textureCache.clear();
+    if (glCanvas && (glCanvas.width > 256 || glCanvas.height > 256)) {
+      glCanvas.width = 256;
+      glCanvas.height = 256;
+    }
+  };
+
+  const scheduleIdleTextureRelease = () => {
+    cancelIdleTextureRelease();
+    if (textureCache.size === 0 || activeSurfaces.size > 0) return;
+    idleReleaseTimer = window.setTimeout(() => {
+      idleReleaseTimer = null;
+      if (activeSurfaces.size === 0) {
+        releaseCachedTextures();
+      }
+    }, IDLE_TEXTURE_RELEASE_MS);
+  };
 
   const handleContextLost = (event) => {
     event.preventDefault();
@@ -370,6 +411,7 @@ export function createPhotoWaterRippleEngine() {
     uniforms = {
       image: gl.getUniformLocation(program, "u_image"),
       canvasSize: gl.getUniformLocation(program, "u_canvasSize"),
+      subRect: gl.getUniformLocation(program, "u_subRect"),
       uvRect: gl.getUniformLocation(program, "u_uvRect"),
       texSize: gl.getUniformLocation(program, "u_texSize"),
       saturation: gl.getUniformLocation(program, "u_saturation"),
@@ -411,7 +453,7 @@ export function createPhotoWaterRippleEngine() {
         stencil: false,
         premultipliedAlpha: true,
         preserveDrawingBuffer: false,
-        powerPreference: "high-performance",
+        powerPreference: "default",
       });
       if (!gl) {
         contextUnavailable = true;
@@ -507,6 +549,9 @@ export function createPhotoWaterRippleEngine() {
     canvas.style.top = `${metrics.boxTop}px`;
     canvas.style.width = `${metrics.boxW}px`;
     canvas.style.height = `${metrics.boxH}px`;
+    if (metrics.clipPath) {
+      canvas.style.clipPath = metrics.clipPath;
+    }
 
     const ctx2d = canvas.getContext("2d", { alpha: true });
     if (!ctx2d) return null;
@@ -519,6 +564,14 @@ export function createPhotoWaterRippleEngine() {
       canvas,
       ctx2d,
       ripples: [],
+      lastStyle: {
+        left: metrics.boxLeft,
+        top: metrics.boxTop,
+        width: metrics.boxW,
+        height: metrics.boxH,
+        clipPath: metrics.clipPath,
+      },
+      lastDirtyPx: null,
     };
     activeSurfaces.set(img, surface);
     return surface;
@@ -530,14 +583,32 @@ export function createPhotoWaterRippleEngine() {
     const targetW = Math.max(1, Math.round(metrics.boxW * renderScale));
     const targetH = Math.max(1, Math.round(metrics.boxH * renderScale));
 
-    surface.canvas.style.left = `${metrics.boxLeft}px`;
-    surface.canvas.style.top = `${metrics.boxTop}px`;
-    surface.canvas.style.width = `${metrics.boxW}px`;
-    surface.canvas.style.height = `${metrics.boxH}px`;
+    const prev = surface.lastStyle;
+    if (Math.abs(prev.left - metrics.boxLeft) > 0.25) {
+      surface.canvas.style.left = `${metrics.boxLeft}px`;
+      prev.left = metrics.boxLeft;
+    }
+    if (Math.abs(prev.top - metrics.boxTop) > 0.25) {
+      surface.canvas.style.top = `${metrics.boxTop}px`;
+      prev.top = metrics.boxTop;
+    }
+    if (Math.abs(prev.width - metrics.boxW) > 0.25) {
+      surface.canvas.style.width = `${metrics.boxW}px`;
+      prev.width = metrics.boxW;
+    }
+    if (Math.abs(prev.height - metrics.boxH) > 0.25) {
+      surface.canvas.style.height = `${metrics.boxH}px`;
+      prev.height = metrics.boxH;
+    }
+    if (prev.clipPath !== metrics.clipPath) {
+      surface.canvas.style.clipPath = metrics.clipPath;
+      prev.clipPath = metrics.clipPath;
+    }
 
     if (surface.canvas.width !== targetW || surface.canvas.height !== targetH) {
       surface.canvas.width = targetW;
       surface.canvas.height = targetH;
+      surface.lastDirtyPx = null;
     }
 
     return { targetW, targetH };
@@ -548,18 +619,21 @@ export function createPhotoWaterRippleEngine() {
     if (!texEntry) return false;
 
     const { targetW, targetH } = syncSurfaceCanvasGeometry(surface, metrics, dpr);
-    if (glCanvas.width < targetW || glCanvas.height < targetH) {
-      glCanvas.width = Math.max(glCanvas.width, targetW);
-      glCanvas.height = Math.max(glCanvas.height, targetH);
-    }
-
     const rippleCount = Math.min(MAX_RIPPLES_PER_SURFACE, surface.ripples.length);
+
+    let minCssX = metrics.boxW;
+    let minCssY = metrics.boxH;
+    let maxCssX = 0;
+    let maxCssY = 0;
+
     for (let index = 0; index < rippleCount; index += 1) {
       const ripple = surface.ripples[index];
       const normT = clamp((now - ripple.startTime) / ripple.durationMs, 0.001, 1);
+      const ox = ripple.originXRatio * metrics.boxW;
+      const oy = ripple.originYRatio * metrics.boxH;
       const offset = index * 4;
-      ripplePosArray[offset] = ripple.originXRatio * metrics.boxW;
-      ripplePosArray[offset + 1] = ripple.originYRatio * metrics.boxH;
+      ripplePosArray[offset] = ox;
+      ripplePosArray[offset + 1] = oy;
       ripplePosArray[offset + 2] = ripple.dirX;
       ripplePosArray[offset + 3] = ripple.dirY;
 
@@ -572,12 +646,55 @@ export function createPhotoWaterRippleEngine() {
       rippleVarArray[offset + 1] = ripple.waveScale;
       rippleVarArray[offset + 2] = ripple.secondaryRatio;
       rippleVarArray[offset + 3] = ripple.aniso;
+
+      // Conservative tight bounding box around the active wave packet
+      const frontR = ripple.maxRadius * (1 - Math.pow(1 - normT, ripple.powerCurve));
+      const sigma1 = (10.5 + 13.0 * normT) * ripple.waveScale;
+      const extent = (frontR + 3.4 * sigma1) * Math.max(1.16, ripple.aniso * 1.16) + 14;
+      if (ox - extent < minCssX) minCssX = ox - extent;
+      if (oy - extent < minCssY) minCssY = oy - extent;
+      if (ox + extent > maxCssX) maxCssX = ox + extent;
+      if (oy + extent > maxCssY) maxCssY = oy + extent;
     }
 
-    const viewportY = glCanvas.height - targetH;
-    gl.viewport(0, viewportY, targetW, targetH);
+    const clampedMinX = Math.max(0, minCssX);
+    const clampedMinY = Math.max(0, minCssY);
+    const clampedMaxX = Math.min(metrics.boxW, maxCssX);
+    const clampedMaxY = Math.min(metrics.boxH, maxCssY);
+
+    const scaleX = targetW / metrics.boxW;
+    const scaleY = targetH / metrics.boxH;
+    const px0 = Math.max(0, Math.floor(clampedMinX * scaleX));
+    const py0 = Math.max(0, Math.floor(clampedMinY * scaleY));
+    const px1 = Math.min(targetW, Math.ceil(clampedMaxX * scaleX));
+    const py1 = Math.min(targetH, Math.ceil(clampedMaxY * scaleY));
+    const dirtyW = px1 - px0;
+    const dirtyH = py1 - py0;
+
+    if (surface.lastDirtyPx) {
+      const prev = surface.lastDirtyPx;
+      surface.ctx2d.clearRect(prev.x, prev.y, prev.w, prev.h);
+      surface.lastDirtyPx = null;
+    }
+
+    if (dirtyW <= 0 || dirtyH <= 0) {
+      return true;
+    }
+
+    if (glCanvas.width < dirtyW || glCanvas.height < dirtyH) {
+      glCanvas.width = Math.max(glCanvas.width, dirtyW);
+      glCanvas.height = Math.max(glCanvas.height, dirtyH);
+    }
+
+    const subCssX = px0 / scaleX;
+    const subCssY = py0 / scaleY;
+    const subCssW = dirtyW / scaleX;
+    const subCssH = dirtyH / scaleY;
+
+    const viewportY = glCanvas.height - dirtyH;
+    gl.viewport(0, viewportY, dirtyW, dirtyH);
     gl.enable(gl.SCISSOR_TEST);
-    gl.scissor(0, viewportY, targetW, targetH);
+    gl.scissor(0, viewportY, dirtyW, dirtyH);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.disable(gl.SCISSOR_TEST);
@@ -592,6 +709,7 @@ export function createPhotoWaterRippleEngine() {
     const refractPx = 10.5 + sizeNorm * 19.0;
 
     gl.uniform2f(uniforms.canvasSize, metrics.boxW, metrics.boxH);
+    gl.uniform4f(uniforms.subRect, subCssX, subCssY, subCssW, subCssH);
     gl.uniform4f(uniforms.uvRect, metrics.uOffset, metrics.vOffset, metrics.uScale, metrics.vScale);
     gl.uniform2f(uniforms.texSize, texEntry.width, texEntry.height);
     gl.uniform1f(uniforms.saturation, metrics.saturation);
@@ -603,18 +721,18 @@ export function createPhotoWaterRippleEngine() {
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-    surface.ctx2d.clearRect(0, 0, targetW, targetH);
     surface.ctx2d.drawImage(
       glCanvas,
       0,
       0,
-      targetW,
-      targetH,
-      0,
-      0,
-      targetW,
-      targetH,
+      dirtyW,
+      dirtyH,
+      px0,
+      py0,
+      dirtyW,
+      dirtyH,
     );
+    surface.lastDirtyPx = { x: px0, y: py0, w: dirtyW, h: dirtyH };
     return true;
   };
 
@@ -633,7 +751,9 @@ export function createPhotoWaterRippleEngine() {
 
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const toRemove = [];
+    const renderBatch = [];
 
+    // Phase 1: pure DOM / style reads across all active surfaces (avoids read/write layout thrashing)
     for (const [img, surface] of activeSurfaces.entries()) {
       if (
         !img.isConnected
@@ -658,8 +778,19 @@ export function createPhotoWaterRippleEngine() {
       }
 
       const metrics = measureImagePaintedBox(img);
-      if (!metrics || !renderSurface(surface, img, metrics, now, dpr)) {
+      if (!metrics) {
         toRemove.push(img);
+        continue;
+      }
+
+      renderBatch.push({ img, surface, metrics });
+    }
+
+    // Phase 2: WebGL shading + partial 2D blit
+    for (let index = 0; index < renderBatch.length; index += 1) {
+      const entry = renderBatch[index];
+      if (!renderSurface(entry.surface, entry.img, entry.metrics, now, dpr)) {
+        toRemove.push(entry.img);
       }
     }
 
@@ -671,6 +802,7 @@ export function createPhotoWaterRippleEngine() {
       frameId = window.requestAnimationFrame(renderFrame);
     } else {
       frameId = null;
+      scheduleIdleTextureRelease();
     }
   };
 
@@ -689,12 +821,13 @@ export function createPhotoWaterRippleEngine() {
 
     const host = img.closest?.(".deferred-image-shell") || img.parentElement;
     if (!host) return;
-    if (host.classList.contains("is-placeholder-visible")) return;
+    if (host.classList.contains("is-placeholder-visible") && !img.classList.contains("is-loaded")) return;
     if (window.getComputedStyle(host).position === "static") return;
 
     if (!ensureGL()) return;
+    cancelIdleTextureRelease();
     const metrics = measureImagePaintedBox(img);
-    if (!metrics) return;
+    if (!metrics || metrics.opacity <= 0.05) return;
 
     const surface = ensureSurface(img, host, metrics);
     if (!surface) return;
@@ -803,18 +936,17 @@ export function createPhotoWaterRippleEngine() {
     for (const img of Array.from(activeSurfaces.keys())) {
       removeSurface(img);
     }
+    scheduleIdleTextureRelease();
   };
 
   const dispose = () => {
+    cancelIdleTextureRelease();
     clearAll();
+    releaseCachedTextures();
     if (gl && !gl.isContextLost()) {
-      for (const entry of textureCache.values()) {
-        if (entry.texture) gl.deleteTexture(entry.texture);
-      }
       if (vertexBuffer) gl.deleteBuffer(vertexBuffer);
       if (program) gl.deleteProgram(program);
     }
-    textureCache.clear();
     if (glCanvas) {
       glCanvas.removeEventListener("webglcontextlost", handleContextLost, false);
       glCanvas.removeEventListener("webglcontextrestored", handleContextRestored, false);

@@ -754,6 +754,14 @@ export function initializeMusicBox(musicRoot) {
         var arm = $('#tonearmPivotGroup'), armSh = $('#tonearmShadowGroup');
         var rowsEl = $('#rows'), emptyDropzone = $('#emptyDropzone');
         var musicProgress = $('#musicProgress'), progressControl = $('#progressControl'), progressCanvas = $('#progressCanvas'), progressBuffered = $('#progressBuffered'), progressFill = $('#progressFill'), progressThumb = $('#progressThumb'), progressHover = $('#progressHover'), progressCurrent = $('#progressCurrent'), progressDuration = $('#progressDuration'), progressStatus = $('#progressStatus');
+        if (progressControl && !progressCanvas) {
+          progressCanvas = nativeDocument.createElement('canvas');
+          progressCanvas.id = 'progressCanvas';
+          progressCanvas.className = 'music-progress-canvas';
+          progressCanvas.setAttribute('aria-hidden', 'true');
+          progressCanvas.style.cssText = 'position:absolute;left:0;right:0;bottom:50%;width:100%;height:46px;margin-bottom:-4px;display:block;pointer-events:none;';
+          progressControl.insertBefore(progressCanvas, progressControl.firstChild);
+        }
         var isSeekingProgress = false, seekPreviewRatio = 0, lastProgressPct = '', lastProgressCurStr = '', lastProgressDurStr = '', lastBufferedPct = '';
         var progressRatio = 0, isHoveringProgress = false;
         var particleSpawnAccum = 0, particleLastX = -1, progressParticles = [];

@@ -1,4 +1,5 @@
-import { existsSync, promises as fs, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, promises as fs, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -274,6 +275,12 @@ export default defineConfig(({ command }) => ({
     "import.meta.env.SITE_BUILT_AT": JSON.stringify(command === "build"
       ? Date.now()
       : statSync(new URL("./content/site.json", import.meta.url)).mtimeMs),
+    "import.meta.env.MUSIC_BOX_TEMPLATE_HASH": JSON.stringify(
+      createHash("sha256")
+        .update(readFileSync(new URL("./public/music-box.html", import.meta.url)))
+        .digest("hex")
+        .slice(0, 10),
+    ),
   },
   build: {
     outDir: "dist/client",

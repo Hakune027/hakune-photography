@@ -72,15 +72,10 @@ export function AboutMascot({ language = "zh" }) {
         aria-label={label}
       >
         <span className="about-mascot__flash" aria-hidden="true" />
-        <img
+        <span
           className="about-mascot__img"
-          src={hiyoriCameraSrc}
-          alt=""
-          width="280"
-          height="307"
-          decoding="async"
-          loading="lazy"
-          draggable={false}
+          role="presentation"
+          style={{ backgroundImage: `url(${hiyoriCameraSrc})` }}
         />
       </button>
     </aside>

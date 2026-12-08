@@ -75,15 +75,10 @@ export function FooterMascot({ language = "zh", variant = "footer" }) {
       >
         <span className="footer-mascot__stage" aria-hidden="true">
           <span className="footer-mascot__figure">
-            <img
+            <span
               className="footer-mascot__img"
-              src={hiyoriPeekSrc}
-              alt=""
-              width="280"
-              height="192"
-              decoding="async"
-              loading="lazy"
-              draggable={false}
+              role="presentation"
+              style={{ backgroundImage: `url(${hiyoriPeekSrc})` }}
             />
           </span>
         </span>

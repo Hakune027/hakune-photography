@@ -21,9 +21,14 @@ function dispatchMusicPhase(root, phase) {
 
 let cachedTemplatePromise = null;
 
+function getMusicBoxTemplateUrl() {
+  const version = import.meta.env?.MUSIC_BOX_TEMPLATE_HASH || "";
+  return version ? `/music-box.html?v=${encodeURIComponent(version)}` : "/music-box.html";
+}
+
 export function prefetchMusicBoxTemplate() {
   if (!cachedTemplatePromise) {
-    cachedTemplatePromise = fetch("/music-box.html")
+    cachedTemplatePromise = fetch(getMusicBoxTemplateUrl(), { cache: "no-cache" })
       .then((response) => {
         if (!response.ok) throw new Error("音乐盒页面载入失败");
         return response.text();

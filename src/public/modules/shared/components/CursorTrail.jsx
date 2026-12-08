@@ -713,6 +713,9 @@ export function CursorTrail({ themeMode = "light" }) {
         ),
       );
       if (enteringPhoto) {
+        if (!pointInsideAnyRect(hit.x, hit.y, cachedPhotoRects)) {
+          lastPhotoRectScanTime = 0;
+        }
         waterRippleEngine.triggerRipple(
           boundaryElement,
           hit.x - scrollX,
@@ -739,7 +742,16 @@ export function CursorTrail({ themeMode = "light" }) {
 
     const invalidatePhotoRects = () => {
       lastPhotoRectScanTime = 0;
+      cachedPhotoRects = [];
+      targetOverPhoto = false;
+      activePhotoElement = null;
+      lastEnterThreshold = { time: -Infinity, element: null };
+      lastExitThreshold = { time: -Infinity, element: null };
       waterRippleEngine.clearAll();
+    };
+
+    const handleContentMotionRelease = () => {
+      lastPhotoRectScanTime = 0;
     };
 
     const stopAndClear = () => {
@@ -961,8 +973,11 @@ export function CursorTrail({ themeMode = "light" }) {
       if (typeof event.clientX !== "number" || typeof event.clientY !== "number") return;
 
       const targetElement = event.target instanceof Element ? event.target : null;
+      const transitionPhase = document.documentElement.dataset.pageTransitionPhase;
+      const inOpaqueTransition = transitionPhase === "sweep" || transitionPhase === "cover";
       const suppressed =
         event.buttons !== 0
+        || inOpaqueTransition
         || document.documentElement.classList.contains("lightbox-open")
         || Boolean(targetElement?.closest?.(SUPPRESSED_SURFACE_SELECTOR));
 
@@ -976,13 +991,17 @@ export function CursorTrail({ themeMode = "light" }) {
       targetPageY = clientY + lastScrollY;
 
       if (suppressed) {
+        pointerInside = true;
         pointerSuppressed = true;
         pendingSamples.length = 0;
+        targetOverPhoto = false;
         activePhotoElement = null;
+        lastMoveTime = performance.now();
         return;
       }
 
       const now = performance.now();
+      const wasSuppressed = pointerInside && pointerSuppressed;
       const shouldSnap = !pointerInside || pointerSuppressed;
       const coalesced = typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : null;
       const rawPoints = [];
@@ -1041,10 +1060,35 @@ export function CursorTrail({ themeMode = "light" }) {
         }
       }
 
+      if (targetOverPhoto && activePhotoElement && !activePhotoElement.isConnected) {
+        targetOverPhoto = false;
+        activePhotoElement = null;
+        lastPhotoRectScanTime = 0;
+      }
+
       const nextPhotoElement = resolveHoveredPhotoElement(targetElement, clientX, clientY);
       const nextOverPhoto = Boolean(nextPhotoElement);
 
-      if (!shouldSnap) {
+      if (wasSuppressed && nextOverPhoto) {
+        const dtMove = lastMoveTime > 0 ? Math.max(0.004, Math.min(0.05, (now - lastMoveTime) / 1000)) : 0.016;
+        const dx = targetPageX - prevPageX;
+        const dy = targetPageY - prevPageY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 0.01) {
+          const speed = Math.min(MAX_POINTER_SPEED_PX, dist / dtMove);
+          lastVelocityX = (dx / dist) * speed;
+          lastVelocityY = (dy / dist) * speed;
+        }
+        emitThresholdPortal(
+          prevPageX,
+          prevPageY,
+          targetPageX,
+          targetPageY,
+          nextPhotoElement,
+          true,
+          now,
+        );
+      } else if (!shouldSnap) {
         if (nextOverPhoto !== targetOverPhoto) {
           const boundaryElement = nextOverPhoto ? nextPhotoElement : activePhotoElement;
           emitThresholdPortal(
@@ -1152,6 +1196,7 @@ export function CursorTrail({ themeMode = "light" }) {
     window.addEventListener("blur", handlePointerLeave);
     window.addEventListener("resize", setCanvasSize, { passive: true });
     window.addEventListener("hashchange", invalidatePhotoRects, { passive: true });
+    window.addEventListener("hakune:content-motion-release", handleContentMotionRelease);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     reducedMotionQuery?.addEventListener?.("change", handleMotionOrPointerChange);
 
@@ -1166,6 +1211,7 @@ export function CursorTrail({ themeMode = "light" }) {
       window.removeEventListener("blur", handlePointerLeave);
       window.removeEventListener("resize", setCanvasSize);
       window.removeEventListener("hashchange", invalidatePhotoRects);
+      window.removeEventListener("hakune:content-motion-release", handleContentMotionRelease);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       reducedMotionQuery?.removeEventListener?.("change", handleMotionOrPointerChange);
       unsubscribeDeviceEnv();
