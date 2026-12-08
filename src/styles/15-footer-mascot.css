@@ -114,20 +114,63 @@ footer.site-footer.is-visible .footer-mascot__figure,
 }
 
 .footer-mascot__img {
+  position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 280 / 192;
-  background-position: center bottom;
-  background-repeat: no-repeat;
-  background-size: contain;
   user-select: none;
   transform-origin: 50% 100%;
   filter: saturate(0.81) brightness(0.98) sepia(0.07);
   transition: filter 260ms ease;
 }
 
-footer.site-footer.is-visible .footer-mascot__img {
-  animation: footer-mascot-idle 6.2s 1.4s ease-in-out infinite;
+.footer-mascot__layer {
+  position: absolute;
+  inset: 0;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-size: contain;
+  pointer-events: none;
+}
+
+.footer-mascot__layer--ahoge {
+  transform-origin: 48.9% 21.4%;
+  animation: footer-mascot-ahoge-sway 4.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.footer-mascot.is-hopping .footer-mascot__layer--ahoge {
+  animation: footer-mascot-ahoge-bounce 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.footer-mascot__layer--ribbon-l {
+  transform-origin: 16.4% 60.4%;
+  animation: footer-mascot-ribbon-l-sway 5.1s -0.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.footer-mascot__layer--ribbon-r {
+  transform-origin: 84.3% 59.4%;
+  animation: footer-mascot-ribbon-r-sway 5.1s -1.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.footer-mascot.is-hopping .footer-mascot__layer--ribbon-l {
+  animation: footer-mascot-ribbon-l-bounce 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.footer-mascot.is-hopping .footer-mascot__layer--ribbon-r {
+  animation: footer-mascot-ribbon-r-bounce 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.footer-mascot__layer--eyes {
+  transform-origin: 50% 86.5%;
+  animation: footer-mascot-blink 5.4s linear infinite;
+  will-change: transform;
+}
+
+.footer-mascot.is-hopping .footer-mascot__layer--eyes {
+  animation: footer-mascot-blink-click 220ms linear both;
 }
 
 .footer-mascot.is-hopping .footer-mascot__img {
@@ -140,22 +183,6 @@ footer.site-footer.is-visible .footer-mascot__img {
 
 .site-shell[data-theme-mode="dark"] .footer-mascot__note {
   background: color-mix(in srgb, var(--paper) 92%, transparent);
-}
-
-@keyframes footer-mascot-idle {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  25% {
-    transform: translateY(-1.5px) rotate(-1.2deg);
-  }
-  50% {
-    transform: translateY(0) rotate(0.3deg);
-  }
-  75% {
-    transform: translateY(-2px) rotate(1.3deg);
-  }
 }
 
 @keyframes footer-mascot-hop {
@@ -173,6 +200,116 @@ footer.site-footer.is-visible .footer-mascot__img {
   }
   100% {
     transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg);
+  }
+}
+
+@keyframes footer-mascot-ahoge-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(-3.2deg);
+  }
+  65% {
+    transform: rotate(4.4deg);
+  }
+}
+
+@keyframes footer-mascot-ahoge-bounce {
+  0% {
+    transform: rotate(0deg);
+  }
+  24% {
+    transform: rotate(7.5deg);
+  }
+  54% {
+    transform: rotate(-8.5deg);
+  }
+  78% {
+    transform: rotate(3.2deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes footer-mascot-ribbon-l-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: rotate(2.6deg);
+  }
+  75% {
+    transform: rotate(-1.8deg);
+  }
+}
+
+@keyframes footer-mascot-ribbon-r-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: rotate(-2.8deg);
+  }
+  75% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes footer-mascot-ribbon-l-bounce {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(-5deg);
+  }
+  65% {
+    transform: rotate(4.2deg);
+  }
+}
+
+@keyframes footer-mascot-ribbon-r-bounce {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(5.2deg);
+  }
+  65% {
+    transform: rotate(-4.2deg);
+  }
+}
+
+/* Real Live2D eye-squash blink: eyes compress naturally to a lash line & reopen */
+@keyframes footer-mascot-blink {
+  0%,
+  96.2%,
+  100% {
+    transform: scaleY(1);
+  }
+  97.2%,
+  97.8% {
+    transform: scaleY(0.08);
+  }
+  99.6% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes footer-mascot-blink-click {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  26%,
+  46% {
+    transform: scaleY(0.08);
   }
 }
 
@@ -239,35 +376,65 @@ footer.site-footer.is-visible .footer-mascot__img {
   border-radius: 6px;
 }
 
-.about-mascot__flash {
-  position: absolute;
-  top: 44%;
-  left: 34%;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 250, 236, 0.95) 0%, rgba(187, 45, 36, 0.26) 45%, transparent 72%);
-  opacity: 0;
-  transform: translate(-50%, -50%) scale(0.3);
-  pointer-events: none;
-}
-
-.about-mascot.is-snapping .about-mascot__flash {
-  animation: about-mascot-flash 420ms ease-out both;
-}
-
 .about-mascot__img {
+  position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 280 / 307;
-  background-position: center bottom;
-  background-repeat: no-repeat;
-  background-size: contain;
   user-select: none;
   transform-origin: 50% 90%;
   filter: saturate(0.81) brightness(0.98) sepia(0.07);
   animation: about-mascot-breathe 5.4s ease-in-out infinite;
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), filter 260ms ease;
+}
+
+.about-mascot__layer {
+  position: absolute;
+  inset: 0;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-size: contain;
+  pointer-events: none;
+}
+
+.about-mascot__layer--camera {
+  transform-origin: 26.4% 54.7%;
+  animation: about-mascot-camera-aim 5.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.about-mascot.is-snapping .about-mascot__layer--camera {
+  animation: about-mascot-camera-snap 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.about-mascot__layer--ribbon-l {
+  transform-origin: 16.1% 37.1%;
+  animation: footer-mascot-ribbon-l-sway 5.2s -0.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.about-mascot__layer--ribbon-r {
+  transform-origin: 84.3% 36.2%;
+  animation: footer-mascot-ribbon-r-sway 5.2s -1.7s ease-in-out infinite;
+  will-change: transform;
+}
+
+.about-mascot.is-snapping .about-mascot__layer--ribbon-l {
+  animation: footer-mascot-ribbon-l-bounce 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.about-mascot.is-snapping .about-mascot__layer--ribbon-r {
+  animation: footer-mascot-ribbon-r-bounce 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.about-mascot__layer--ahoge {
+  transform-origin: 47.9% 15%;
+  animation: footer-mascot-ahoge-sway 4.8s -1s ease-in-out infinite;
+  will-change: transform;
+}
+
+.about-mascot.is-snapping .about-mascot__layer--ahoge {
+  animation: footer-mascot-ahoge-bounce 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .about-mascot.is-snapping .about-mascot__img {
@@ -288,18 +455,31 @@ footer.site-footer.is-visible .footer-mascot__img {
   }
 }
 
-@keyframes about-mascot-flash {
-  0% {
-    opacity: 0.95;
-    transform: translate(-50%, -50%) scale(0.35);
+@keyframes about-mascot-camera-aim {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
   }
-  40% {
-    opacity: 0.85;
-    transform: translate(-50%, -50%) scale(1.85);
+  38% {
+    transform: translateY(-1px) rotate(-1.6deg);
+  }
+  72% {
+    transform: translateY(0.5px) rotate(1.2deg);
+  }
+}
+
+@keyframes about-mascot-camera-snap {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+  26% {
+    transform: translateY(-2px) rotate(-3.5deg);
+  }
+  58% {
+    transform: translateY(1.2px) rotate(1.5deg);
   }
   100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(2.4);
+    transform: translateY(0) rotate(0deg);
   }
 }
 
@@ -408,12 +588,25 @@ footer.site-footer.is-visible .footer-mascot__img {
     transition: none;
   }
 
-  footer.site-footer.is-visible .footer-mascot__img,
-  .section-intro.is-visible .footer-mascot--section .footer-mascot__img,
   .footer-mascot.is-hopping .footer-mascot__img,
+  .footer-mascot__layer--ahoge,
+  .footer-mascot.is-hopping .footer-mascot__layer--ahoge,
+  .footer-mascot__layer--ribbon-l,
+  .footer-mascot__layer--ribbon-r,
+  .footer-mascot.is-hopping .footer-mascot__layer--ribbon-l,
+  .footer-mascot.is-hopping .footer-mascot__layer--ribbon-r,
+  .footer-mascot__layer--eyes,
+  .footer-mascot.is-hopping .footer-mascot__layer--eyes,
   .about-mascot__img,
-  .about-mascot.is-snapping .about-mascot__img,
-  .about-mascot.is-snapping .about-mascot__flash {
+  .about-mascot__layer--camera,
+  .about-mascot.is-snapping .about-mascot__layer--camera,
+  .about-mascot__layer--ribbon-l,
+  .about-mascot__layer--ribbon-r,
+  .about-mascot.is-snapping .about-mascot__layer--ribbon-l,
+  .about-mascot.is-snapping .about-mascot__layer--ribbon-r,
+  .about-mascot__layer--ahoge,
+  .about-mascot.is-snapping .about-mascot__layer--ahoge,
+  .about-mascot.is-snapping .about-mascot__img {
     animation: none;
   }
 

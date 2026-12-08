@@ -1,16 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import hiyoriCameraSrc from "../../../../assets/hiyori-camera.png";
+import { playMascotSound } from "../utils/mascot-sound.js";
+import hiyoriCameraBaseSrc from "../../../../assets/hiyori-camera-base.png";
+import hiyoriCameraPropSrc from "../../../../assets/hiyori-camera-prop.png";
+import hiyoriCameraRibbonLSrc from "../../../../assets/hiyori-camera-ribbon-l.png";
+import hiyoriCameraRibbonRSrc from "../../../../assets/hiyori-camera-ribbon-r.png";
+import hiyoriCameraAhogeSrc from "../../../../assets/hiyori-camera-ahoge.png";
 
 const CAMERA_REACTIONS = {
   zh: ["咔嚓 ♪", "拍下来了！", "Hiyo~", "笑一个~"],
   ja: ["パシャッ ♪", "撮れたよ！", "Hiyo~", "はいチーズ~"],
 };
 
+const CLICK_COOLDOWN_MS = 320;
+const SNAP_DURATION_MS = 620;
+
 export function AboutMascot({ language = "zh" }) {
   const [snapping, setSnapping] = useState(false);
   const [hopVector, setHopVector] = useState({ x: 0, tilt: 0 });
   const [reaction, setReaction] = useState("");
   const indexRef = useRef(0);
+  const lastInteractAtRef = useRef(0);
   const snapTimerRef = useRef(null);
   const noteTimerRef = useRef(null);
 
@@ -20,6 +29,11 @@ export function AboutMascot({ language = "zh" }) {
   }, []);
 
   const handleSnap = useCallback((event) => {
+    const now = Date.now();
+    if (now - lastInteractAtRef.current < CLICK_COOLDOWN_MS) return;
+    lastInteractAtRef.current = now;
+    playMascotSound("camera");
+
     const rect = event.currentTarget?.getBoundingClientRect?.();
     const hasPointer = rect && rect.width > 0 && Number.isFinite(event.clientX) && event.clientX > 0;
     const nx = hasPointer
@@ -42,7 +56,7 @@ export function AboutMascot({ language = "zh" }) {
     window.requestAnimationFrame(() => {
       setSnapping(true);
       setReaction(nextNote);
-      snapTimerRef.current = window.setTimeout(() => setSnapping(false), 560);
+      snapTimerRef.current = window.setTimeout(() => setSnapping(false), SNAP_DURATION_MS);
       noteTimerRef.current = window.setTimeout(() => setReaction(""), 1900);
     });
   }, [language]);
@@ -71,12 +85,28 @@ export function AboutMascot({ language = "zh" }) {
         onClick={handleSnap}
         aria-label={label}
       >
-        <span className="about-mascot__flash" aria-hidden="true" />
-        <span
-          className="about-mascot__img"
-          role="presentation"
-          style={{ backgroundImage: `url(${hiyoriCameraSrc})` }}
-        />
+        <span className="about-mascot__img" role="presentation">
+          <span
+            className="about-mascot__layer about-mascot__layer--base"
+            style={{ backgroundImage: `url(${hiyoriCameraBaseSrc})` }}
+          />
+          <span
+            className="about-mascot__layer about-mascot__layer--camera"
+            style={{ backgroundImage: `url(${hiyoriCameraPropSrc})` }}
+          />
+          <span
+            className="about-mascot__layer about-mascot__layer--ribbon-l"
+            style={{ backgroundImage: `url(${hiyoriCameraRibbonLSrc})` }}
+          />
+          <span
+            className="about-mascot__layer about-mascot__layer--ribbon-r"
+            style={{ backgroundImage: `url(${hiyoriCameraRibbonRSrc})` }}
+          />
+          <span
+            className="about-mascot__layer about-mascot__layer--ahoge"
+            style={{ backgroundImage: `url(${hiyoriCameraAhogeSrc})` }}
+          />
+        </span>
       </button>
     </aside>
   );

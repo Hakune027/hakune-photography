@@ -1,16 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import hiyoriPeekSrc from "../../../../assets/hiyori-peek.png";
+import { playMascotSound } from "../utils/mascot-sound.js";
+import hiyoriBaseSrc from "../../../../assets/hiyori-peek-base.png";
+import hiyoriEyesSrc from "../../../../assets/hiyori-peek-eyes.png";
+import hiyoriBangsSrc from "../../../../assets/hiyori-peek-bangs.png";
+import hiyoriRibbonLSrc from "../../../../assets/hiyori-peek-ribbon-l.png";
+import hiyoriRibbonRSrc from "../../../../assets/hiyori-peek-ribbon-r.png";
+import hiyoriAhogeSrc from "../../../../assets/hiyori-peek-ahoge.png";
 
 const REACTIONS = {
   zh: ["Hiyo~", "♪", "咔嚓", "…？", "♡"],
   ja: ["Hiyo~", "♪", "パシャッ", "…？", "♡"],
 };
 
+const CLICK_COOLDOWN_MS = 320;
+const HOP_DURATION_MS = 620;
+
 export function FooterMascot({ language = "zh", variant = "footer" }) {
   const [hopping, setHopping] = useState(false);
   const [hopVector, setHopVector] = useState({ x: 0, tilt: 0 });
   const [reaction, setReaction] = useState("");
   const reactionIndexRef = useRef(0);
+  const lastInteractAtRef = useRef(0);
   const hopTimerRef = useRef(null);
   const noteTimerRef = useRef(null);
 
@@ -20,6 +30,11 @@ export function FooterMascot({ language = "zh", variant = "footer" }) {
   }, []);
 
   const handleInteract = useCallback((event) => {
+    const now = Date.now();
+    if (now - lastInteractAtRef.current < CLICK_COOLDOWN_MS) return;
+    lastInteractAtRef.current = now;
+    playMascotSound("poke");
+
     const rect = event.currentTarget?.getBoundingClientRect?.();
     const hasPointer = rect && rect.width > 0 && Number.isFinite(event.clientX) && event.clientX > 0;
     const nx = hasPointer
@@ -42,7 +57,7 @@ export function FooterMascot({ language = "zh", variant = "footer" }) {
     window.requestAnimationFrame(() => {
       setHopping(true);
       setReaction(nextNote);
-      hopTimerRef.current = window.setTimeout(() => setHopping(false), 540);
+      hopTimerRef.current = window.setTimeout(() => setHopping(false), HOP_DURATION_MS);
       noteTimerRef.current = window.setTimeout(() => setReaction(""), 1850);
     });
   }, [language]);
@@ -75,11 +90,32 @@ export function FooterMascot({ language = "zh", variant = "footer" }) {
       >
         <span className="footer-mascot__stage" aria-hidden="true">
           <span className="footer-mascot__figure">
-            <span
-              className="footer-mascot__img"
-              role="presentation"
-              style={{ backgroundImage: `url(${hiyoriPeekSrc})` }}
-            />
+            <span className="footer-mascot__img" role="presentation">
+              <span
+                className="footer-mascot__layer footer-mascot__layer--base"
+                style={{ backgroundImage: `url(${hiyoriBaseSrc})` }}
+              />
+              <span
+                className="footer-mascot__layer footer-mascot__layer--eyes"
+                style={{ backgroundImage: `url(${hiyoriEyesSrc})` }}
+              />
+              <span
+                className="footer-mascot__layer footer-mascot__layer--bangs"
+                style={{ backgroundImage: `url(${hiyoriBangsSrc})` }}
+              />
+              <span
+                className="footer-mascot__layer footer-mascot__layer--ribbon-l"
+                style={{ backgroundImage: `url(${hiyoriRibbonLSrc})` }}
+              />
+              <span
+                className="footer-mascot__layer footer-mascot__layer--ribbon-r"
+                style={{ backgroundImage: `url(${hiyoriRibbonRSrc})` }}
+              />
+              <span
+                className="footer-mascot__layer footer-mascot__layer--ahoge"
+                style={{ backgroundImage: `url(${hiyoriAhogeSrc})` }}
+              />
+            </span>
           </span>
         </span>
       </button>
