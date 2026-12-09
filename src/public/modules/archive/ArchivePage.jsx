@@ -66,7 +66,7 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
         <p>{language === "zh" ? "用于快速查找的完整照片网格。点击任意照片即可查看标题与完整拍摄参数。" : "すべての写真を素早く探すための一覧。写真を開くとタイトルと撮影情報を確認できる。"}</p>
       </header>
 
-      <div className="archive-filter archive-index-bar reveal" role="group" aria-label={language === "zh" ? "照片分类筛选" : "写真分類フィルター"}>
+      <div className="archive-filter archive-index-bar reveal" data-weather-surface="top" role="group" aria-label={language === "zh" ? "照片分类筛选" : "写真分類フィルター"}>
         <button type="button" aria-pressed={filterId === "all"} onClick={() => setFilterId("all")}>{language === "zh" ? "全部" : "すべて"}<small>{works.length}</small></button>
         {collections.map((collection) => (
           <button type="button" aria-pressed={filterId === collection.id} onClick={() => setFilterId(collection.id)} key={collection.id}>
@@ -81,7 +81,7 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
           : (language === "zh" ? `${filteredWorks.length} 张照片` : `${filteredWorks.length} 枚`)}</span>
         <label className="archive-search">
           <span>{language === "zh" ? "搜索" : "検索"}</span>
-          <span className="archive-search__field">
+          <span className="archive-search__field" data-weather-surface="bottom">
             <input
               type="search"
               value={searchQuery}
@@ -98,14 +98,14 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
         </label>
         <label>
           <span>{language === "zh" ? "排序" : "並び順"}</span>
-          <select value={sortMode} onChange={(event) => setSortMode(event.target.value)}>
+          <select value={sortMode} data-weather-surface="top" onChange={(event) => setSortMode(event.target.value)}>
             <option value="newest">{language === "zh" ? "拍摄时间 · 新到旧" : "撮影日 · 新しい順"}</option>
             <option value="oldest">{language === "zh" ? "拍摄时间 · 旧到新" : "撮影日 · 古い順"}</option>
             <option value="number">{language === "zh" ? "公开序号" : "公開番号"}</option>
             <option value="title">{language === "zh" ? "标题" : "タイトル"}</option>
           </select>
         </label>
-        <div className="archive-density" role="group" aria-label={language === "zh" ? "照片大小" : "写真サイズ"}>
+        <div className="archive-density" data-weather-surface="top" role="group" aria-label={language === "zh" ? "照片大小" : "写真サイズ"}>
           <button type="button" aria-pressed={gridDensity === "large"} onClick={() => setGridDensity("large")}>{language === "zh" ? "大图" : "大"}</button>
           <button type="button" aria-pressed={gridDensity === "compact"} onClick={() => setGridDensity("compact")}>{language === "zh" ? "小图" : "小"}</button>
           <button type="button" aria-pressed={gridDensity === "dense"} onClick={() => setGridDensity("dense")}>{language === "zh" ? "密集" : "密"}</button>

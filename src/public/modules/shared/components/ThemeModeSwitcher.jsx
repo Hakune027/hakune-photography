@@ -1,25 +1,20 @@
-import { CircleHalf, Moon, SunDim } from "@phosphor-icons/react";
+import { Moon, SunDim } from "@phosphor-icons/react";
 import { PreferenceSegmentedControl } from "./PreferenceSegmentedControl.jsx";
 
-export function ThemeModeSwitcher({ mode, onChange, language, allowAuto = false }) {
-  const isJa = language === "ja";
-  const label = isJa ? "表示モード" : "显示模式";
-  const displayMode = allowAuto ? mode : (mode === "dark" ? "dark" : "light");
-  const options = [
-    ...(allowAuto
-      ? [{ value: "auto", icon: <CircleHalf size={13} weight={displayMode === "auto" ? "fill" : "regular"} aria-hidden="true" />, label: <em>{isJa ? "自動" : "自动"}</em> }]
-      : []),
-    { value: "light", icon: <SunDim size={13} weight={displayMode === "light" ? "fill" : "regular"} aria-hidden="true" />, label: <em>{isJa ? "ライト" : "浅色"}</em> },
-    { value: "dark", icon: <Moon size={13} weight={displayMode === "dark" ? "fill" : "regular"} aria-hidden="true" />, label: <em>{isJa ? "ダーク" : "暗色"}</em> },
-  ];
+export function ThemeModeSwitcher({ mode, onChange, language }) {
+  const isDark = mode === "dark";
+  const label = language === "zh" ? "显示模式" : "表示モード";
   return (
     <PreferenceSegmentedControl
       ariaLabel={label}
-      className={allowAuto ? "theme-switcher theme-switcher--with-auto" : "theme-switcher"}
+      className="theme-switcher"
       label="THEME"
-      value={displayMode}
+      value={mode}
       onChange={onChange}
-      options={options}
+      options={[
+        { value: "light", icon: <SunDim size={13} weight={!isDark ? "fill" : "regular"} aria-hidden="true" />, label: <em>{language === "zh" ? "浅色" : "ライト"}</em> },
+        { value: "dark", icon: <Moon size={13} weight={isDark ? "fill" : "regular"} aria-hidden="true" />, label: <em>{language === "zh" ? "暗色" : "ダーク"}</em> },
+      ]}
     />
   );
 }

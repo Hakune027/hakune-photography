@@ -763,12 +763,41 @@ class SurfacePhysics {
     this.surfaces = [];
     this.visible = [];
     this.surfaceMap = new WeakMap();
+    this.savedFields = new Map();
     this.nextId = 0;
     this.navEl = null;
     this.filterEl = null;
+    this.routeKey = "";
   }
 
-  scan(clearOld = false) {
+  makeSurfaceKey(el, edge, counts, routeKey) {
+    const scope = el.getRootNode() !== document ? "music" : (routeKey || "default");
+    const ident = el.getAttribute("data-photo-id")
+      || el.closest?.("[data-photo-id]")?.getAttribute("data-photo-id")
+      || el.id
+      || (typeof el.className === "string" ? el.className.replace(/\bis-visible\b/g, "").trim() : el.tagName);
+    const base = `${scope}::${ident}::${edge}`;
+    const idx = counts.get(base) || 0;
+    counts.set(base, idx + 1);
+    return `${base}::${idx}`;
+  }
+
+  scan(clearOld = false, routeKey = this.routeKey) {
+    if (routeKey !== undefined) this.routeKey = routeKey;
+    // 切换页面前把已有积雪/水膜状态按路由+元素键缓存，切回原页时无缝恢复
+    for (const s of this.surfaces) {
+      if (s.key && (s.hasSnow || s.hasWet || s.snowSeeded || s.rested.length > 0)) {
+        this.savedFields.set(s.key, s);
+      }
+    }
+    if (this.savedFields.size > 240) {
+      const excess = this.savedFields.size - 240;
+      let removed = 0;
+      for (const k of this.savedFields.keys()) {
+        this.savedFields.delete(k);
+        if (++removed >= excess) break;
+      }
+    }
     if (clearOld) {
       this.surfaces = [];
       this.visible = [];
@@ -781,40 +810,60 @@ class SurfacePhysics {
       ? Array.from(musicHost.shadowRoot.querySelectorAll("[data-weather-surface]"))
       : Array.from(document.querySelectorAll("[data-weather-surface]"));
     const nextList = [];
+    const keyCounts = new Map();
     for (const el of nodes) {
+      const edge = el.getAttribute("data-weather-surface") === "bottom" ? "bottom" : "top";
+      const key = this.makeSurfaceKey(el, edge, keyCounts, this.routeKey);
       let item = this.surfaceMap.get(el);
       if (!item) {
-        const id = this.nextId++;
-        const driftBias = new Float32Array(FIELD_BINS);
-        for (let i = 0; i < FIELD_BINS; i++) {
-          const t = i / (FIELD_BINS - 1);
-          const n = noise2D(t * 5.2 + id * 3.7, 1.9) * 0.65 + noise2D(t * 14.0 + id * 9.1, 4.3) * 0.35;
-          driftBias[i] = 0.45 + n * 0.95;
-        }
+        const cached = this.savedFields.get(key);
         const initRect = el.getBoundingClientRect();
-        item = {
-          id,
-          el,
-          revealEl: el.closest?.(".reveal") || null,
-          hiddenHost: el.closest?.("[hidden]") || null,
-          edge: el.getAttribute("data-weather-surface") === "bottom" ? "bottom" : "top",
-          rect: { left: initRect.left, right: initRect.right, top: initRect.top, bottom: initRect.bottom, width: initRect.width, height: initRect.height },
-          surfaceY: 0,
-          visible: false,
-          hasSnow: false,
-          hasWet: false,
-          snow: new Float32Array(FIELD_BINS),
-          driftBias,
-          wet: new Float32Array(FIELD_BINS),
-          wave: new Float32Array(FIELD_BINS),
-          wavePrev: new Float32Array(FIELD_BINS),
-          waveNext: new Float32Array(FIELD_BINS),
-          flash: new Float32Array(FIELD_BINS),
-          rested: [],
-          settlingSnow: [],
-        };
+        if (cached) {
+          item = {
+            ...cached,
+            el,
+            key,
+            edge,
+            revealEl: el.closest?.(".reveal") || null,
+            hiddenHost: el.closest?.("[hidden]") || null,
+            rect: { left: initRect.left, right: initRect.right, top: initRect.top, bottom: initRect.bottom, width: initRect.width, height: initRect.height },
+            settlingSnow: [],
+          };
+        } else {
+          const id = this.nextId++;
+          const driftBias = new Float32Array(FIELD_BINS);
+          for (let i = 0; i < FIELD_BINS; i++) {
+            const t = i / (FIELD_BINS - 1);
+            const n = noise2D(t * 5.2 + id * 3.7, 1.9) * 0.65 + noise2D(t * 14.0 + id * 9.1, 4.3) * 0.35;
+            driftBias[i] = 0.45 + n * 0.95;
+          }
+          item = {
+            id,
+            key,
+            el,
+            revealEl: el.closest?.(".reveal") || null,
+            hiddenHost: el.closest?.("[hidden]") || null,
+            edge,
+            rect: { left: initRect.left, right: initRect.right, top: initRect.top, bottom: initRect.bottom, width: initRect.width, height: initRect.height },
+            surfaceY: 0,
+            visible: false,
+            hasSnow: false,
+            hasWet: false,
+            snowSeeded: false,
+            snow: new Float32Array(FIELD_BINS),
+            driftBias,
+            wet: new Float32Array(FIELD_BINS),
+            wave: new Float32Array(FIELD_BINS),
+            wavePrev: new Float32Array(FIELD_BINS),
+            waveNext: new Float32Array(FIELD_BINS),
+            flash: new Float32Array(FIELD_BINS),
+            rested: [],
+            settlingSnow: [],
+          };
+        }
         this.surfaceMap.set(el, item);
       } else {
+        item.key = key;
         item.revealEl = el.closest?.(".reveal") || null;
         item.hiddenHost = el.closest?.("[hidden]") || null;
       }
@@ -871,6 +920,21 @@ class SurfacePhysics {
     }
   }
 
+  seedInitialSnow() {
+    for (const s of this.surfaces) {
+      if (s.snowSeeded) continue;
+      s.snowSeeded = true;
+      if (s.hasSnow) continue;
+      const width = s.rect?.width || 240;
+      const patches = Math.max(3, Math.min(11, Math.round(width / 72) + (Math.random() < 0.5 ? 2 : 1)));
+      for (let k = 0; k < patches; k++) {
+        const u = 0.06 + Math.random() * 0.88;
+        const amount = 0.22 + Math.random() * 0.28;
+        this.addSnow(s, u, amount);
+      }
+    }
+  }
+
   addSnow(s, u, amount) {
     const c = Math.round(u * (FIELD_BINS - 1));
     const rad = 6;
@@ -907,10 +971,10 @@ class SurfacePhysics {
     for (const s of this.surfaces) {
       if (s.hasSnow) {
         const snow = s.snow;
-        let snowActive = false;
+        let snowActive = s.settlingSnow.length > 0;
         for (let i = 1; i < FIELD_BINS - 1; i++) {
           const h = snow[i];
-          if (h <= 0.001) continue;
+          if (h <= 0.00005) continue;
           const dL = h - snow[i - 1];
           const dR = h - snow[i + 1];
           if (dL > reposeLimit) {
@@ -924,7 +988,7 @@ class SurfacePhysics {
             snow[i + 1] += flow;
           }
           snow[i] = Math.max(0, snow[i] - melt * dt);
-          if (snow[i] > 0.001) snowActive = true;
+          if (snow[i] > 0.00005) snowActive = true;
         }
         snow[0] *= 0.85;
         snow[FIELD_BINS - 1] *= 0.85;
@@ -1032,7 +1096,7 @@ function detectViewportChapterWeather(currentChapterWeather = "") {
   return "";
 }
 
-export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, initialOptions = {}, onActiveEffectChange }) {
+export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, initialOptions = {} }) {
   const ctx = overlayCanvas.getContext("2d");
   const edgeWebGL = new DomEdgeWebGLEngine(edgeCanvas);
   const sprites = bakeSprites();
@@ -1368,34 +1432,12 @@ export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, init
     return sprites.autumn[variant % sprites.autumn.length];
   }
 
-  let lastReportedEffect = "";
-  let reportTimer = null;
-
-  function syncWeatherState(immediate = false) {
+  function syncWeatherState() {
     const root = document.documentElement;
-    const eff = state.activeEffect;
-    const active = !state.paused && eff !== "none";
-    if (root) {
-      if (active) root.dataset.weatherActive = "true";
-      else delete root.dataset.weatherActive;
-    }
-    const reported = state.paused ? "none" : eff;
-    if (reported !== lastReportedEffect) {
-      lastReportedEffect = reported;
-      if (reportTimer) {
-        window.clearTimeout(reportTimer);
-        reportTimer = null;
-      }
-      if (immediate) {
-        onActiveEffectChange?.(reported);
-      } else {
-        // 章节滚动触发主题联动时让出当前滚动帧，避免与大页重绘叠加造成卡顿
-        reportTimer = window.setTimeout(() => {
-          reportTimer = null;
-          if (!destroyed) onActiveEffectChange?.(lastReportedEffect);
-        }, 90);
-      }
-    }
+    if (!root) return;
+    const active = !state.paused && state.activeEffect !== "none";
+    if (active) root.dataset.weatherActive = "true";
+    else delete root.dataset.weatherActive;
   }
 
   function syncActiveEffect(initial = false) {
@@ -1420,7 +1462,10 @@ export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, init
         spawnBudget = 0;
       }
     }
-    syncWeatherState(initial);
+    if (state.activeEffect === "snow") {
+      surfacePhy.seedInitialSnow();
+    }
+    syncWeatherState();
   }
 
   function steadySpawnRate(want) {
@@ -1551,7 +1596,7 @@ export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, init
         p.rot += p.spin * dt;
 
         let landed = false;
-        if (!p.exiting && p.layer !== "bokeh" && p.depth > 0.22) {
+        if (!p.exiting && p.layer !== "bokeh" && p.depth > 0.20) {
           for (const s of surfacePhy.visible) {
             const r = s.rect;
             if (p.x >= r.left + 4 && p.x <= r.right - 4) {
@@ -1560,7 +1605,7 @@ export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, init
               const topY = s.surfaceY - s.snow[idx] * maxSnow;
               if (prevY <= topY + 6 && p.y >= topY) {
                 const narrowScale = Math.min(1, r.width / 200);
-                const deposit = (0.072 + p.depth * 0.062) * (0.58 + 0.42 * narrowScale);
+                const deposit = (0.09 + p.depth * 0.078) * (0.6 + 0.4 * narrowScale);
                 if (s.settlingSnow.length < 72) {
                   s.settlingSnow.push({
                     layer: p.layer,
@@ -1875,11 +1920,20 @@ export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, init
       if (isMusicVisible !== wasMusicVisible) {
         wasMusicVisible = isMusicVisible;
         bumpActiveSync(1600);
-        surfacePhy.scan(true);
+        edgeCanvas.classList.add("is-entering");
+        if (scanTimer) window.clearTimeout(scanTimer);
+        scanTimer = window.setTimeout(() => {
+          if (destroyed) return;
+          bumpActiveSync(1400);
+          surfacePhy.scan(true);
+          if (state.activeEffect === "snow") surfacePhy.seedInitialSnow();
+          edgeCanvas.classList.remove("is-entering");
+        }, isMusicVisible ? 380 : 280);
       } else if (needsScan || (isMusicVisible && musicHost.shadowRoot && surfacePhy.surfaces.length === 0)) {
         needsScan = false;
         bumpActiveSync(1400);
         surfacePhy.scan(false);
+        if (state.activeEffect === "snow") surfacePhy.seedInitialSnow();
       }
       const curScrollX = window.scrollX;
       const curScrollY = window.scrollY;
@@ -1924,6 +1978,7 @@ export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, init
     resizeAll();
   };
   const handlePointerDown = (e) => {
+    bumpActiveSync(1000);
     state.mouse.x = e.clientX;
     state.mouse.y = e.clientY;
     state.mouse.vx = 0;
@@ -1940,6 +1995,7 @@ export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, init
     state.mouse.active = true;
   };
   const handlePointerEnd = (e) => {
+    bumpActiveSync(900);
     if (e.pointerType !== "mouse") {
       state.mouse.active = false;
       state.mouse.vx = 0;
@@ -1970,7 +2026,7 @@ export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, init
   window.addEventListener("pointerleave", handlePointerLeave);
 
   resizeAll();
-  surfacePhy.scan(true);
+  surfacePhy.scan(true, initialOptions.routeKey || "");
   syncActiveEffect(true);
   rafId = window.requestAnimationFrame(frame);
 
@@ -1985,26 +2041,27 @@ export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, init
       if (next.paused !== undefined) state.paused = Boolean(next.paused);
       syncActiveEffect(false);
     },
-    refreshSurfaces(clearOld = false) {
+    refreshSurfaces(routeKey = "") {
       bumpActiveSync(1800);
-      surfacePhy.scan(clearOld);
-      if (clearOld) secondary = [];
+      edgeCanvas.classList.add("is-entering");
+      secondary = [];
       if (scanTimer) window.clearTimeout(scanTimer);
-      // 等待图片与页面转场布局稳定后再补扫一次
+      // 等待页面转场与卡片入场动画显露后再扫描、撒雪并淡入边缘层，避免积雪比 DOM 先出现
       scanTimer = window.setTimeout(() => {
         if (!destroyed) {
           bumpActiveSync(1400);
-          surfacePhy.scan(false);
+          surfacePhy.scan(false, routeKey);
+          if (state.activeEffect === "snow") surfacePhy.seedInitialSnow();
+          edgeCanvas.classList.remove("is-entering");
         }
-      }, 450);
+      }, 460);
     },
     destroy() {
       destroyed = true;
+      edgeCanvas.classList.remove("is-entering");
       delete document.documentElement?.dataset?.weatherActive;
-      onActiveEffectChange?.("none");
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (scanTimer) window.clearTimeout(scanTimer);
-      if (reportTimer) window.clearTimeout(reportTimer);
       if (domObserver) domObserver.disconnect();
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("wheel", handleWheel);

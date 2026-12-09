@@ -28,10 +28,6 @@ export function normalizeThemeMode(value, fallback = "light") {
   return normalizeChoice(value, ["light", "dark"], fallback);
 }
 
-export function normalizeThemePreference(value, fallback = "auto") {
-  return normalizeChoice(value, ["auto", "light", "dark"], fallback);
-}
-
 export function documentLanguage(language) {
   return normalizeLanguage(language) === "ja" ? "ja" : "zh-CN";
 }

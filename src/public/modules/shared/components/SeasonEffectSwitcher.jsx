@@ -48,8 +48,8 @@ export function SeasonEffectSwitcher({ mode = "off", lastCustomEffect = "snow", 
       {topMode === "auto" && (
         <p className="season-effect-switcher__meta">
           {isJa
-            ? `現在：${solar.termJa}（${solar.seasonJa}）· 章別天候に連動`
-            : `当前节气：${solar.termZh}（${solar.seasonZh}）· 特殊章节自动切换`}
+            ? `現在：${solar.termJa}（${solar.seasonJa}）`
+            : `当前节气：${solar.termZh}（${solar.seasonZh}）`}
         </p>
       )}
 

@@ -1,4 +1,4 @@
-import { Suspense, lazy, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import portfolioContent from "../content/site.json";
 import { createPublicPhotoNumberMap, publicPhotoIds } from "./content-model";
@@ -45,7 +45,6 @@ import {
   PUBLIC_SEASON_EFFECT_STORAGE_KEY,
   PUBLIC_THEME_STORAGE_KEY,
   documentLanguage,
-  normalizeThemePreference,
   readReadingProgress,
   readStoredChoice,
   readStoredValue,
@@ -74,13 +73,7 @@ export function App() {
   const lastBrowsedPhotoRef = useRef(null);
   const [previewCollectionId, setPreviewCollectionId] = useState(null);
   const [language, setLanguage] = useState(() => readStoredChoice(PUBLIC_LANGUAGE_STORAGE_KEY, ["zh", "ja"], "zh"));
-  const [themePreference, setThemePreference] = useState(() => readStoredChoice(PUBLIC_THEME_STORAGE_KEY, ["auto", "light", "dark"], "auto"));
-  const [activeWeatherEffect, setActiveWeatherEffect] = useState("none");
-  const handleActiveWeatherEffectChange = useCallback((effect) => {
-    startTransition(() => {
-      setActiveWeatherEffect(effect);
-    });
-  }, []);
+  const [themeMode, setThemeMode] = useState(() => readStoredChoice(PUBLIC_THEME_STORAGE_KEY, ["light", "dark"], "light"));
   const [clickEffectEnabled, setClickEffectEnabled] = useState(() => readStoredChoice(PUBLIC_CLICK_EFFECT_STORAGE_KEY, ["on", "off"], "on") === "on");
   const toggleClickEffect = useCallback(() => {
     setClickEffectEnabled((current) => {
@@ -132,15 +125,6 @@ export function App() {
   }, []);
   const showMobileNotice = !isStudioPreview && deviceEnv.isPhone && !mobileNoticeDismissed;
   const { soundEnabled, toggleSound, playSound, stopSound, playTransitionSound, handleSoundClick, handleSoundChange } = useInteractionSound({ preview: isStudioPreview, volumes: content.site.soundVolumes, legacyVolume: content.site.soundVolume });
-  const themeMode = useMemo(() => {
-    const pref = normalizeThemePreference(themePreference, "auto");
-    if (pref === "light" || pref === "dark") return pref;
-    if (!isStudioPreview && seasonEffectMode !== "off") {
-      const eff = activeWeatherEffect !== "none" ? activeWeatherEffect : seasonEffectMode;
-      if (eff === "snow" || eff === "rain") return "dark";
-    }
-    return "light";
-  }, [themePreference, isStudioPreview, seasonEffectMode, activeWeatherEffect]);
   const resolvedTheme = useMemo(() => resolveThemeTokens(content.theme, themeMode), [content.theme, themeMode]);
 
   const visibleCollections = useMemo(() => {
@@ -477,14 +461,12 @@ export function App() {
   }, [language]);
 
   useLayoutEffect(() => {
-    const pref = normalizeThemePreference(themePreference, "auto");
     const mode = normalizeThemeMode(themeMode, "light");
     const root = document.documentElement;
 
-    writeStoredValue(PUBLIC_THEME_STORAGE_KEY, pref);
+    writeStoredValue(PUBLIC_THEME_STORAGE_KEY, mode);
 
     root.dataset.themeMode = mode;
-    root.dataset.themeAuto = pref === "auto" ? "true" : "false";
     root.style.colorScheme = mode;
     root.style.setProperty("--paper", resolvedTheme.paper);
     root.style.setProperty("--ink", resolvedTheme.ink);
@@ -492,7 +474,7 @@ export function App() {
     root.style.setProperty("--accent", resolvedTheme.accent);
     root.style.setProperty("--ambient-opacity", String(resolvedTheme.ambientOpacity));
     root.style.setProperty("--ambient-duration", `${resolvedTheme.motionSeconds}s`);
-  }, [themePreference, themeMode, resolvedTheme]);
+  }, [themeMode, resolvedTheme]);
 
   useEffect(() => {
     const customTitle = String(content.site.browserTitle || "").trim();
@@ -1017,7 +999,6 @@ export function App() {
           settings={content.site.seasonalAtmosphere}
           paused={activeIndex !== null}
           routeKey={`${route.page}-${route.id || ""}`}
-          onActiveEffectChange={handleActiveWeatherEffectChange}
         />
       )}
       {clickEffectEnabled && <ClickFireworks themeMode={themeMode} />}
@@ -1044,8 +1025,8 @@ export function App() {
           <LanguageSwitcher language={language} onChange={changeLanguage} />
           {!isStudioPreview && <PreferenceMenu
             language={language}
-            themeMode={themePreference}
-            onThemeModeChange={setThemePreference}
+            themeMode={themeMode}
+            onThemeModeChange={setThemeMode}
             soundEnabled={soundEnabled}
             onSoundToggle={toggleSound}
             soundLabels={(content.site.soundLabels || portfolioContent.site.soundLabels)[language]}

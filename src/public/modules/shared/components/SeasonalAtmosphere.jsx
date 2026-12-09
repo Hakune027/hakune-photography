@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
-export function SeasonalAtmosphere({ mode = "off", themeMode = "light", settings, paused = false, routeKey = "", onActiveEffectChange }) {
+export function SeasonalAtmosphere({ mode = "off", themeMode = "light", settings, paused = false, routeKey = "" }) {
   const edgeRef = useRef(null);
   const overlayRef = useRef(null);
   const engineRef = useRef(null);
-  const effectCallbackRef = useRef(onActiveEffectChange);
-  effectCallbackRef.current = onActiveEffectChange;
   const [reducedMotion, setReducedMotion] = useState(
     () => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches),
   );
@@ -22,10 +20,7 @@ export function SeasonalAtmosphere({ mode = "off", themeMode = "light", settings
   const active = mode !== "off" && !reducedMotion;
 
   useEffect(() => {
-    if (!active) {
-      effectCallbackRef.current?.("none");
-      return undefined;
-    }
+    if (!active) return undefined;
     let cancelled = false;
     const mountEngine = ({ createSeasonalAtmosphereEngine }) => {
       if (cancelled || !edgeRef.current || !overlayRef.current) return;
@@ -33,8 +28,7 @@ export function SeasonalAtmosphere({ mode = "off", themeMode = "light", settings
       engineRef.current = createSeasonalAtmosphereEngine({
         edgeCanvas: edgeRef.current,
         overlayCanvas: overlayRef.current,
-        initialOptions: { mode, themeMode, settings, paused },
-        onActiveEffectChange: (effect) => effectCallbackRef.current?.(effect),
+        initialOptions: { mode, themeMode, settings, paused, routeKey },
       });
     };
 
@@ -60,7 +54,7 @@ export function SeasonalAtmosphere({ mode = "off", themeMode = "light", settings
 
   useEffect(() => {
     if (!engineRef.current) return;
-    engineRef.current.refreshSurfaces(true);
+    engineRef.current.refreshSurfaces(routeKey);
   }, [routeKey]);
 
   if (!active) return null;

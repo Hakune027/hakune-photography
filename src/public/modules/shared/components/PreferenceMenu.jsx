@@ -77,7 +77,7 @@ export function PreferenceMenu({
         <span>{menuLabel}</span>
       </summary>
       <div className="preference-menu__panel">
-        <ThemeModeSwitcher mode={themeMode} onChange={onThemeModeChange} language={language} allowAuto={seasonEffectMode !== "off"} />
+        <ThemeModeSwitcher mode={themeMode} onChange={onThemeModeChange} language={language} />
         <SoundSwitcher enabled={soundEnabled} onToggle={onSoundToggle} labels={soundLabels} language={language} />
         <ClickEffectSwitcher enabled={clickEffectEnabled} onToggle={onClickEffectToggle} language={language} />
         {typeof onCursorTrailToggle === "function" && (

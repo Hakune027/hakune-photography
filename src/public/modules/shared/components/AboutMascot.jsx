@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useMascotLayersReady } from "../hooks/useMascotLayersReady.js";
 import { playMascotSound } from "../utils/mascot-sound.js";
 import hiyoriCameraBaseSrc from "../../../../assets/hiyori-camera-base.png";
 import hiyoriCameraPropSrc from "../../../../assets/hiyori-camera-prop.png";
@@ -6,10 +7,19 @@ import hiyoriCameraRibbonLSrc from "../../../../assets/hiyori-camera-ribbon-l.pn
 import hiyoriCameraRibbonRSrc from "../../../../assets/hiyori-camera-ribbon-r.png";
 import hiyoriCameraAhogeSrc from "../../../../assets/hiyori-camera-ahoge.png";
 
+const CAMERA_LAYER_URLS = [
+  hiyoriCameraBaseSrc,
+  hiyoriCameraPropSrc,
+  hiyoriCameraRibbonLSrc,
+  hiyoriCameraRibbonRSrc,
+  hiyoriCameraAhogeSrc,
+];
+
 const CLICK_COOLDOWN_MS = 320;
 const SNAP_DURATION_MS = 620;
 
 export function AboutMascot({ language = "zh" }) {
+  const layersReady = useMascotLayersReady(CAMERA_LAYER_URLS);
   const [snapping, setSnapping] = useState(false);
   const [hopVector, setHopVector] = useState({ x: 0, tilt: 0 });
   const lastInteractAtRef = useRef(0);
@@ -49,7 +59,7 @@ export function AboutMascot({ language = "zh" }) {
 
   return (
     <aside
-      className={`about-mascot${snapping ? " is-snapping" : ""}`}
+      className={`about-mascot${layersReady ? " is-ready" : ""}${snapping ? " is-snapping" : ""}`}
       data-no-water-ripple="true"
       style={{
         "--mascot-hop-x": `${hopVector.x}px`,

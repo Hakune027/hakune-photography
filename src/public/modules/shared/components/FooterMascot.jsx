@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useMascotLayersReady } from "../hooks/useMascotLayersReady.js";
 import { playMascotSound } from "../utils/mascot-sound.js";
 import hiyoriBaseSrc from "../../../../assets/hiyori-peek-base.png";
 import hiyoriEyesSrc from "../../../../assets/hiyori-peek-eyes.png";
@@ -6,6 +7,15 @@ import hiyoriBangsSrc from "../../../../assets/hiyori-peek-bangs.png";
 import hiyoriRibbonLSrc from "../../../../assets/hiyori-peek-ribbon-l.png";
 import hiyoriRibbonRSrc from "../../../../assets/hiyori-peek-ribbon-r.png";
 import hiyoriAhogeSrc from "../../../../assets/hiyori-peek-ahoge.png";
+
+const PEEK_LAYER_URLS = [
+  hiyoriBaseSrc,
+  hiyoriEyesSrc,
+  hiyoriBangsSrc,
+  hiyoriRibbonLSrc,
+  hiyoriRibbonRSrc,
+  hiyoriAhogeSrc,
+];
 
 const REACTIONS = {
   zh: ["Hiyo~", "♪", "咔嚓", "…？", "♡"],
@@ -16,6 +26,7 @@ const CLICK_COOLDOWN_MS = 320;
 const HOP_DURATION_MS = 620;
 
 export function FooterMascot({ language = "zh", variant = "footer" }) {
+  const layersReady = useMascotLayersReady(PEEK_LAYER_URLS);
   const [hopping, setHopping] = useState(false);
   const [hopVector, setHopVector] = useState({ x: 0, tilt: 0 });
   const [reaction, setReaction] = useState("");
@@ -68,7 +79,7 @@ export function FooterMascot({ language = "zh", variant = "footer" }) {
 
   return (
     <Container
-      className={`footer-mascot${isSection ? " footer-mascot--section" : ""}${hopping ? " is-hopping" : ""}`}
+      className={`footer-mascot${isSection ? " footer-mascot--section" : ""}${layersReady ? " is-ready" : ""}${hopping ? " is-hopping" : ""}`}
       data-no-water-ripple="true"
       style={{
         "--mascot-hop-x": `${hopVector.x}px`,
