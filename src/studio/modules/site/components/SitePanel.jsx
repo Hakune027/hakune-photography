@@ -10,6 +10,7 @@ import { Field, SelectField } from "../../forms/index.js";
 import { LanguageTabs, PanelHeading, StudioCard } from "../../layout/index.js";
 import { useStudioLanguage } from "../../core/index.js";
 import { InteractionSoundSettings } from "./InteractionSoundSettings.jsx";
+import { SeasonalAtmosphereSettings } from "./SeasonalAtmosphereSettings.jsx";
 
 export function SitePanel({ draft, mutate }) {
   const { language: uiLanguage, ui } = useStudioLanguage();
@@ -207,33 +208,40 @@ export function SitePanel({ draft, mutate }) {
       )}
 
       {section === "appearance" && (
-        <div className="studio-two-col">
-          <StudioCard title={ui("视觉参数", "表示設定")}>
-            <div className="studio-color-grid">
-              {[["paper", ui("纸张", "背景")], ["ink", ui("文字", "文字")], ["muted", ui("辅助文字", "補助文字")], ["accent", ui("强调色", "アクセント")]].map(([key, label]) => (
-                <label className="studio-color" key={key}>
-                  <input type="color" value={draft.theme[key]} onChange={(event) => updateTheme(key, event.target.value)} />
-                  <span>{label}</span>
-                  <code>{draft.theme[key]}</code>
+        <div className="studio-stack">
+          <div className="studio-two-col">
+            <StudioCard title={ui("视觉参数", "表示設定")}>
+              <div className="studio-color-grid">
+                {[["paper", ui("纸张", "背景")], ["ink", ui("文字", "文字")], ["muted", ui("辅助文字", "補助文字")], ["accent", ui("强调色", "アクセント")]].map(([key, label]) => (
+                  <label className="studio-color" key={key}>
+                    <input type="color" value={draft.theme[key]} onChange={(event) => updateTheme(key, event.target.value)} />
+                    <span>{label}</span>
+                    <code>{draft.theme[key]}</code>
+                  </label>
+                ))}
+              </div>
+              <div className="studio-range-grid studio-range-grid--stacked">
+                <label className="studio-range">
+                  <span>{ui("背景线条透明度", "背景線の不透明度")} <b>{draft.theme.ambientOpacity}</b></span>
+                  <input type="range" min="0" max="0.8" step="0.05" value={draft.theme.ambientOpacity} onChange={(event) => updateTheme("ambientOpacity", Number(event.target.value))} />
                 </label>
-              ))}
-            </div>
-            <div className="studio-range-grid studio-range-grid--stacked">
-              <label className="studio-range">
-                <span>{ui("背景线条透明度", "背景線の不透明度")} <b>{draft.theme.ambientOpacity}</b></span>
-                <input type="range" min="0" max="0.8" step="0.05" value={draft.theme.ambientOpacity} onChange={(event) => updateTheme("ambientOpacity", Number(event.target.value))} />
-              </label>
-              <label className="studio-range">
-                <span>{ui("漂浮周期", "浮遊周期")} <b>{draft.theme.motionSeconds} {ui("秒", "秒")}</b></span>
-                <input type="range" min="30" max="140" step="2" value={draft.theme.motionSeconds} onChange={(event) => updateTheme("motionSeconds", Number(event.target.value))} />
-              </label>
-            </div>
-          </StudioCard>
+                <label className="studio-range">
+                  <span>{ui("漂浮周期", "浮遊周期")} <b>{draft.theme.motionSeconds} {ui("秒", "秒")}</b></span>
+                  <input type="range" min="30" max="140" step="2" value={draft.theme.motionSeconds} onChange={(event) => updateTheme("motionSeconds", Number(event.target.value))} />
+                </label>
+              </div>
+            </StudioCard>
 
-          <InteractionSoundSettings
-            volumes={draft.site.soundVolumes}
-            legacyVolume={draft.site.soundVolume}
-            onChange={(value) => updateSite("soundVolumes", value)}
+            <InteractionSoundSettings
+              volumes={draft.site.soundVolumes}
+              legacyVolume={draft.site.soundVolume}
+              onChange={(value) => updateSite("soundVolumes", value)}
+            />
+          </div>
+
+          <SeasonalAtmosphereSettings
+            settings={draft.site.seasonalAtmosphere}
+            onChange={(value) => updateSite("seasonalAtmosphere", value)}
           />
         </div>
       )}

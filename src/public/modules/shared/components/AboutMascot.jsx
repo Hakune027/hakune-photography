@@ -6,26 +6,17 @@ import hiyoriCameraRibbonLSrc from "../../../../assets/hiyori-camera-ribbon-l.pn
 import hiyoriCameraRibbonRSrc from "../../../../assets/hiyori-camera-ribbon-r.png";
 import hiyoriCameraAhogeSrc from "../../../../assets/hiyori-camera-ahoge.png";
 
-const CAMERA_REACTIONS = {
-  zh: ["咔嚓 ♪", "拍下来了！", "Hiyo~", "笑一个~"],
-  ja: ["パシャッ ♪", "撮れたよ！", "Hiyo~", "はいチーズ~"],
-};
-
 const CLICK_COOLDOWN_MS = 320;
 const SNAP_DURATION_MS = 620;
 
 export function AboutMascot({ language = "zh" }) {
   const [snapping, setSnapping] = useState(false);
   const [hopVector, setHopVector] = useState({ x: 0, tilt: 0 });
-  const [reaction, setReaction] = useState("");
-  const indexRef = useRef(0);
   const lastInteractAtRef = useRef(0);
   const snapTimerRef = useRef(null);
-  const noteTimerRef = useRef(null);
 
   useEffect(() => () => {
     if (snapTimerRef.current) window.clearTimeout(snapTimerRef.current);
-    if (noteTimerRef.current) window.clearTimeout(noteTimerRef.current);
   }, []);
 
   const handleSnap = useCallback((event) => {
@@ -44,22 +35,15 @@ export function AboutMascot({ language = "zh" }) {
       tilt: Number((-nx * 2.8).toFixed(2)),
     };
 
-    const pool = language === "ja" ? CAMERA_REACTIONS.ja : CAMERA_REACTIONS.zh;
-    const nextNote = pool[indexRef.current % pool.length];
-    indexRef.current += 1;
-
     setSnapping(false);
     setHopVector(nextVector);
     if (snapTimerRef.current) window.clearTimeout(snapTimerRef.current);
-    if (noteTimerRef.current) window.clearTimeout(noteTimerRef.current);
 
     window.requestAnimationFrame(() => {
       setSnapping(true);
-      setReaction(nextNote);
       snapTimerRef.current = window.setTimeout(() => setSnapping(false), SNAP_DURATION_MS);
-      noteTimerRef.current = window.setTimeout(() => setReaction(""), 1900);
     });
-  }, [language]);
+  }, []);
 
   const label = language === "ja" ? "カメラを持ったひより" : "举着相机的妃爱";
 
@@ -72,12 +56,6 @@ export function AboutMascot({ language = "zh" }) {
         "--mascot-hop-tilt": `${hopVector.tilt}deg`,
       }}
     >
-      <span
-        className={`about-mascot__note${reaction ? " is-visible" : ""}`}
-        aria-live="polite"
-      >
-        {reaction}
-      </span>
       <button
         type="button"
         className="about-mascot__trigger"

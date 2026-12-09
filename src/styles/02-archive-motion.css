@@ -422,9 +422,13 @@
   --motion-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* The fixed chrome settles once; it should never compete with the photographs. */
+/* The fixed chrome settles once; it should never compete with the photographs.
+   Use `backwards` instead of `both` so the finished keyframe does not retain
+   `transform: translateY(0)` / animated `opacity` and turn `.archive-nav` into
+   a backdrop root that blocks `.archive-nav::before` and `.preference-menu__panel`
+   from blurring content behind the header. */
 .archive-nav {
-  animation: archive-chrome-in 760ms 80ms var(--motion-ease) both;
+  animation: archive-chrome-in 760ms 80ms var(--motion-ease) backwards;
 }
 
 .archive-nav__brand {

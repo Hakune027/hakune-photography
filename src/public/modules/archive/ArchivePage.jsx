@@ -125,7 +125,7 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
             style={{ "--archive-delay": `${Math.min(index, 8) * 34}ms` }}
             key={work.id}
           >
-            <button type="button" data-ui-sound="none" onPointerDown={() => preloadFullWorkImage(work)} onClick={() => onOpen(work.id)} aria-label={language === "ja" ? `写真 ${publicNumber} を全画面で表示：${displayTitle}` : `全屏查看作品 ${publicNumber}：${displayTitle}`}>
+            <button type="button" data-ui-sound="none" data-weather-surface="top" onPointerDown={() => preloadFullWorkImage(work)} onClick={() => onOpen(work.id)} aria-label={language === "ja" ? `写真 ${publicNumber} を全画面で表示：${displayTitle}` : `全屏查看作品 ${publicNumber}：${displayTitle}`}>
               <DeferredImage
                 src={work.thumbSrc || work.src}
                 alt={work.alt || displayTitle}

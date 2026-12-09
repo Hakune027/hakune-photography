@@ -42,7 +42,7 @@ export function RecentWorks({ works, onOpen, language, publicNumberMap }) {
                     data-photo-feature-id={photoFeatureId(work)}
                     key={work.id}
                   >
-                    <button type="button" onClick={() => onOpen(work.id)} aria-label={language === "ja" ? `写真 ${publicNumber} を全画面で表示：${displayTitle}` : `全屏查看作品 ${publicNumber}：${displayTitle}`}>
+                    <button type="button" data-weather-surface onClick={() => onOpen(work.id)} aria-label={language === "ja" ? `写真 ${publicNumber} を全画面で表示：${displayTitle}` : `全屏查看作品 ${publicNumber}：${displayTitle}`}>
                       <DeferredImage
                         src={work.src}
                         alt={work.alt || displayTitle}
@@ -64,7 +64,7 @@ export function RecentWorks({ works, onOpen, language, publicNumberMap }) {
           );
         })}
       </div>
-      <a className="section-more" href="#/archive"><span>{language === "zh" ? "查看全部照片" : "すべての写真を見る"}</span><ArrowDownRight size={20} weight="thin" /></a>
+      <a className="section-more" data-weather-surface="bottom" href="#/archive"><span>{language === "zh" ? "查看全部照片" : "すべての写真を見る"}</span><ArrowDownRight size={20} weight="thin" /></a>
     </section>
   );
 }

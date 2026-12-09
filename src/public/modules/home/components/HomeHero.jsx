@@ -34,7 +34,7 @@ export function HomeHero({ content, collection, heroWork, workCount, onOpen, onR
           subtitleClassName="hero__title-en"
         />
         <div className="hero__actions">
-          <a className="hero__action" href="#collections" onClick={(event) => smoothScrollToSection(event, "collections")}>
+          <a className="hero__action" data-weather-surface="bottom" href="#collections" onClick={(event) => smoothScrollToSection(event, "collections")}>
             <span>
               <b lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.heroActionZh || content.site.heroAction : content.site.heroAction}</b>
               <small>{content.site.heroActionEn}</small>
@@ -42,7 +42,7 @@ export function HomeHero({ content, collection, heroWork, workCount, onOpen, onR
             <ArrowDownRight size={22} weight="thin" />
           </a>
           {resumeTarget && (
-            <button type="button" data-ui-sound="navigate" className="hero__action hero__action--resume" onClick={onResume}>
+            <button type="button" data-ui-sound="navigate" data-weather-surface="bottom" className="hero__action hero__action--resume" onClick={onResume}>
               <span>
                 <b>{language === "zh" ? "继续观看" : "続きを見る"}</b>
                 <small>
@@ -57,7 +57,7 @@ export function HomeHero({ content, collection, heroWork, workCount, onOpen, onR
         </div>
       </div>
 
-      <div className="hero__image cover-drafting-frame reveal" data-photo-id={heroWork.id}>
+      <div className="hero__image cover-drafting-frame reveal" data-photo-id={heroWork.id} data-weather-surface>
         <CoverDraftingCorners />
         <button
           type="button"
@@ -69,12 +69,12 @@ export function HomeHero({ content, collection, heroWork, workCount, onOpen, onR
         </button>
       </div>
 
-      <div className="hero__caption reveal">
+      <div className="hero__caption reveal" data-weather-surface="top">
         <span>{displayTitle}{displayEnglish ? ` / ${displayEnglish}` : ""}</span>
         <time dateTime={asDateTime(heroWork.date)}>{heroWork.date}</time>
       </div>
 
-      <dl className="hero__facts reveal">
+      <dl className="hero__facts reveal" data-weather-surface="top">
         <div><dt>ARCHIVE</dt><dd>{localizedField(collection, "statusLabel", language)}</dd></div>
         <div><dt>UPDATED</dt><dd>{updatedDate}</dd></div>
         <div><dt>WORKS</dt><dd>{String(workCount).padStart(2, "0")} PHOTOGRAPHS</dd></div>

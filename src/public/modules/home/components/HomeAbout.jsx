@@ -14,10 +14,10 @@ export function HomeAbout({ content, language }) {
         <div className="about-preview__main">
           <h2 id="about-preview-title">{content.site.aboutName}</h2>
           <p lang={language === "zh" ? "zh-CN" : "ja"}>{language === "zh" ? content.site.aboutZh || content.site.aboutJa : content.site.aboutJa}</p>
-          <a className="text-link" href="#/about"><span>{language === "zh" ? "了解更多" : "紹介を見る"}</span><ArrowDownRight size={18} weight="thin" /></a>
+          <a className="text-link" data-weather-surface="bottom" href="#/about"><span>{language === "zh" ? "了解更多" : "紹介を見る"}</span><ArrowDownRight size={18} weight="thin" /></a>
         </div>
         {avatarSrc && (
-          <figure className="about-preview__portrait">
+          <figure className="about-preview__portrait" data-weather-surface="top">
             <DeferredImage src={avatarSrc} alt={avatarAlt} decoding="async" showPlaceholder={false} />
           </figure>
         )}

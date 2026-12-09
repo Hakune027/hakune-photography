@@ -1,0 +1,161 @@
+html[data-weather-active="true"],
+html[data-weather-active="true"] body {
+  overscroll-behavior-y: none;
+}
+
+/* 将顶栏磨砂移至伪元素，避免 .archive-nav 形成 backdrop root 阻断下拉设置面板的真实磨砂采样 */
+.archive-nav,
+.site-shell[data-theme-mode="dark"] .archive-nav {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.archive-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(100%);
+  backdrop-filter: blur(16px) saturate(100%);
+  transition: background-color 260ms ease;
+}
+
+/* 自动模式（随章节/天气联动切换明暗）仅在 .site-shell 上做轻量化底色过渡，避免多层嵌套全屏重绘 */
+html[data-theme-auto="true"] .site-shell {
+  transition:
+    color 260ms ease-out,
+    background-color 360ms ease-out;
+}
+
+.site-shell[data-theme-mode="dark"] .archive-nav::before {
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+}
+
+.preference-menu__panel,
+.site-shell[data-theme-mode="dark"] .preference-menu__panel {
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(100%);
+  backdrop-filter: blur(16px) saturate(100%);
+}
+
+.preference-menu__panel .preference-switcher.theme-switcher--with-auto {
+  display: grid;
+  grid-template-columns: 44px auto 8px auto 8px auto;
+  gap: 5px;
+}
+
+.preference-menu__panel .preference-switcher.theme-switcher--with-auto button {
+  gap: 3px;
+}
+
+.seasonal-atmosphere-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 55;
+  opacity: 1;
+  transition: opacity 0.35s ease;
+}
+
+.seasonal-atmosphere-layer.is-paused {
+  opacity: 0;
+}
+
+.seasonal-atmosphere-layer__edge,
+.seasonal-atmosphere-layer__overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.preference-menu[open]:not(.is-closing) > .preference-menu__panel > *:nth-child(5) {
+  animation-delay: 205ms;
+}
+
+.preference-menu.is-closing > .preference-menu__panel > *:nth-child(5) {
+  animation-delay: 0ms;
+}
+
+.season-effect-switcher {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+}
+
+.preference-menu__panel .preference-switcher.season-effect-switcher__mode {
+  grid-template-columns: 44px auto 8px auto 8px auto;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+}
+
+.preference-menu__panel .preference-switcher.season-effect-switcher__mode button {
+  gap: 3px;
+}
+
+.season-effect-switcher__meta {
+  margin: 0;
+  padding: 6px 10px 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  font-family: var(--serif);
+  font-size: 9px;
+  line-height: 1.45;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.season-effect-switcher__presets {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: 7px 10px 9px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.season-effect-switcher__pill {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--serif);
+  font-size: 9px;
+  line-height: 1;
+  padding: 5px 2px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.season-effect-switcher__pill:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--ink) 32%, transparent);
+}
+
+.season-effect-switcher__pill.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+@media (max-width: 760px), (hover: none), (pointer: coarse) {
+  .season-effect-switcher__presets {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .season-effect-switcher__pill {
+    padding: 7px 4px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-atmosphere-layer {
+    display: none;
+  }
+}

@@ -3,6 +3,8 @@ export const PUBLIC_THEME_STORAGE_KEY = "hakune-theme-mode-v2";
 export const PUBLIC_SOUND_STORAGE_KEY = "hakune-interaction-sound-v1";
 export const PUBLIC_CLICK_EFFECT_STORAGE_KEY = "hakune-click-effect-v1";
 export const PUBLIC_CURSOR_TRAIL_STORAGE_KEY = "hakune-cursor-trail-v1";
+export const PUBLIC_SEASON_EFFECT_STORAGE_KEY = "hakune-season-effect-v1";
+export const PUBLIC_SEASON_EFFECT_LAST_CUSTOM_KEY = "hakune-season-effect-custom-v1";
 export const PUBLIC_READING_PROGRESS_STORAGE_KEY = "hakune-reading-progress-v1";
 export const PUBLIC_MUSIC_LAST_TRACK_STORAGE_KEY = "hakune-music-last-track-v2";
 export const PUBLIC_MUSIC_LEGACY_TRACK_STORAGE_KEY = "hakune-music-last-track";
@@ -24,6 +26,10 @@ export function normalizeLanguage(value, fallback = "zh") {
 
 export function normalizeThemeMode(value, fallback = "light") {
   return normalizeChoice(value, ["light", "dark"], fallback);
+}
+
+export function normalizeThemePreference(value, fallback = "auto") {
+  return normalizeChoice(value, ["auto", "light", "dark"], fallback);
 }
 
 export function documentLanguage(language) {

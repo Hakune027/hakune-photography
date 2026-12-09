@@ -1,6 +1,6 @@
 export function SectionIntro({ label, title, english, description, mascot = null }) {
   return (
-    <header className="section-intro reveal">
+    <header className="section-intro reveal" data-weather-surface="bottom">
       {mascot}
       <p className="section-label">{label}</p>
       <div>

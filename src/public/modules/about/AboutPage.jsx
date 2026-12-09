@@ -37,7 +37,7 @@ export function AboutPage({ content, language }) {
       <div className="about-page__body reveal">
         <section className={`about-page__identity${avatarSrc ? " has-avatar" : ""}`}>
           {avatarSrc && (
-            <figure className="about-page__portrait">
+            <figure className="about-page__portrait" data-weather-surface="top">
               <span className="about-page__portrait-frame" aria-hidden="true" />
               <span className="about-page__portrait-corner" aria-hidden="true" />
               <DeferredImage src={avatarSrc} alt={avatarAlt} decoding="async" showPlaceholder={false} />
@@ -53,6 +53,7 @@ export function AboutPage({ content, language }) {
         {contactEmail && (
           <button
             className={`about-page__contact${emailCopied ? " is-copied" : ""}`}
+            data-weather-surface="bottom"
             type="button"
             onClick={handleEmailCopy}
             aria-label={language === "zh" ? `复制邮箱 ${contactEmail}` : `メールアドレス ${contactEmail} をコピー`}
@@ -64,6 +65,7 @@ export function AboutPage({ content, language }) {
         )}
         <a
           className="about-page__index-link"
+          data-weather-surface="bottom"
           href={indexSiteUrl}
           target="_blank"
           rel="noreferrer"
@@ -73,7 +75,7 @@ export function AboutPage({ content, language }) {
           <b>nav.hknterminal.top</b>
           <ArrowUpRight size={16} weight="thin" aria-hidden="true" />
         </a>
-        <a className="text-link text-link--back" href="#/collections"><ArrowLeft size={17} weight="thin" /><span>{language === "zh" ? "返回作品集" : "作品集へ戻る"}</span></a>
+        <a className="text-link text-link--back" data-weather-surface="bottom" href="#/collections"><ArrowLeft size={17} weight="thin" /><span>{language === "zh" ? "返回作品集" : "作品集へ戻る"}</span></a>
       </div>
     </main>
   );

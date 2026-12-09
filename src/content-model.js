@@ -9,6 +9,12 @@ import {
 import { DEFAULT_HERO_COVER_PRESET, isHeroCoverPreset } from "./hero-cover-presets.js";
 import { relatedLayoutIds } from "./related-layouts.js";
 import { normalizeSoundVolumes, SOUND_VOLUME_KEYS } from "./shared/interaction-sound-settings.js";
+import {
+  isExhibitWeather,
+  normalizeExhibitWeather,
+  normalizeSeasonalAtmosphere,
+  validateSeasonalAtmosphere,
+} from "./shared/seasonal-atmosphere-settings.js";
 
 const relatedGroupLayouts = new Set(relatedLayoutIds);
 
@@ -107,6 +113,7 @@ export function normalizeContent(content) {
   if (content?.site && typeof content.site === "object") {
     content.site.soundVolumes = normalizeSoundVolumes(content.site.soundVolumes, content.site.soundVolume);
     delete content.site.soundVolume;
+    content.site.seasonalAtmosphere = normalizeSeasonalAtmosphere(content.site.seasonalAtmosphere);
     if (!isHeroCoverPreset(content.site.heroCoverPreset)) content.site.heroCoverPreset = DEFAULT_HERO_COVER_PRESET;
     if (content.site.heroPhotoId && !validPhotoIds.has(content.site.heroPhotoId)) delete content.site.heroPhotoId;
   }
@@ -128,6 +135,14 @@ export function normalizeContent(content) {
       const mode = normalizeWashiInkMode(collection.washiInkMode);
       if (mode === "auto") delete collection.washiInkMode;
       else collection.washiInkMode = mode;
+    }
+    for (const exhibit of collection.exhibits || []) {
+      if (!exhibit || typeof exhibit !== "object") continue;
+      if (exhibit.weatherEffect !== undefined) {
+        const weather = normalizeExhibitWeather(exhibit.weatherEffect);
+        if (weather === "inherit") delete exhibit.weatherEffect;
+        else exhibit.weatherEffect = weather;
+      }
     }
   }
 
@@ -217,6 +232,8 @@ export function validateContentModel(content) {
         || volumes[key] < 0 || volumes[key] > 1)) errors.push(`音效音量 ${key} 必须是 0 到 1 之间的数值`);
     }
   }
+
+  errors.push(...validateSeasonalAtmosphere(content.site.seasonalAtmosphere));
 
   const photoIds = new Set();
   const publicPhotoNumbers = new Set();
@@ -314,6 +331,9 @@ export function validateContentModel(content) {
       if (!exhibitId || exhibitIds.has(exhibitId)) errors.push(`分类 ${collectionId} 的章节编号重复或为空：${exhibitId || "未知"}`);
       else exhibitIds.add(exhibitId);
       if ("groupBy" in exhibit) errors.push(`章节 ${exhibitId || "未知"} 仍包含已移除字段 groupBy`);
+      if (exhibit.weatherEffect !== undefined && !isExhibitWeather(exhibit.weatherEffect)) {
+        errors.push(`章节 ${exhibitId || "未知"} 的特殊天气设置无效：${exhibit.weatherEffect}`);
+      }
 
       if (!Array.isArray(exhibit.works)) {
         errors.push(`章节 ${exhibitId || "未知"} 缺少照片列表`);

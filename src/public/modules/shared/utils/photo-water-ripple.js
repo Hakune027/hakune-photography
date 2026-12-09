@@ -25,7 +25,7 @@ uniform vec2 u_canvasSize;
 uniform vec4 u_subRect;
 uniform vec4 u_uvRect;
 uniform vec2 u_texSize;
-uniform float u_saturation;
+uniform vec3 u_colorFilter;
 uniform float u_refractPx;
 uniform int u_rippleCount;
 uniform vec4 u_ripplePos[${MAX_RIPPLES_PER_SURFACE}];
@@ -34,9 +34,19 @@ uniform vec4 u_rippleVar[${MAX_RIPPLES_PER_SURFACE}];
 
 const float TWO_PI = 6.28318530718;
 
-vec3 applySaturation(vec3 color, float saturation) {
-  float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  return mix(vec3(luma), color, saturation);
+vec3 applyColorFilter(vec3 color, vec3 filterParams) {
+  float brightness = filterParams.x;
+  float saturation = filterParams.y;
+  float contrast = filterParams.z;
+  vec3 outColor = color * brightness;
+  if (abs(saturation - 1.0) > 0.002) {
+    float luma = dot(outColor, vec3(0.2126, 0.7152, 0.0722));
+    outColor = mix(vec3(luma), outColor, saturation);
+  }
+  if (abs(contrast - 1.0) > 0.002) {
+    outColor = (outColor - 0.5) * contrast + 0.5;
+  }
+  return clamp(outColor, 0.0, 1.0);
 }
 
 void main() {
@@ -156,14 +166,16 @@ void main() {
     texture2D(u_image, uvB).b
   );
 
-  if (abs(u_saturation - 1.0) > 0.002) {
-    color = applySaturation(color, u_saturation);
-  }
+  color = applyColorFilter(color, u_colorFilter);
 
-  // Whisper-subtle clear-water crest glint (max ~2.6%, completely zero on flat/gentle slopes)
+  // Whisper-subtle clear-water crest glint scaled with image brightness
   vec2 lightDir = normalize(vec2(-0.55, -0.83));
   float glint = pow(max(0.0, dot(-totalGrad * 2.1, lightDir)), 3.6) * 0.05;
-  color += vec3(1.0, 0.992, 0.98) * min(glint, 0.026) * edgeFade;
+  color = clamp(
+    color + vec3(1.0, 0.992, 0.98) * min(glint, 0.026) * u_colorFilter.x * edgeFade,
+    0.0,
+    1.0
+  );
 
   float alpha = smoothstep(0.002, 0.024, slopeMag);
   gl_FragColor = vec4(color * alpha, alpha);
@@ -253,14 +265,26 @@ function parseTransformScale(transformValue) {
   return { scaleX: 1, scaleY: 1 };
 }
 
-function parseFilterSaturation(filterValue) {
+const BRIGHTNESS_FILTER_RE = /brightness\(([^)]+)\)/;
+const SATURATE_FILTER_RE = /saturate\(([^)]+)\)/;
+const CONTRAST_FILTER_RE = /contrast\(([^)]+)\)/;
+
+function parseFilterParam(filterValue, regex) {
   if (!filterValue || filterValue === "none") return 1;
-  const match = /saturate\(([^)]+)\)/.exec(filterValue);
+  const match = regex.exec(filterValue);
   if (!match) return 1;
   const raw = match[1].trim();
   const value = parseFloat(raw);
   if (!Number.isFinite(value)) return 1;
   return raw.endsWith("%") ? value / 100 : value;
+}
+
+function parseColorFilter(filterValue) {
+  return {
+    brightness: parseFilterParam(filterValue, BRIGHTNESS_FILTER_RE),
+    saturation: parseFilterParam(filterValue, SATURATE_FILTER_RE),
+    contrast: parseFilterParam(filterValue, CONTRAST_FILTER_RE),
+  };
 }
 
 function measureImagePaintedBox(img) {
@@ -302,7 +326,7 @@ function measureImagePaintedBox(img) {
   if (boxW < 4 || boxH < 4) return null;
 
   const { scaleX, scaleY } = parseTransformScale(computed.transform);
-  const saturation = parseFilterSaturation(computed.filter);
+  const colorFilter = parseColorFilter(computed.filter);
   const opacityRaw = parseFloat(computed.opacity);
   const opacity = Number.isFinite(opacityRaw) ? opacityRaw : 1;
   const clipPath = computed.clipPath && computed.clipPath !== "none" ? computed.clipPath : "";
@@ -323,7 +347,9 @@ function measureImagePaintedBox(img) {
     vOffset,
     uScale,
     vScale,
-    saturation,
+    brightness: colorFilter.brightness,
+    saturation: colorFilter.saturation,
+    contrast: colorFilter.contrast,
     opacity,
     clipPath,
   };
@@ -414,7 +440,7 @@ export function createPhotoWaterRippleEngine() {
       subRect: gl.getUniformLocation(program, "u_subRect"),
       uvRect: gl.getUniformLocation(program, "u_uvRect"),
       texSize: gl.getUniformLocation(program, "u_texSize"),
-      saturation: gl.getUniformLocation(program, "u_saturation"),
+      colorFilter: gl.getUniformLocation(program, "u_colorFilter"),
       refractPx: gl.getUniformLocation(program, "u_refractPx"),
       rippleCount: gl.getUniformLocation(program, "u_rippleCount"),
       ripplePos: gl.getUniformLocation(program, "u_ripplePos"),
@@ -712,7 +738,7 @@ export function createPhotoWaterRippleEngine() {
     gl.uniform4f(uniforms.subRect, subCssX, subCssY, subCssW, subCssH);
     gl.uniform4f(uniforms.uvRect, metrics.uOffset, metrics.vOffset, metrics.uScale, metrics.vScale);
     gl.uniform2f(uniforms.texSize, texEntry.width, texEntry.height);
-    gl.uniform1f(uniforms.saturation, metrics.saturation);
+    gl.uniform3f(uniforms.colorFilter, metrics.brightness, metrics.saturation, metrics.contrast);
     gl.uniform1f(uniforms.refractPx, refractPx);
     gl.uniform1i(uniforms.rippleCount, rippleCount);
     gl.uniform4fv(uniforms.ripplePos, ripplePosArray);

@@ -39,7 +39,7 @@ export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, lan
         </div>
 
         {cover && (
-          <div className="collection-hero__image cover-drafting-frame reveal" data-photo-id={cover.id}>
+          <div className="collection-hero__image cover-drafting-frame reveal" data-photo-id={cover.id} data-weather-surface>
             <CoverDraftingCorners />
             <button
               type="button"
@@ -52,7 +52,7 @@ export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, lan
           </div>
         )}
 
-        <dl className="collection-hero__facts reveal">
+        <dl className="collection-hero__facts reveal" data-weather-surface="top">
           <div><dt>STATUS</dt><dd>{localizedField(collection, "statusLabel", language)}<br />{collection.statusLabelEn}</dd></div>
           <div><dt>FOCUS</dt><dd>{collection.focus || "—"}</dd></div>
           <div><dt>UPDATED</dt><dd>{latestPhotoDate(collection, photoMap)}</dd></div>
@@ -79,6 +79,7 @@ export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, lan
                 id={`exhibit-${collection.id}-${exhibit.id}`}
                 data-exhibit-index={exhibitIndex}
                 data-exhibit-id={exhibit.id}
+                data-exhibit-weather={exhibit.weatherEffect || ""}
                 key={exhibit.id}
                 aria-labelledby={`exhibit-title-${collection.id}-${exhibit.id}`}
               >
@@ -86,6 +87,7 @@ export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, lan
                   className="exhibit__heading reveal"
                   id={chapterAnchorId(collection.id, exhibit.id)}
                   data-exhibit-id={exhibit.id}
+                  data-weather-surface="bottom"
                 >
                   <span className="exhibit__sequence">{String(exhibitIndex + 1).padStart(2, "0")} / {String(collection.exhibits.length).padStart(2, "0")}</span>
                   <div>

@@ -160,7 +160,7 @@ export function WashiVeilStage({
       aria-label={ariaLabel}
       ref={stageRef}
     >
-      <div className="washi-veil__back-wrap cover-drafting-frame" ref={backRef}>
+      <div className="washi-veil__back-wrap cover-drafting-frame" data-weather-surface="top" ref={backRef}>
         <CoverDraftingCorners />
         <div className="washi-veil__back-media">
           {backSrc && (
@@ -201,7 +201,7 @@ export function WashiVeilStage({
       </div>
 
       <div className="washi-veil__front" ref={frontRef}>
-        <div className="washi-veil__front-inner">
+        <div className="washi-veil__front-inner" data-weather-surface="top">
           {frontSrc && (
             <DeferredImage
               src={frontSrc}
@@ -213,7 +213,7 @@ export function WashiVeilStage({
       </div>
 
       <div className="washi-veil__cue-area">
-        <span className="washi-veil__cue">
+        <span className="washi-veil__cue" data-weather-surface="bottom">
           <span>{entryCueLabel}</span>
           <ArrowDownRight size={15} weight="thin" aria-hidden="true" />
         </span>

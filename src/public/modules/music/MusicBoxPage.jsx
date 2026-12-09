@@ -116,8 +116,8 @@ export function MusicBoxPage({ tracks = [], active = false, entryPhase = "all", 
   useEffect(sendTracks, [sendTracks]);
 
   useEffect(() => {
-    if (initializedRef.current) dispatchMusicMessage(rootRef.current, { type: "hakune-music-theme", mode: themeMode });
-  }, [themeMode]);
+    if (initializedRef.current && active) dispatchMusicMessage(rootRef.current, { type: "hakune-music-theme", mode: themeMode });
+  }, [themeMode, active]);
 
   useLayoutEffect(() => {
     if (initializedRef.current) dispatchMusicMessage(rootRef.current, { type: "hakune-music-language", language });

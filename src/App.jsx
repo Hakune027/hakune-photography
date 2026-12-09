@@ -1,4 +1,4 @@
-import { Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import portfolioContent from "../content/site.json";
 import { createPublicPhotoNumberMap, publicPhotoIds } from "./content-model";
@@ -21,7 +21,7 @@ import {
   routeFromHashValue,
 } from "./public/route-utils";
 import { removePhotoShareParam, sharedPhotoIdFromSearch } from "./public/share-utils";
-import { AmbientField, ClickFireworks, CursorTrail, FooterMascot, LanguageSwitcher, MobileDesktopNotice, MusicEntryTransition, PageTransitionWipe, PreferenceMenu, useDeviceEnvironment, useInteractionSound } from "./public/modules/shared/index.js";
+import { AmbientField, ClickFireworks, CursorTrail, FooterMascot, LanguageSwitcher, MobileDesktopNotice, MusicEntryTransition, PageTransitionWipe, PreferenceMenu, SeasonalAtmosphere, useDeviceEnvironment, useInteractionSound } from "./public/modules/shared/index.js";
 import { normalizeThemeMode, resolveThemeTokens, setDocumentMeta, siteShareDescription } from "./public/theme-utils";
 import { loadStudioContent } from "./studio/api.js";
 
@@ -41,14 +41,22 @@ import {
   PUBLIC_CURSOR_TRAIL_STORAGE_KEY,
   PUBLIC_LANGUAGE_STORAGE_KEY,
   PUBLIC_MOBILE_NOTICE_DISMISSED_STORAGE_KEY,
+  PUBLIC_SEASON_EFFECT_LAST_CUSTOM_KEY,
+  PUBLIC_SEASON_EFFECT_STORAGE_KEY,
   PUBLIC_THEME_STORAGE_KEY,
   documentLanguage,
+  normalizeThemePreference,
   readReadingProgress,
   readStoredChoice,
   readStoredValue,
   writeReadingProgress,
   writeStoredValue,
 } from "./shared/preferences.js";
+import {
+  isSeasonalEffect,
+  PUBLIC_SEASON_PREFERENCE_MODES,
+  SEASONAL_EFFECT_IDS,
+} from "./shared/seasonal-atmosphere-settings.js";
 
 export function App() {
   const [content, setContent] = useState(portfolioContent);
@@ -66,7 +74,13 @@ export function App() {
   const lastBrowsedPhotoRef = useRef(null);
   const [previewCollectionId, setPreviewCollectionId] = useState(null);
   const [language, setLanguage] = useState(() => readStoredChoice(PUBLIC_LANGUAGE_STORAGE_KEY, ["zh", "ja"], "zh"));
-  const [themeMode, setThemeMode] = useState(() => readStoredChoice(PUBLIC_THEME_STORAGE_KEY, ["light", "dark"], "light"));
+  const [themePreference, setThemePreference] = useState(() => readStoredChoice(PUBLIC_THEME_STORAGE_KEY, ["auto", "light", "dark"], "auto"));
+  const [activeWeatherEffect, setActiveWeatherEffect] = useState("none");
+  const handleActiveWeatherEffectChange = useCallback((effect) => {
+    startTransition(() => {
+      setActiveWeatherEffect(effect);
+    });
+  }, []);
   const [clickEffectEnabled, setClickEffectEnabled] = useState(() => readStoredChoice(PUBLIC_CLICK_EFFECT_STORAGE_KEY, ["on", "off"], "on") === "on");
   const toggleClickEffect = useCallback(() => {
     setClickEffectEnabled((current) => {
@@ -82,6 +96,21 @@ export function App() {
       writeStoredValue(PUBLIC_CURSOR_TRAIL_STORAGE_KEY, next ? "on" : "off");
       return next;
     });
+  }, []);
+  const [seasonEffectMode, setSeasonEffectMode] = useState(
+    () => readStoredChoice(PUBLIC_SEASON_EFFECT_STORAGE_KEY, PUBLIC_SEASON_PREFERENCE_MODES, "off"),
+  );
+  const [seasonLastCustomEffect, setSeasonLastCustomEffect] = useState(
+    () => readStoredChoice(PUBLIC_SEASON_EFFECT_LAST_CUSTOM_KEY, SEASONAL_EFFECT_IDS, "snow"),
+  );
+  const changeSeasonEffectMode = useCallback((nextMode) => {
+    const normalized = PUBLIC_SEASON_PREFERENCE_MODES.includes(nextMode) ? nextMode : "off";
+    setSeasonEffectMode(normalized);
+    writeStoredValue(PUBLIC_SEASON_EFFECT_STORAGE_KEY, normalized);
+    if (isSeasonalEffect(normalized)) {
+      setSeasonLastCustomEffect(normalized);
+      writeStoredValue(PUBLIC_SEASON_EFFECT_LAST_CUSTOM_KEY, normalized);
+    }
   }, []);
   const [readingProgress, setReadingProgress] = useState(readReadingProgress);
   const [route, setRoute] = useState(routeFromHash);
@@ -103,6 +132,15 @@ export function App() {
   }, []);
   const showMobileNotice = !isStudioPreview && deviceEnv.isPhone && !mobileNoticeDismissed;
   const { soundEnabled, toggleSound, playSound, stopSound, playTransitionSound, handleSoundClick, handleSoundChange } = useInteractionSound({ preview: isStudioPreview, volumes: content.site.soundVolumes, legacyVolume: content.site.soundVolume });
+  const themeMode = useMemo(() => {
+    const pref = normalizeThemePreference(themePreference, "auto");
+    if (pref === "light" || pref === "dark") return pref;
+    if (!isStudioPreview && seasonEffectMode !== "off") {
+      const eff = activeWeatherEffect !== "none" ? activeWeatherEffect : seasonEffectMode;
+      if (eff === "snow" || eff === "rain") return "dark";
+    }
+    return "light";
+  }, [themePreference, isStudioPreview, seasonEffectMode, activeWeatherEffect]);
   const resolvedTheme = useMemo(() => resolveThemeTokens(content.theme, themeMode), [content.theme, themeMode]);
 
   const visibleCollections = useMemo(() => {
@@ -439,12 +477,14 @@ export function App() {
   }, [language]);
 
   useLayoutEffect(() => {
+    const pref = normalizeThemePreference(themePreference, "auto");
     const mode = normalizeThemeMode(themeMode, "light");
     const root = document.documentElement;
 
-    writeStoredValue(PUBLIC_THEME_STORAGE_KEY, mode);
+    writeStoredValue(PUBLIC_THEME_STORAGE_KEY, pref);
 
     root.dataset.themeMode = mode;
+    root.dataset.themeAuto = pref === "auto" ? "true" : "false";
     root.style.colorScheme = mode;
     root.style.setProperty("--paper", resolvedTheme.paper);
     root.style.setProperty("--ink", resolvedTheme.ink);
@@ -452,7 +492,7 @@ export function App() {
     root.style.setProperty("--accent", resolvedTheme.accent);
     root.style.setProperty("--ambient-opacity", String(resolvedTheme.ambientOpacity));
     root.style.setProperty("--ambient-duration", `${resolvedTheme.motionSeconds}s`);
-  }, [themeMode, resolvedTheme]);
+  }, [themePreference, themeMode, resolvedTheme]);
 
   useEffect(() => {
     const customTitle = String(content.site.browserTitle || "").trim();
@@ -970,6 +1010,16 @@ export function App() {
       </div>
       <AmbientField />
       {!isStudioPreview && deviceEnv.hoverCapable && cursorTrailEnabled && <CursorTrail themeMode={themeMode} />}
+      {!isStudioPreview && (
+        <SeasonalAtmosphere
+          mode={seasonEffectMode}
+          themeMode={themeMode}
+          settings={content.site.seasonalAtmosphere}
+          paused={activeIndex !== null}
+          routeKey={`${route.page}-${route.id || ""}`}
+          onActiveEffectChange={handleActiveWeatherEffectChange}
+        />
+      )}
       {clickEffectEnabled && <ClickFireworks themeMode={themeMode} />}
       <PageTransitionWipe />
       <MusicEntryTransition
@@ -994,8 +1044,8 @@ export function App() {
           <LanguageSwitcher language={language} onChange={changeLanguage} />
           {!isStudioPreview && <PreferenceMenu
             language={language}
-            themeMode={themeMode}
-            onThemeModeChange={setThemeMode}
+            themeMode={themePreference}
+            onThemeModeChange={setThemePreference}
             soundEnabled={soundEnabled}
             onSoundToggle={toggleSound}
             soundLabels={(content.site.soundLabels || portfolioContent.site.soundLabels)[language]}
@@ -1003,6 +1053,9 @@ export function App() {
             onClickEffectToggle={toggleClickEffect}
             cursorTrailEnabled={cursorTrailEnabled}
             onCursorTrailToggle={deviceEnv.hoverCapable ? toggleCursorTrail : undefined}
+            seasonEffectMode={seasonEffectMode}
+            seasonLastCustomEffect={seasonLastCustomEffect}
+            onSeasonEffectChange={changeSeasonEffectMode}
           />}
         </div>
       </ArchiveNavigation>
@@ -1057,7 +1110,7 @@ export function App() {
         {route.page === "archive" && <MemoArchivePage collections={visibleCollections} works={archiveWorks} onOpen={openWork} language={language} publicNumberMap={publicNumberMap} />}
         {route.page === "about" && <MemoAboutPage content={content} language={language} />}
 
-        <footer className="site-footer reveal">
+        <footer className="site-footer reveal" data-weather-surface="top">
           <a href="#top">{content.site.archiveName}</a>
           <p>{language === "zh" ? content.site.footerTextZh || content.site.footerText : content.site.footerText}</p>
           {contactEmail && (

@@ -637,7 +637,7 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
                 key={collection.id}
               >
                 {isInkBloom ? (
-                  <div className="collection-overview__ink-stage cover-drafting-frame">
+                  <div className="collection-overview__ink-stage cover-drafting-frame" data-weather-surface="top">
                     <CoverDraftingCorners />
                     <a
                       className="collection-overview__ink-link"
@@ -673,7 +673,7 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
                   />
                 ) : (
                   <>
-                    <div className="collection-overview__image cover-drafting-frame">
+                    <div className="collection-overview__image cover-drafting-frame" data-weather-surface="top">
                       <CoverDraftingCorners />
                       <a
                         className="cover-drafting-frame__media"
@@ -686,11 +686,11 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
                       <h3 lang={language === "zh" ? "zh-CN" : "ja"}>{collectionTitle}</h3>
                       <p className="collection-overview__english">{collection.titleEn}</p>
                       <p className="collection-overview__description" lang={language === "zh" ? "zh-CN" : "ja"}>{localizedField(collection, "intro", language).replace(/\n/g, " ")}</p>
-                      <dl>
+                      <dl data-weather-surface="top">
                         <div><dt>UPDATED</dt><dd>{updatedDate}</dd></div>
                         <div><dt>VOLUME</dt><dd>{collection.photoIds.length} PHOTOGRAPHS</dd></div>
                       </dl>
-                      <a className="text-link collection-overview__cue" href={collectionHref(collection)}>
+                      <a className="text-link collection-overview__cue" data-weather-surface="bottom" href={collectionHref(collection)}>
                         <span>{entryCueLabel}</span><ArrowDownRight size={15} weight="thin" aria-hidden="true" />
                       </a>
                     </div>

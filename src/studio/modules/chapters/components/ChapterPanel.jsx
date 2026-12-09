@@ -14,6 +14,11 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { getStudioExhibitType } from "../../../../exhibit-layout";
+import {
+  EXHIBIT_WEATHER_LABELS,
+  EXHIBIT_WEATHER_MODES,
+  normalizeExhibitWeather,
+} from "../../../../shared/seasonal-atmosphere-settings.js";
 import { exhibitTypeDescriptions, exhibitTypes, relatedLayoutPresets } from "../../../config";
 import { createDefaultExhibit, studioPublicNumberLabel, studioPublicNumberMap } from "../../../utils";
 import { Field, SelectField } from "../../forms/index.js";
@@ -261,6 +266,24 @@ export function ChapterPanel({ draft, selectedCollectionId, selectedExhibitId, s
                 {exhibitTypes[uiLanguage].map(([value, label]) => <option value={value} key={value}>{label}</option>)}
               </SelectField>
               <p className="studio-field-note">{exhibitTypeDescriptions[uiLanguage][getStudioExhibitType(exhibit.type)]}</p>
+            </div>
+            <div>
+              <SelectField
+                label={ui("章节特殊天气", "章別の特殊天候")}
+                value={normalizeExhibitWeather(exhibit.weatherEffect)}
+                onChange={(value) => mutate((next) => {
+                  const target = next.collections.find((item) => item.id === collection.id).exhibits.find((item) => item.id === exhibit.id);
+                  if (!value || value === "inherit") delete target.weatherEffect;
+                  else target.weatherEffect = value;
+                })}
+              >
+                {EXHIBIT_WEATHER_MODES.map((mode) => (
+                  <option value={mode} key={mode}>
+                    {uiLanguage === "ja" ? EXHIBIT_WEATHER_LABELS[mode].ja : EXHIBIT_WEATHER_LABELS[mode].zh}
+                  </option>
+                ))}
+              </SelectField>
+              <p className="studio-field-note">{ui("访客选择「节气」模式并浏览到该章节时生效", "「節気」モードでこの章を閲覧中に適用されます")}</p>
             </div>
           </div>
         </StudioCard>

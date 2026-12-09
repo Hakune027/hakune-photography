@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { GearSix } from "@phosphor-icons/react";
 import { ClickEffectSwitcher } from "./ClickEffectSwitcher.jsx";
 import { CursorTrailSwitcher } from "./CursorTrailSwitcher.jsx";
+import { SeasonEffectSwitcher } from "./SeasonEffectSwitcher.jsx";
 import { SoundSwitcher } from "./SoundSwitcher.jsx";
 import { ThemeModeSwitcher } from "./ThemeModeSwitcher.jsx";
 
@@ -16,6 +17,9 @@ export function PreferenceMenu({
   onClickEffectToggle,
   cursorTrailEnabled,
   onCursorTrailToggle,
+  seasonEffectMode = "off",
+  seasonLastCustomEffect = "snow",
+  onSeasonEffectChange,
 }) {
   const menuRef = useRef(null);
   const closeTimerRef = useRef(null);
@@ -73,11 +77,19 @@ export function PreferenceMenu({
         <span>{menuLabel}</span>
       </summary>
       <div className="preference-menu__panel">
-        <ThemeModeSwitcher mode={themeMode} onChange={onThemeModeChange} language={language} />
+        <ThemeModeSwitcher mode={themeMode} onChange={onThemeModeChange} language={language} allowAuto={seasonEffectMode !== "off"} />
         <SoundSwitcher enabled={soundEnabled} onToggle={onSoundToggle} labels={soundLabels} language={language} />
         <ClickEffectSwitcher enabled={clickEffectEnabled} onToggle={onClickEffectToggle} language={language} />
         {typeof onCursorTrailToggle === "function" && (
           <CursorTrailSwitcher enabled={cursorTrailEnabled} onToggle={onCursorTrailToggle} language={language} />
+        )}
+        {typeof onSeasonEffectChange === "function" && (
+          <SeasonEffectSwitcher
+            mode={seasonEffectMode}
+            lastCustomEffect={seasonLastCustomEffect}
+            onChange={onSeasonEffectChange}
+            language={language}
+          />
         )}
       </div>
     </details>

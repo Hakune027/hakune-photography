@@ -7,6 +7,13 @@
       "shutter": 0.25,
       "friction": 0.45
     },
+    "seasonalAtmosphere": {
+      "intensity": 0.5,
+      "wind": 0.25,
+      "maxSnowHeight": 16,
+      "brushEnabled": true,
+      "chapterOverride": true
+    },
     "heroEyebrow": "写真作品集",
     "heroEyebrowZh": "摄影作品集",
     "heroTitleJa": "空白の記憶",
@@ -43,7 +50,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-12-07T04:40:44.677Z"
+    "updatedAt": "2026-12-09T05:02:29.195Z"
   },
   "theme": {
     "paper": "#f7f5f0",
@@ -5732,6 +5739,7 @@
           "ja": "風雨の中",
           "zh": "风雨中",
           "en": "In the wind and rain",
+          "weatherEffect": "rain",
           "works": [
             "58",
             "59",

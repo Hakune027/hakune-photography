@@ -1819,7 +1819,7 @@
 
             <!-- Monolithic Plinth Slab -->
             <g filter="url(#plinthShadow)">
-              <rect x="-24" y="-22" width="664" height="644" rx="22" fill="url(#plinthBodyGrad)" stroke="var(--plinth-edge)" stroke-width="1.2" />
+              <rect x="-24" y="-22" width="664" height="644" rx="22" fill="url(#plinthBodyGrad)" stroke="var(--plinth-edge)" stroke-width="1.2" data-weather-surface="top" />
             </g>
             <!-- Top-Left Specular Edge Highlight -->
             <rect x="-22.8" y="-20.8" width="661.6" height="641.6" rx="21" fill="none" stroke="var(--plinth-highlight)" stroke-opacity="0.42" stroke-width="1" />
@@ -2025,7 +2025,7 @@
           <p class="page-sub">MUSIC BOX</p>
         </header>
 
-        <div class="empty-dropzone" id="emptyDropzone">
+        <div class="empty-dropzone" id="emptyDropzone" data-weather-surface="top">
           <div class="empty-state-copy">
             <span class="empty-title">尚未收录曲目</span>
             <span class="empty-hint">在编辑器的「音乐盒」面板中添加音频</span>
@@ -2041,7 +2041,7 @@
           </div>
           <div class="music-progress-track" id="progressControl" role="slider" tabindex="0" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0:00 / --:--">
             <canvas class="music-progress-canvas" id="progressCanvas" aria-hidden="true"></canvas>
-            <div class="music-progress-slot">
+            <div class="music-progress-slot" data-weather-surface="top">
               <div class="music-progress-buffered" id="progressBuffered" style="width:0%"></div>
               <div class="music-progress-shimmer" aria-hidden="true"></div>
               <div class="music-progress-fill" id="progressFill" style="width:0%"></div>
