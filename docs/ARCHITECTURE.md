@@ -156,11 +156,11 @@ POST /__studio/upload    写入正图与缩略图
 #/collection/<id>     单个画集
 ```
 
-音乐盒曲目保存在 `content/site.json` 顶层 `musicTracks` 中；Studio 上传的音频与内嵌专辑封面位于 `public/audio/`。导入时复用声音索引组件的浏览器端元数据读取，尝试提取标题、演奏者、时长和封面。
+音乐盒曲目保存在 `content/site.json` 顶层 `musicTracks` 中，曲目合集保存在顶层 `musicCollections` 中（每首曲目通过可选 `collectionId` 关联到对应合集，合集支持可选 `subtitle` 与 `coverTrackId` 指定封面曲目）；Studio 上传的音频与内嵌专辑封面位于 `public/audio/`。导入时复用声音索引组件的浏览器端元数据读取，尝试提取标题、演奏者、时长和封面。
 
 Studio 删除曲目遵循 draft 与显式保存流程。保存内容成功后，对照保存前后的曲目引用删除不再使用的 `public/audio/` 音频和封面文件；清理范围只包含先前已保存曲目引用的文件，不删除上传者的原始输入文件或其他未关联资源。
 
-公开音乐盒由 `src/public/modules/music/MusicBoxPage.jsx` 挂载到站点应用中，沿用站点路由与明暗主题状态。播放器模板与运行逻辑继续保存在 `public/music-box.html` 和同目录组件模块中，样式限制在组件的 Shadow DOM 内，避免影响其他页面。
+公开音乐盒由 `src/public/modules/music/MusicBoxPage.jsx` 挂载到站点应用中，沿用站点路由与明暗主题状态。播放器模板与运行逻辑继续保存在 `public/music-box.html` 和同目录组件模块中，样式限制在组件的 Shadow DOM 内，避免影响其他页面。合集与未归类单曲共用 Studio 编排的统一顺序，合集显示在首曲所在位置。点击合集行可在下方展开或收起曲目，多个合集可以同时展开。展开状态只影响目录显示，播放仍按全部曲目的总顺序连播。
 
 访客上次选择的曲目 ID 保存在浏览器 `localStorage`（`hakune-music-last-track-v2`），重新打开音乐盒时恢复唱片选择但不会自动播放；旧版按音频地址保存的记录仍可迁移读取。
 

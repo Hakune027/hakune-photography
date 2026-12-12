@@ -50,7 +50,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-12-12T08:57:19.197Z"
+    "updatedAt": "2026-12-12T12:48:29.951Z"
   },
   "theme": {
     "paper": "#f7f5f0",
@@ -6300,7 +6300,7 @@
       "id": "2ccf2a5f-ab5d-499f-9d71-e097b13cb52f",
       "src": "/audio/2ccf2a5f-ab5d-499f-9d71-e097b13cb52f.mp3",
       "coverSrc": "/audio/2ccf2a5f-ab5d-499f-9d71-e097b13cb52f-cover.png",
-      "title": "風花のブーケ（piano ver.）",
+      "title": "風花のブーケ piano ver.",
       "artist": "project lights",
       "duration": 94.6
     },
@@ -6308,17 +6308,9 @@
       "id": "3aeab865-b594-4308-b561-15b73a003bb0",
       "src": "/audio/3aeab865-b594-4308-b561-15b73a003bb0.mp3",
       "coverSrc": "/audio/3aeab865-b594-4308-b561-15b73a003bb0-cover.jpg",
-      "title": "風車の丘で (在风车之丘)",
+      "title": "風車の丘で",
       "artist": "忍",
       "duration": 196.572494
-    },
-    {
-      "id": "8a2978c7-fcbb-488d-83aa-1b37da92f554",
-      "src": "/audio/8a2978c7-fcbb-488d-83aa-1b37da92f554.mp3",
-      "coverSrc": "/audio/8a2978c7-fcbb-488d-83aa-1b37da92f554-cover.jpg",
-      "title": "花日 (治愈版)",
-      "artist": "Diary",
-      "duration": 128
     },
     {
       "id": "6d169bc0-90e2-464d-8c27-a4e16e956822",
@@ -6326,7 +6318,8 @@
       "coverSrc": "/audio/6d169bc0-90e2-464d-8c27-a4e16e956822-cover.jpg",
       "title": "星の海",
       "artist": "project lights",
-      "duration": 91.114671
+      "duration": 91.114671,
+      "collectionId": "ca55d6d1-83f0-47b6-9054-0b66c0172efb"
     },
     {
       "id": "2b2155bd-b04a-4c93-b1c4-eec0e7d9eeae",
@@ -6334,71 +6327,8 @@
       "coverSrc": "/audio/2b2155bd-b04a-4c93-b1c4-eec0e7d9eeae-cover.jpg",
       "title": "おかえりなさい",
       "artist": "project lights",
-      "duration": 92.031995
-    },
-    {
-      "id": "949fa8d9-b8ae-43cd-a2bb-7df9cdd70f9a",
-      "src": "/audio/949fa8d9-b8ae-43cd-a2bb-7df9cdd70f9a.mp3",
-      "coverSrc": "/audio/949fa8d9-b8ae-43cd-a2bb-7df9cdd70f9a-cover.jpg",
-      "title": "アナタに言いたい3つのコトバ",
-      "artist": "まつむー",
-      "duration": 114.973333
-    },
-    {
-      "id": "df7827e1-3a63-4e91-9e42-41994ce4bd58",
-      "src": "/audio/df7827e1-3a63-4e91-9e42-41994ce4bd58.mp3",
-      "coverSrc": "/audio/df7827e1-3a63-4e91-9e42-41994ce4bd58-cover.png",
-      "title": "our beginning",
-      "artist": "まつむー",
-      "duration": 110.04
-    },
-    {
-      "id": "212ad014-ad98-45ea-b44f-c8416bae84e3",
-      "src": "/audio/212ad014-ad98-45ea-b44f-c8416bae84e3.m4a",
-      "coverSrc": "/audio/212ad014-ad98-45ea-b44f-c8416bae84e3-cover.png",
-      "title": "pieces -ピアノアレンジ ver-",
-      "artist": "菊地創/solfa",
-      "duration": 120.24
-    },
-    {
-      "id": "fa2006b5-eff3-4715-a90c-7d9417b47e6b",
-      "src": "/audio/fa2006b5-eff3-4715-a90c-7d9417b47e6b.mp3",
-      "coverSrc": "/audio/fa2006b5-eff3-4715-a90c-7d9417b47e6b-cover.png",
-      "title": "木漏れ日の中で",
-      "artist": "solfa",
-      "duration": 109.986667
-    },
-    {
-      "id": "0c7fe32e-2c30-4b81-8419-6187fc352338",
-      "src": "/audio/0c7fe32e-2c30-4b81-8419-6187fc352338.mp3",
-      "coverSrc": "/audio/0c7fe32e-2c30-4b81-8419-6187fc352338-cover.jpg",
-      "title": "めぐり逢えたね Piano Ver. Arr",
-      "artist": "有限会社CIRCUS",
-      "duration": 170.832979
-    },
-    {
-      "id": "48feac56-d21f-4c2f-817e-05a986d37ee8",
-      "src": "/audio/48feac56-d21f-4c2f-817e-05a986d37ee8.mp3",
-      "coverSrc": "/audio/48feac56-d21f-4c2f-817e-05a986d37ee8-cover.jpg",
-      "title": "メグリメグル世界 オルゴール",
-      "artist": "有限会社CIRCUS",
-      "duration": 92.02
-    },
-    {
-      "id": "95829403-0fc1-42f6-a8a1-e018fd67de55",
-      "src": "/audio/95829403-0fc1-42f6-a8a1-e018fd67de55.m4a",
-      "coverSrc": "/audio/95829403-0fc1-42f6-a8a1-e018fd67de55-cover.jpg",
-      "title": "運命と出会う",
-      "artist": "有限会社CIRCUS",
-      "duration": 139
-    },
-    {
-      "id": "d7b02d61-d3ef-4d0c-84ac-e66c823378bc",
-      "src": "/audio/d7b02d61-d3ef-4d0c-84ac-e66c823378bc.mp3",
-      "coverSrc": "/audio/d7b02d61-d3ef-4d0c-84ac-e66c823378bc-cover.png",
-      "title": "地上の、ひとひら",
-      "artist": "忍",
-      "duration": 134.84
+      "duration": 92.031995,
+      "collectionId": "ca55d6d1-83f0-47b6-9054-0b66c0172efb"
     },
     {
       "id": "3595f029-d4d2-44ac-9876-ea3dd7acfd0f",
@@ -6406,7 +6336,8 @@
       "coverSrc": "/audio/3595f029-d4d2-44ac-9876-ea3dd7acfd0f-cover.png",
       "title": "さくら、Reincarnation -Arrange-",
       "artist": "忍",
-      "duration": 665.973333
+      "duration": 665.973333,
+      "collectionId": "7200836b-3099-4461-bf26-3db7be56e08a"
     },
     {
       "id": "0cf1e7ae-cb8e-4bbc-b51e-455a97f1bc39",
@@ -6414,15 +6345,17 @@
       "coverSrc": "/audio/0cf1e7ae-cb8e-4bbc-b51e-455a97f1bc39-cover.png",
       "title": "さくら、もゆ。 -title arrange-",
       "artist": "忍",
-      "duration": 175.346667
+      "duration": 175.346667,
+      "collectionId": "7200836b-3099-4461-bf26-3db7be56e08a"
     },
     {
-      "id": "807464ed-8c25-4ed4-8b16-1142d8f24b7f",
-      "src": "/audio/807464ed-8c25-4ed4-8b16-1142d8f24b7f.mp3",
-      "coverSrc": "/audio/807464ed-8c25-4ed4-8b16-1142d8f24b7f-cover.png",
-      "title": "ほしめぐるまほう",
+      "id": "d7b02d61-d3ef-4d0c-84ac-e66c823378bc",
+      "src": "/audio/d7b02d61-d3ef-4d0c-84ac-e66c823378bc.mp3",
+      "coverSrc": "/audio/d7b02d61-d3ef-4d0c-84ac-e66c823378bc-cover.png",
+      "title": "地上の、ひとひら",
       "artist": "忍",
-      "duration": 205.24
+      "duration": 134.84,
+      "collectionId": "7200836b-3099-4461-bf26-3db7be56e08a"
     },
     {
       "id": "749a5bf6-40fc-4df1-b7f6-b9ccbe1f6fe1",
@@ -6430,7 +6363,17 @@
       "coverSrc": "/audio/749a5bf6-40fc-4df1-b7f6-b9ccbe1f6fe1-cover.png",
       "title": "光ある場所へ",
       "artist": "忍",
-      "duration": 183.733333
+      "duration": 183.733333,
+      "collectionId": "7200836b-3099-4461-bf26-3db7be56e08a"
+    },
+    {
+      "id": "807464ed-8c25-4ed4-8b16-1142d8f24b7f",
+      "src": "/audio/807464ed-8c25-4ed4-8b16-1142d8f24b7f.mp3",
+      "coverSrc": "/audio/807464ed-8c25-4ed4-8b16-1142d8f24b7f-cover.png",
+      "title": "ほしめぐるまほう",
+      "artist": "忍",
+      "duration": 205.24,
+      "collectionId": "7200836b-3099-4461-bf26-3db7be56e08a"
     },
     {
       "id": "ba5549b7-5c52-4ae5-89ce-8e2626af6968",
@@ -6438,7 +6381,98 @@
       "coverSrc": "/audio/ba5549b7-5c52-4ae5-89ce-8e2626af6968-cover.png",
       "title": "聖夜をめぐるまほう",
       "artist": "忍",
-      "duration": 203.053333
+      "duration": 203.053333,
+      "collectionId": "7200836b-3099-4461-bf26-3db7be56e08a"
+    },
+    {
+      "id": "212ad014-ad98-45ea-b44f-c8416bae84e3",
+      "src": "/audio/212ad014-ad98-45ea-b44f-c8416bae84e3.m4a",
+      "coverSrc": "/audio/212ad014-ad98-45ea-b44f-c8416bae84e3-cover.png",
+      "title": "pieces -ピアノアレンジ ver-",
+      "artist": "菊地創/solfa",
+      "duration": 120.24,
+      "collectionId": "6e8eded8-d6d6-4f4d-a678-16dc38fc9012"
+    },
+    {
+      "id": "fa2006b5-eff3-4715-a90c-7d9417b47e6b",
+      "src": "/audio/fa2006b5-eff3-4715-a90c-7d9417b47e6b.mp3",
+      "coverSrc": "/audio/fa2006b5-eff3-4715-a90c-7d9417b47e6b-cover.png",
+      "title": "木漏れ日の中で",
+      "artist": "solfa",
+      "duration": 109.986667,
+      "collectionId": "6e8eded8-d6d6-4f4d-a678-16dc38fc9012"
+    },
+    {
+      "id": "0c7fe32e-2c30-4b81-8419-6187fc352338",
+      "src": "/audio/0c7fe32e-2c30-4b81-8419-6187fc352338.mp3",
+      "coverSrc": "/audio/0c7fe32e-2c30-4b81-8419-6187fc352338-cover.jpg",
+      "title": "めぐり逢えたね Piano Ver. Arr",
+      "artist": "有限会社CIRCUS",
+      "duration": 170.832979,
+      "collectionId": "5a14683b-37ba-4c17-be5a-8a1dd3fd9327"
+    },
+    {
+      "id": "48feac56-d21f-4c2f-817e-05a986d37ee8",
+      "src": "/audio/48feac56-d21f-4c2f-817e-05a986d37ee8.mp3",
+      "coverSrc": "/audio/48feac56-d21f-4c2f-817e-05a986d37ee8-cover.jpg",
+      "title": "メグリメグル世界 オルゴール",
+      "artist": "有限会社CIRCUS",
+      "duration": 92.02,
+      "collectionId": "5a14683b-37ba-4c17-be5a-8a1dd3fd9327"
+    },
+    {
+      "id": "95829403-0fc1-42f6-a8a1-e018fd67de55",
+      "src": "/audio/95829403-0fc1-42f6-a8a1-e018fd67de55.m4a",
+      "coverSrc": "/audio/95829403-0fc1-42f6-a8a1-e018fd67de55-cover.jpg",
+      "title": "運命と出会う",
+      "artist": "有限会社CIRCUS",
+      "duration": 139,
+      "collectionId": "5a14683b-37ba-4c17-be5a-8a1dd3fd9327"
+    },
+    {
+      "id": "949fa8d9-b8ae-43cd-a2bb-7df9cdd70f9a",
+      "src": "/audio/949fa8d9-b8ae-43cd-a2bb-7df9cdd70f9a.mp3",
+      "coverSrc": "/audio/949fa8d9-b8ae-43cd-a2bb-7df9cdd70f9a-cover.jpg",
+      "title": "アナタに言いたい3つのコトバ",
+      "artist": "まつむー",
+      "duration": 114.973333,
+      "collectionId": "398fbe2c-8779-4327-b8dd-562fd86c3975"
+    },
+    {
+      "id": "df7827e1-3a63-4e91-9e42-41994ce4bd58",
+      "src": "/audio/df7827e1-3a63-4e91-9e42-41994ce4bd58.mp3",
+      "coverSrc": "/audio/df7827e1-3a63-4e91-9e42-41994ce4bd58-cover.png",
+      "title": "our beginning",
+      "artist": "まつむー",
+      "duration": 110.04,
+      "collectionId": "398fbe2c-8779-4327-b8dd-562fd86c3975"
+    }
+  ],
+  "musicCollections": [
+    {
+      "id": "ca55d6d1-83f0-47b6-9054-0b66c0172efb",
+      "title": "星空列车与白的旅行",
+      "subtitle": "しらたまこ"
+    },
+    {
+      "id": "7200836b-3099-4461-bf26-3db7be56e08a",
+      "title": "さくら、もゆ",
+      "subtitle": "FAVORITE"
+    },
+    {
+      "id": "6e8eded8-d6d6-4f4d-a678-16dc38fc9012",
+      "title": "pieces/候鸟的梦",
+      "subtitle": "Whirlpool"
+    },
+    {
+      "id": "5a14683b-37ba-4c17-be5a-8a1dd3fd9327",
+      "title": "DC ～ダ･カーーポ～",
+      "subtitle": "CIRCUS"
+    },
+    {
+      "id": "398fbe2c-8779-4327-b8dd-562fd86c3975",
+      "title": "常轨脱离Creative",
+      "subtitle": "Madosoft"
     }
   ]
 }

@@ -379,6 +379,44 @@ test("legacy layout names still migrate to conflict-free current layouts", () =>
   assert.equal(resolveExhibitLayout({ type: "grid", align: "left", works: Array(12).fill("01") }), "grid");
 });
 
+test("music collections normalize and validate track references", () => {
+  const validDraft = structuredClone(content);
+  validDraft.musicCollections = [
+    { id: "col-1", title: "  さくら、もゆ。  ", subtitle: "  favorite  ", coverTrackId: "track-2" },
+    { id: "col-2", title: "Empty Sub", subtitle: "   ", coverTrackId: "track-1" },
+  ];
+  validDraft.musicTracks = [
+    { id: "track-1", src: "/audio/1.mp3", title: "One", artist: "A", duration: 90, collectionId: "col-1" },
+    { id: "track-2", src: "/audio/2.mp3", title: "Two", artist: "B", duration: 120, collectionId: "  col-1  " },
+    { id: "track-3", src: "/audio/3.mp3", title: "Three", artist: "C", duration: 100, collectionId: "missing-col" },
+  ];
+
+  const normalized = normalizeContent(validDraft);
+  assert.deepEqual(validateContentModel(normalized), []);
+  assert.equal(normalized.musicCollections[0].title, "さくら、もゆ。");
+  assert.equal(normalized.musicCollections[0].subtitle, "favorite");
+  assert.equal(normalized.musicCollections[0].coverTrackId, "track-2");
+  assert.equal("subtitle" in normalized.musicCollections[1], false);
+  assert.equal("coverTrackId" in normalized.musicCollections[1], false);
+  assert.equal(normalized.musicTracks[1].collectionId, "col-1");
+  assert.equal("collectionId" in normalized.musicTracks[2], false);
+
+  const invalidDraft = structuredClone(content);
+  invalidDraft.musicCollections = [
+    { id: "dup", title: "" },
+    { id: "dup", title: "Valid", coverTrackId: "track-x" },
+  ];
+  invalidDraft.musicTracks = [
+    { id: "track-x", src: "/audio/x.mp3", title: "Track X", collectionId: "unknown-col" },
+  ];
+
+  const errors = validateContentModel(invalidDraft).join("\n");
+  assert.match(errors, /音乐合集编号重复或为空/);
+  assert.match(errors, /缺少名称/);
+  assert.match(errors, /所属合集不存在/);
+  assert.match(errors, /封面曲目不存在或不属于该合集/);
+});
+
 test("repository content passes the content model when content/site.json is present", {
   skip: repositoryContent ? false : "content/site.json is not included in this source package",
 }, () => {

@@ -1043,7 +1043,7 @@ export function App() {
 
       {musicBoxMounted && (
         <Suspense fallback={null}>
-          <MusicBoxPage tracks={content.musicTracks || []} active={route.page === "music"} entryPhase={musicEntryPhase} themeMode={themeMode} language={language} onControlSound={() => playSound("select")} />
+          <MusicBoxPage tracks={content.musicTracks} collections={content.musicCollections} active={route.page === "music"} entryPhase={musicEntryPhase} themeMode={themeMode} language={language} onControlSound={() => playSound("select")} />
         </Suspense>
       )}
 

@@ -148,6 +148,53 @@ export function normalizeContent(content) {
 
   assignStablePublicPhotoNumbers(content);
 
+  const validMusicCollectionIds = new Set();
+  if (Array.isArray(content?.musicCollections)) {
+    const normalizedMusicCollections = [];
+    for (const item of content.musicCollections) {
+      if (!item || typeof item !== "object") continue;
+      item.id = String(item.id || "").trim();
+      item.title = String(item.title || "").trim();
+      if (item.subtitle !== undefined) {
+        const subtitle = String(item.subtitle || "").trim();
+        if (subtitle) item.subtitle = subtitle;
+        else delete item.subtitle;
+      }
+      if (item.id) validMusicCollectionIds.add(item.id);
+      normalizedMusicCollections.push(item);
+    }
+    content.musicCollections = normalizedMusicCollections;
+  }
+
+  if (Array.isArray(content?.musicTracks)) {
+    for (const track of content.musicTracks) {
+      if (!track || typeof track !== "object") continue;
+      if (track.collectionId !== undefined) {
+        const collectionId = String(track.collectionId || "").trim();
+        if (collectionId && validMusicCollectionIds.has(collectionId)) track.collectionId = collectionId;
+        else delete track.collectionId;
+      }
+    }
+  }
+
+  if (Array.isArray(content?.musicCollections)) {
+    const trackCollectionMap = new Map(
+      (Array.isArray(content?.musicTracks) ? content.musicTracks : [])
+        .filter((track) => track && typeof track === "object" && String(track.id || "").trim())
+        .map((track) => [String(track.id).trim(), String(track.collectionId || "").trim()]),
+    );
+    for (const item of content.musicCollections) {
+      if (item.coverTrackId !== undefined) {
+        const coverTrackId = String(item.coverTrackId || "").trim();
+        if (coverTrackId && trackCollectionMap.get(coverTrackId) === item.id) {
+          item.coverTrackId = coverTrackId;
+        } else {
+          delete item.coverTrackId;
+        }
+      }
+    }
+  }
+
   return content;
 }
 
@@ -405,6 +452,58 @@ export function validateContentModel(content) {
   for (const photoId of publicPhotoIds(content, publishedCollections(content))) {
     const photo = content.photos.find((item) => item.id === photoId);
     if (!normalizedPublicPhotoNumber(photo?.publicNumber)) errors.push(`公开照片 ${photoId} 缺少稳定公开编号`);
+  }
+
+  const musicCollectionIds = new Set();
+  const pendingCoverTrackChecks = [];
+  if (content.musicCollections !== undefined) {
+    if (!Array.isArray(content.musicCollections)) {
+      errors.push("音乐合集必须是数组");
+    } else {
+      for (const collection of content.musicCollections) {
+        if (!collection || typeof collection !== "object") {
+          errors.push("音乐合集记录必须是对象");
+          continue;
+        }
+        const collectionId = String(collection.id || "").trim();
+        if (!collectionId || musicCollectionIds.has(collectionId)) {
+          errors.push(`音乐合集编号重复或为空：${collectionId || "未知"}`);
+        } else {
+          musicCollectionIds.add(collectionId);
+        }
+        const title = String(collection.title || "").trim();
+        if (!title) {
+          errors.push(`音乐合集 ${collectionId || "未知"} 缺少名称`);
+        }
+        const coverTrackId = String(collection.coverTrackId || "").trim();
+        if (coverTrackId) {
+          pendingCoverTrackChecks.push({ collectionId, label: collectionId || title || "未知", coverTrackId });
+        }
+      }
+    }
+  }
+
+  const musicTrackCollectionMap = new Map();
+  if (content.musicTracks !== undefined) {
+    if (!Array.isArray(content.musicTracks)) {
+      errors.push("音乐曲目必须是数组");
+    } else {
+      for (const track of content.musicTracks) {
+        if (!track || typeof track !== "object") continue;
+        const trackId = String(track.id || "").trim();
+        const collectionId = String(track.collectionId || "").trim();
+        if (trackId) musicTrackCollectionMap.set(trackId, collectionId);
+        if (collectionId && !musicCollectionIds.has(collectionId)) {
+          errors.push(`音乐曲目 ${track.title || trackId || "未知"} 所属合集不存在：${collectionId}`);
+        }
+      }
+    }
+  }
+
+  for (const { collectionId, label, coverTrackId } of pendingCoverTrackChecks) {
+    if (!collectionId || !musicTrackCollectionMap.has(coverTrackId) || musicTrackCollectionMap.get(coverTrackId) !== collectionId) {
+      errors.push(`音乐合集 ${label} 的封面曲目不存在或不属于该合集：${coverTrackId}`);
+    }
   }
 
   return errors;

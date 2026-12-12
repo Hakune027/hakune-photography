@@ -41,12 +41,14 @@ export function prefetchMusicBoxTemplate() {
   return cachedTemplatePromise;
 }
 
-export function MusicBoxPage({ tracks = [], active = false, entryPhase = "all", themeMode = "light", language = "zh", onControlSound }) {
+const EMPTY_LIST = Object.freeze([]);
+
+export function MusicBoxPage({ tracks = EMPTY_LIST, collections = EMPTY_LIST, active = false, entryPhase = "all", themeMode = "light", language = "zh", onControlSound }) {
   const hostRef = useRef(null);
   const rootRef = useRef(null);
   const initializedRef = useRef(false);
-  const propsRef = useRef({ tracks, themeMode, active, entryPhase, language });
-  propsRef.current = { tracks, themeMode, active, entryPhase, language };
+  const propsRef = useRef({ tracks, collections, themeMode, active, entryPhase, language });
+  propsRef.current = { tracks, collections, themeMode, active, entryPhase, language };
 
   useEffect(() => {
     let cancelled = false;
@@ -75,7 +77,7 @@ export function MusicBoxPage({ tracks = [], active = false, entryPhase = "all", 
         const current = propsRef.current;
         dispatchMusicMessage(root, { type: "hakune-music-theme", mode: current.themeMode });
         dispatchMusicMessage(root, { type: "hakune-music-language", language: current.language });
-        dispatchMusicMessage(root, { type: "hakune-music-tracks", tracks: current.tracks });
+        dispatchMusicMessage(root, { type: "hakune-music-tracks", tracks: current.tracks, collections: current.collections });
         dispatchMusicPhase(root, current.active ? current.entryPhase : "prepare");
         return;
       }
@@ -90,7 +92,7 @@ export function MusicBoxPage({ tracks = [], active = false, entryPhase = "all", 
       const current = propsRef.current;
       dispatchMusicMessage(root, { type: "hakune-music-theme", mode: current.themeMode });
       dispatchMusicMessage(root, { type: "hakune-music-language", language: current.language });
-      dispatchMusicMessage(root, { type: "hakune-music-tracks", tracks: current.tracks });
+      dispatchMusicMessage(root, { type: "hakune-music-tracks", tracks: current.tracks, collections: current.collections });
       const initialPhase = current.active
         ? (current.entryPhase === "index" ? "all" : current.entryPhase)
         : "prepare";
@@ -111,8 +113,8 @@ export function MusicBoxPage({ tracks = [], active = false, entryPhase = "all", 
   }, []);
 
   const sendTracks = useCallback(() => {
-    if (initializedRef.current) dispatchMusicMessage(rootRef.current, { type: "hakune-music-tracks", tracks });
-  }, [tracks]);
+    if (initializedRef.current) dispatchMusicMessage(rootRef.current, { type: "hakune-music-tracks", tracks, collections });
+  }, [tracks, collections]);
   useEffect(sendTracks, [sendTracks]);
 
   useEffect(() => {
