@@ -50,7 +50,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-12-09T08:35:50.065Z"
+    "updatedAt": "2026-12-12T08:57:19.197Z"
   },
   "theme": {
     "paper": "#f7f5f0",
@@ -6407,6 +6407,38 @@
       "title": "さくら、Reincarnation -Arrange-",
       "artist": "忍",
       "duration": 665.973333
+    },
+    {
+      "id": "0cf1e7ae-cb8e-4bbc-b51e-455a97f1bc39",
+      "src": "/audio/0cf1e7ae-cb8e-4bbc-b51e-455a97f1bc39.mp3",
+      "coverSrc": "/audio/0cf1e7ae-cb8e-4bbc-b51e-455a97f1bc39-cover.png",
+      "title": "さくら、もゆ。 -title arrange-",
+      "artist": "忍",
+      "duration": 175.346667
+    },
+    {
+      "id": "807464ed-8c25-4ed4-8b16-1142d8f24b7f",
+      "src": "/audio/807464ed-8c25-4ed4-8b16-1142d8f24b7f.mp3",
+      "coverSrc": "/audio/807464ed-8c25-4ed4-8b16-1142d8f24b7f-cover.png",
+      "title": "ほしめぐるまほう",
+      "artist": "忍",
+      "duration": 205.24
+    },
+    {
+      "id": "749a5bf6-40fc-4df1-b7f6-b9ccbe1f6fe1",
+      "src": "/audio/749a5bf6-40fc-4df1-b7f6-b9ccbe1f6fe1.mp3",
+      "coverSrc": "/audio/749a5bf6-40fc-4df1-b7f6-b9ccbe1f6fe1-cover.png",
+      "title": "光ある場所へ",
+      "artist": "忍",
+      "duration": 183.733333
+    },
+    {
+      "id": "ba5549b7-5c52-4ae5-89ce-8e2626af6968",
+      "src": "/audio/ba5549b7-5c52-4ae5-89ce-8e2626af6968.mp3",
+      "coverSrc": "/audio/ba5549b7-5c52-4ae5-89ce-8e2626af6968-cover.png",
+      "title": "聖夜をめぐるまほう",
+      "artist": "忍",
+      "duration": 203.053333
     }
   ]
 }
