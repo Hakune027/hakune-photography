@@ -1051,17 +1051,20 @@ class SurfacePhysics {
       if (mx < r.left - 24 || mx > r.right + 24 || Math.abs(my - s.surfaceY) > Math.max(28, maxSnowHeight + 14)) continue;
       const u = (mx - r.left) / Math.max(1, r.width);
       const c = Math.round(u * (FIELD_BINS - 1));
-      for (let off = -10; off <= 10; off++) {
-        const idx = c + off;
-        if (idx < 0 || idx >= FIELD_BINS) continue;
-        if (s.snow[idx] > 0.04) {
-          const taken = s.snow[idx] * 0.52;
-          s.snow[idx] -= taken;
-          if (Math.random() < 0.62) {
-            const px = r.left + (idx / (FIELD_BINS - 1)) * r.width;
-            const py = s.surfaceY - s.snow[idx] * maxSnowHeight;
-            onKick(px, py, vx, vy, taken);
-          }
+      const start = Math.max(0, c - 10);
+      const end = Math.min(FIELD_BINS - 1, c + 10);
+      // Stop flakes already settling in the swept area from depositing snow again.
+      for (let i = s.settlingSnow.length - 1; i >= 0; i--) {
+        const idx = Math.round(s.settlingSnow[i].localX / Math.max(1, r.width) * (FIELD_BINS - 1));
+        if (idx >= start && idx <= end) s.settlingSnow.splice(i, 1);
+      }
+      for (let idx = start; idx <= end; idx++) {
+        const depth = s.snow[idx];
+        s.snow[idx] = 0;
+        if (depth > 0.04 && Math.random() < 0.62) {
+          const px = r.left + (idx / (FIELD_BINS - 1)) * r.width;
+          const py = s.surfaceY - depth * 0.48 * maxSnowHeight;
+          onKick(px, py, vx, vy, depth * 0.52);
         }
       }
     }

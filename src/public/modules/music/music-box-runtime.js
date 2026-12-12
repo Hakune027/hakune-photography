@@ -1768,7 +1768,7 @@ export function initializeMusicBox(musicRoot) {
             var distance = Math.max(0.05, open ? 1 - fromCover : fromCover);
             // Asymmetric loop: bow downward on opening (+0.145), return via upper arc (-0.125).
             var arc = (open ? 0.145 : -0.125) * distance;
-            var duration = (open ? 245 : 215) * Math.sqrt(distance) + Math.min(45, Math.abs(shift) * 0.18);
+            var duration = (open ? 285 : 215) * Math.sqrt(distance) + Math.min(45, Math.abs(shift) * 0.18);
 
             if (!reduceMotion) flight = startCoverFlight(button, list);
             button.classList.toggle('is-cover-moving', Boolean(flight));

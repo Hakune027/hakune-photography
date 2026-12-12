@@ -1237,9 +1237,9 @@
     .track-item.active .track-title { color: var(--index-accent); }
 
     @media (hover: hover) and (pointer: fine) {
-      .track-item:hover .track-idx { transform: translateX(1px); }
-      .track-item:hover .track-cover-thumb { transform: rotate(5deg) scale(1.02); }
-      .track-item:hover .track-dur { transform: translateX(-1px); }
+      .track-list > .track-item:hover .track-idx { transform: translateX(1px); }
+      .track-list > .track-item:hover .track-cover-thumb { transform: rotate(5deg) scale(1.02); }
+      .track-list > .track-item:hover .track-dur { transform: translateX(-1px); }
     }
 
     .track-sub {
@@ -1393,13 +1393,36 @@
       opacity: 0.4;
     }
 
-    /* 仅在折叠时于合集行显示律动均衡器，展开后交还给子曲目 */
-    .collection-group.is-active-collection:not(.is-open) .collection-item .eq-bars {
+    /* 合集序号和均衡器共用一个位置，切换时不改变行布局。 */
+    .collection-item .track-idx {
+      display: grid;
+      justify-items: start;
+    }
+    .collection-item .idx-num,
+    .collection-item .eq-bars {
+      grid-area: 1 / 1;
+    }
+    .collection-item .eq-bars {
       display: flex;
     }
-
+    .collection-item .eq-bars,
     .collection-group.is-active-collection:not(.is-open) .collection-item .idx-num {
-      display: none;
+      opacity: 0;
+      visibility: hidden;
+    }
+    .collection-group.is-active-collection:not(.is-open) .collection-item .eq-bars {
+      opacity: 1;
+      visibility: visible;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .collection-item .idx-num,
+      .collection-group.is-active-collection:not(.is-open) .collection-item .eq-bars {
+        transition: opacity 130ms ease-out 45ms, visibility 0s 45ms;
+      }
+      .collection-item .eq-bars,
+      .collection-group.is-active-collection:not(.is-open) .collection-item .idx-num {
+        transition: opacity 90ms ease-in, visibility 0s 90ms;
+      }
     }
 
     .collection-group.is-active-collection.is-open .collection-item .idx-num {
