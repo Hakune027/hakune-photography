@@ -153,7 +153,7 @@ export function ArchiveNavigation({ archiveName, language, route, collections, p
                 tabIndex={collectionsMenuOpen ? 0 : -1}
                 onClick={() => setCollectionsMenuOpen(false)}
               >
-                <span className="archive-nav__collection-thumb" aria-hidden="true">
+                <span className="archive-nav__collection-thumb" aria-hidden="true" data-no-water-ripple="true">
                   {cover && <DeferredImage src={cover.thumbSrc || cover.src} alt="" loading="lazy" />}
                 </span>
                 <span className="archive-nav__collection-copy">

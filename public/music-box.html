@@ -1465,6 +1465,13 @@
       pointer-events: none;
     }
 
+    /* While translate drives the flight, suppress both the entrance keyframe and hover offset. */
+    .collection-btn.is-cover-moving .collection-cover-thumb,
+    .collection-btn.is-cover-moving .collection-sleeve {
+      transform: none !important;
+      transition-property: border-color;
+    }
+
     /* Keep the vinyl tucked cleanly inside the sleeve during flight & when expanded. */
     .collection-btn[aria-expanded="true"] .collection-cover-thumb::before,
     .collection-btn.is-cover-moving .collection-cover-thumb::before {
@@ -1709,22 +1716,18 @@
       display: none;
     }
 
-    .collection-item:focus-within .collection-play-spacer,
-    .collection-group.is-open .collection-play-spacer,
-    .collection-group.is-active-collection .collection-play-spacer {
+    .collection-item:has(> :focus-visible) .collection-play-spacer {
       width: 30px;
     }
 
-    .collection-item:focus-within .collection-play-btn,
-    .collection-group.is-open .collection-play-btn,
-    .collection-group.is-active-collection .collection-play-btn {
-      opacity: 0.72;
+    .collection-item:has(> :focus-visible) .collection-play-btn {
+      opacity: var(--playing-control-opacity, 0.72);
       pointer-events: auto;
       transform: translate3d(0, -50%, 0);
     }
 
     .is-playing .collection-group.is-active-collection .collection-play-btn {
-      opacity: 1;
+      --playing-control-opacity: 1;
       color: var(--index-accent);
     }
 
@@ -1758,7 +1761,7 @@
       .collection-item:hover .collection-sleeve { transform: translateX(-1px); }
       .collection-item:hover .collection-play-spacer { width: 30px; }
       .collection-item:hover .collection-play-btn {
-        opacity: 0.78;
+        opacity: var(--playing-control-opacity, 0.78);
         pointer-events: auto;
         transform: translate3d(0, -50%, 0);
       }
@@ -2260,13 +2263,15 @@
     .track-list.is-visible .track-btn > :nth-child(4),
     .track-list.is-visible .collection-btn > :nth-child(4) { animation-delay: calc(90ms + var(--track-delay, 0ms)); }
 
-    .track-list.is-visible .collection-tracks .track-btn > *,
-    .track-list.is-view-static .track-btn > *,
+    /* Expanded tracks share the index entrance. The flying sleeve owns the first disc. */
+    .collection-tracks > .track-item:first-child .track-btn > .track-cover-thumb,
+    .collection-tracks:not(.is-revealing) .track-btn > *,
+    .track-list.is-view-static > .track-item .track-btn > *,
     .track-list.is-view-static .collection-btn > * {
       animation: none;
     }
-    .track-list.is-visible .collection-tracks .track-item::after,
-    .track-list.is-view-static .track-item::after,
+    .collection-tracks:not(.is-revealing) .track-item::after,
+    .track-list.is-view-static > .track-item::after,
     .track-list.is-view-static .collection-group::after {
       transform: scaleX(1);
       animation: none;

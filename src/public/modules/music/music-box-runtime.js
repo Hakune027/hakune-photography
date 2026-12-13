@@ -1536,9 +1536,15 @@ export function initializeMusicBox(musicRoot) {
           var disc = list.querySelector('.track-cover-thumb');
           if (!artwork || !disc) return null;
 
+          // Measure the live hover/entrance offset once, then fly between stable endpoints.
+          var start = artwork.getBoundingClientRect();
+          button.classList.add('is-cover-moving');
           var sleeve = artwork.getBoundingClientRect();
           var target = disc.getBoundingClientRect();
-          if (!sleeve.width || !target.width) return null;
+          if (!sleeve.width || !target.width) {
+            button.classList.remove('is-cover-moving');
+            return null;
+          }
 
           // Keep one opaque outline in motion. Only the artwork inside it can change.
           var coverVisual = artwork.querySelector('img, .collection-sleeve-empty');
@@ -1556,12 +1562,14 @@ export function initializeMusicBox(musicRoot) {
           var dx = target.left + target.width / 2 - sleeve.left - sleeve.width / 2;
           var dy = target.top + target.height / 2 - sleeve.top - sleeve.height / 2;
           var scaleRatio = target.width / sleeve.width;
+          var offsetX = start.left - sleeve.left;
+          var offsetY = start.top - sleeve.top;
 
           return {
-            update: function (p, bend) {
+            update: function (p, bend, offsetWeight) {
               // Offset perpendicular to the line between the two cover centres.
-              var x = dx * p - dy * bend;
-              var y = dy * p + dx * bend;
+              var x = dx * p - dy * bend + offsetX * offsetWeight;
+              var y = dy * p + dx * bend + offsetY * offsetWeight;
               var roundness = smoothRange(p, 0.08, 0.90);
 
               thumb.style.translate = x.toFixed(2) + 'px ' + y.toFixed(2) + 'px';
@@ -1625,8 +1633,8 @@ export function initializeMusicBox(musicRoot) {
           var flight = null;
           var coverPosition = 0;
           var coverBend = 0;
+          var coverOffsetWeight = 0;
           var titlePosition = 0;
-          var cachedRowDiscs = null;
 
           function ensureChildRows() {
             if (list.childElementCount) return;
@@ -1635,10 +1643,6 @@ export function initializeMusicBox(musicRoot) {
               frag.appendChild(createTrackListItem(item.track, item.globalIndex, position));
             });
             list.appendChild(frag);
-            cachedRowDiscs = [];
-            for (var i = 0; i < list.children.length; i++) {
-              cachedRowDiscs.push(list.children[i].querySelector('.track-cover-thumb'));
-            }
           }
 
           function placeCover(position, bend, titlePos) {
@@ -1647,7 +1651,7 @@ export function initializeMusicBox(musicRoot) {
             titlePosition = Math.max(0, Math.min(1, titlePos));
             // Strictly monotonic title slide (0 <-> -1) with zero overshoot or rebound.
             meta.style.setProperty('--title-offset', (-titlePosition).toFixed(4));
-            if (flight) flight.update(Math.max(0, Math.min(1, position)), bend);
+            if (flight) flight.update(Math.max(0, Math.min(1, position)), bend, coverOffsetWeight);
           }
 
           function clearFlight() {
@@ -1656,60 +1660,12 @@ export function initializeMusicBox(musicRoot) {
             button.classList.remove('is-cover-moving');
           }
 
-          function clearChildMotion() {
-            var rows = list.children;
-            for (var i = 0; i < rows.length; i++) {
-              rows[i].style.removeProperty('opacity');
-              rows[i].style.removeProperty('transform');
-              var disc = cachedRowDiscs ? cachedRowDiscs[i] : rows[i].querySelector('.track-cover-thumb');
-              if (disc) {
-                disc.style.removeProperty('opacity');
-                disc.style.removeProperty('transform');
-              }
-            }
-          }
-
-          // Keep row 0 vertically anchored so the flying cover lands dead-center on its disc,
-          // while subsequent tracks and their vinyl discs emerge organically instead of snapping in.
-          function applyChildMotion(t, open) {
-            var rows = list.children;
-            for (var i = 1; i < rows.length; i++) {
-              var row = rows[i];
-              var disc = cachedRowDiscs ? cachedRowDiscs[i] : row.querySelector('.track-cover-thumb');
-              if (open) {
-                var slot = Math.min(i - 1, 6);
-                var p = smoothRange(t, slot * 0.032, Math.min(1, 0.54 + slot * 0.045));
-                var y = (1 - p) * 6;
-                row.style.opacity = p.toFixed(3);
-                row.style.transform = y > 0.04 ? 'translate3d(0,' + y.toFixed(2) + 'px,0)' : '';
-                if (disc) {
-                  var discScale = 0.88 + 0.12 * p;
-                  var discRot = (1 - p) * -12;
-                  disc.style.opacity = p.toFixed(3);
-                  disc.style.transform = p < 0.995
-                    ? 'scale(' + discScale.toFixed(4) + ') rotate(' + discRot.toFixed(2) + 'deg)'
-                    : '';
-                }
-              } else {
-                var fade = 1 - smoothRange(t, 0, 0.58);
-                row.style.opacity = fade.toFixed(3);
-                row.style.removeProperty('transform');
-                if (disc) {
-                  var closeScale = 0.92 + 0.08 * fade;
-                  disc.style.opacity = fade.toFixed(3);
-                  disc.style.transform = fade < 0.995 ? 'scale(' + closeScale.toFixed(4) + ')' : '';
-                }
-              }
-            }
-          }
-
           function setExpanded(open, animate) {
             if (frame !== null) {
               cancelAnimationFrame(frame);
               frame = null;
               rowsEl.style.removeProperty('--collection-scroll');
             }
-            clearFlight();
             button.setAttribute('aria-expanded', String(open));
             list.inert = !open;
             if (open) {
@@ -1723,9 +1679,9 @@ export function initializeMusicBox(musicRoot) {
             function finish() {
               frame = null;
               clearFlight();
-              clearChildMotion();
               placeCover(open ? 1 : 0, 0, open ? 1 : 0);
               list.hidden = !open;
+              if (!open) list.classList.remove('is-revealing');
               list.style.removeProperty('height');
               list.style.removeProperty('opacity');
               rowsEl.style.removeProperty('--collection-scroll');
@@ -1740,8 +1696,10 @@ export function initializeMusicBox(musicRoot) {
             // Read all layout metrics up front to prevent per-frame forced reflows.
             var wasHidden = list.hidden;
             var from = wasHidden ? 0 : list.getBoundingClientRect().height;
-            var fromOpacity = wasHidden ? 0 : (parseFloat(list.style.opacity) || 1);
+            var fromOpacity = wasHidden ? 0 : Number(list.style.opacity || 1);
             var initialScroll = rowsEl.scrollTop;
+            // Keep the same row animations alive when a collapse reverses mid-flight.
+            if (open && wasHidden) list.classList.add('is-revealing');
             list.hidden = false;
             if (open) list.style.removeProperty('height');
             var to = open ? list.scrollHeight : 0;
@@ -1770,8 +1728,12 @@ export function initializeMusicBox(musicRoot) {
             var arc = (open ? 0.145 : -0.125) * distance;
             var duration = (open ? 285 : 215) * Math.sqrt(distance) + Math.min(45, Math.abs(shift) * 0.18);
 
-            if (!reduceMotion) flight = startCoverFlight(button, list);
-            button.classList.toggle('is-cover-moving', Boolean(flight));
+            // Reverse in place without remeasuring or swapping the artwork mid-flight.
+            if (!flight) {
+              flight = startCoverFlight(button, list);
+              coverOffsetWeight = open ? 1 : 0;
+            }
+            var fromOffsetWeight = coverOffsetWeight;
 
             var lastFrame = performance.now();
             var elapsedMs = 0;
@@ -1794,13 +1756,13 @@ export function initializeMusicBox(musicRoot) {
 
               list.style.height = currentHeight.toFixed(2) + 'px';
               list.style.opacity = opacity.toFixed(3);
-              applyChildMotion(t, open);
 
               // On open, title glides left smoothly after the cover drops; on close,
               // title clears swiftly rightward ahead of the upper arc with zero overshoot.
               var titleProgress = open ? Math.pow(progress, 1.35) : (1 - Math.pow(1 - t, 4.4));
               var nextTitle = fromTitle + ((open ? 1 : 0) - fromTitle) * titleProgress;
               var bend = (1 - progress) * (fromBend + 4 * arc * progress);
+              coverOffsetWeight = fromOffsetWeight * (1 - progress);
               placeCover(fromCover + ((open ? 1 : 0) - fromCover) * progress, bend, nextTitle);
 
               var curScroll = initialScroll;
@@ -1965,6 +1927,11 @@ export function initializeMusicBox(musicRoot) {
                 '</button>';
 
               group.appendChild(li);
+              // Let a pointer click refocus the same button without keeping its keyboard focus ring.
+              li.addEventListener('pointerdown', function (event) {
+                var focused = event.target.closest('button:focus-visible');
+                if (event.button === 0 && focused) focused.blur();
+              });
               attachCollectionTracks(
                 group,
                 li.querySelector('.collection-btn'),
