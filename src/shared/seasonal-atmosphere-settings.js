@@ -17,7 +17,7 @@ export const SEASONAL_EFFECT_LABELS = Object.freeze({
   summer: { zh: "夏", ja: "夏", fullZh: "盛夏 · 竹叶与紫阳花", fullJa: "夏 · 竹葉と紫陽花" },
   autumn: { zh: "秋", ja: "秋", fullZh: "深秋 · 红枫与银杏", fullJa: "秋 · 紅葉と銀杏" },
   snow: { zh: "冬", ja: "冬", fullZh: "冬雪 · 3D 粉雪堆积", fullJa: "冬 · 粉雪と積雪" },
-  rain: { zh: "雨", ja: "雨", fullZh: "细雨 · 湿润水波与碎珠", fullJa: "雨 · 細雨と水しぶき" },
+  rain: { zh: "雨", ja: "雨", fullZh: "细雨 · 飞溅的水花", fullJa: "雨 · 細雨と水しぶき" },
 });
 
 export const EXHIBIT_WEATHER_LABELS = Object.freeze({
@@ -26,7 +26,7 @@ export const EXHIBIT_WEATHER_LABELS = Object.freeze({
   summer: { zh: "夏 · 竹叶 / 紫阳花", ja: "夏 · 竹葉・紫陽花" },
   autumn: { zh: "秋 · 红枫 / 银杏 / 桂花 / 苇絮", ja: "秋 · 紅葉・銀杏・金木犀" },
   snow: { zh: "冬 · 3D 粉雪堆积", ja: "冬 · 3D 粉雪と積雪" },
-  rain: { zh: "雨 · 细雨与湿润水波", ja: "雨 · 細雨と湿った縁" },
+  rain: { zh: "雨 · 细雨与水花", ja: "雨 · 細雨と水しぶき" },
   none: { zh: "本章节暂停特效", ja: "この章では一時停止" },
 });
 

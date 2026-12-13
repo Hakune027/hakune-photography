@@ -2444,8 +2444,10 @@
 
             <!-- Monolithic Plinth Slab -->
             <g filter="url(#plinthShadow)">
-              <rect x="-24" y="-22" width="664" height="644" rx="22" fill="url(#plinthBodyGrad)" stroke="var(--plinth-edge)" stroke-width="1.2" data-weather-surface="top" />
+              <rect x="-24" y="-22" width="664" height="644" rx="22" fill="url(#plinthBodyGrad)" stroke="var(--plinth-edge)" stroke-width="1.2" />
             </g>
+            <!-- Only the straight top edge between the two 22-unit corners collects snow. -->
+            <rect x="-2" y="-22" width="620" height="22" fill="none" pointer-events="none" data-weather-surface="top" />
             <!-- Top-Left Specular Edge Highlight -->
             <rect x="-22.8" y="-20.8" width="661.6" height="641.6" rx="21" fill="none" stroke="var(--plinth-highlight)" stroke-opacity="0.42" stroke-width="1" />
 

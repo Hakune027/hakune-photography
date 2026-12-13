@@ -58,7 +58,7 @@ class DomEdgeWebGLEngine {
     this.canvas = canvas;
     this.gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true });
     this.ok = Boolean(this.gl);
-    this.fieldPixels = new Uint8Array(FIELD_BINS * MAX_GPU_SURFACES * 4);
+    this.fieldPixels = new Uint8Array(FIELD_BINS * MAX_GPU_SURFACES);
     this.rectData = new Float32Array(MAX_GPU_SURFACES * 4);
     this.hasDrawn = false;
     if (this.ok) this.init();
@@ -144,7 +144,7 @@ class DomEdgeWebGLEngine {
           float sideMask = smoothstep(0.0, 7.0, px.x - r.x) * smoothstep(0.0, 7.0, (r.x + r.z) - px.x);
           float localX = px.x - r.x;
 
-          // A. 3D 逐像素法线光照粉雪堆积
+          // 3D 逐像素法线光照粉雪堆积
           float snowRaw = data.r * sideMask;
           if (snowRaw > 0.008) {
             float macroBump = fbm(vec2(localX * 0.045 + rowIdx * 7.3, 1.4));
@@ -199,50 +199,6 @@ class DomEdgeWebGLEngine {
               accum = blendOver(accum, vec4(clamp(snowCol, 0.0, 1.0) * a, a));
             }
           }
-
-          // B. 雨天 1D 浅水波湿润液面
-          float wet = data.g * sideMask;
-          float ripple = (data.b - 0.5) * 2.0;
-          float flash = data.a * sideMask;
-
-          if ((wet > 0.01 || abs(ripple) > 0.02 || flash > 0.02) && dy > -5.5 && dy < 7.0) {
-            float du = 1.5 / max(1.0, r.z);
-            float ripL = (sampleSurface(u - du, rowIdx).b - 0.5) * 2.0;
-            float ripR = (sampleSurface(u + du, rowIdx).b - 0.5) * 2.0;
-            float waveSlope = (ripR - ripL) * 3.2;
-
-            float puddlePatch = smoothstep(0.22, 0.78, fbm(vec2(localX * 0.075 + rowIdx * 4.1, 3.7)));
-            float filmH = u_dark > 0.5
-              ? ((0.30 + wet * 1.15 * (0.40 + 0.60 * puddlePatch)) + ripple * 1.15)
-              : ((0.28 + wet * 1.05 * (0.42 + 0.58 * puddlePatch)) + ripple * 1.1);
-
-            float meniscus = smoothstep(-filmH - 0.65, -filmH + 0.5, dy) * (1.0 - smoothstep(0.42, 1.55, dy));
-            if (meniscus > 0.005) {
-              float centerSpec = smoothstep(1.25, 0.0, abs(dy + filmH * 0.35));
-              float glint = clamp(abs(waveSlope) * 0.48 + flash * 0.7, 0.0, 0.96);
-              vec3 waterBase = u_dark > 0.5 ? vec3(0.56, 0.68, 0.79) : vec3(0.68, 0.78, 0.87);
-              vec3 waterSpec = u_dark > 0.5 ? vec3(0.95, 0.98, 1.0) : vec3(0.99, 1.0, 1.0);
-              vec3 wCol = mix(waterBase, waterSpec, clamp(centerSpec * 0.62 + glint * 0.6, 0.0, 1.0));
-              float wa = meniscus * clamp(
-                wet * (u_dark > 0.5 ? 0.25 : 0.28) + abs(ripple) * (u_dark > 0.5 ? 0.22 : 0.22) + flash * 0.32,
-                0.0,
-                0.42
-              );
-              accum = blendOver(accum, vec4(wCol * wa, wa));
-            }
-
-            if (dy > 0.0 && dy < (u_dark > 0.5 ? 3.0 : 2.6)) {
-              float rimA = exp(-dy * (u_dark > 0.5 ? 0.95 : 1.05)) * wet * (0.3 + 0.7 * puddlePatch) * (u_dark > 0.5 ? 0.12 : 0.065);
-              vec3 rimCol = u_dark > 0.5 ? vec3(0.06, 0.09, 0.14) : vec3(0.56, 0.66, 0.76);
-              accum = blendOver(accum, vec4(rimCol * rimA, rimA));
-            }
-
-            if (flash > 0.02 && abs(dy) < 2.0) {
-              float fA = exp(-abs(dy) * 1.45) * flash * (u_dark > 0.5 ? 0.38 : 0.52);
-              vec3 fCol = u_dark > 0.5 ? vec3(0.92, 0.97, 1.0) : vec3(0.98, 0.995, 1.0);
-              accum = blendOver(accum, vec4(fCol * fA, fA));
-            }
-          }
         }
 
         if (accum.a < 0.003) discard;
@@ -280,7 +236,7 @@ class DomEdgeWebGLEngine {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, FIELD_BINS, MAX_GPU_SURFACES, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.fieldPixels);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, FIELD_BINS, MAX_GPU_SURFACES, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, this.fieldPixels);
 
     this.resize(window.innerWidth, window.innerHeight, 1);
   }
@@ -303,20 +259,16 @@ class DomEdgeWebGLEngine {
 
     for (let k = 0; k < visibleSurfaces.length && count < MAX_GPU_SURFACES; k++) {
       const s = visibleSurfaces[k];
-      if (!s.hasSnow && !s.hasWet) continue;
+      if (!s.hasSnow) continue;
       const row = count++;
       this.rectData[row * 4 + 0] = s.rect.left;
       this.rectData[row * 4 + 1] = s.surfaceY;
       this.rectData[row * 4 + 2] = s.rect.width;
       this.rectData[row * 4 + 3] = s.rect.height;
 
-      const base = row * FIELD_BINS * 4;
+      const base = row * FIELD_BINS;
       for (let i = 0; i < FIELD_BINS; i++) {
-        const p = base + i * 4;
-        this.fieldPixels[p + 0] = Math.min(255, Math.max(0, Math.round(s.snow[i] * 255)));
-        this.fieldPixels[p + 1] = Math.min(255, Math.max(0, Math.round(s.wet[i] * 255)));
-        this.fieldPixels[p + 2] = Math.min(255, Math.max(0, Math.round(128 + s.wave[i] * 127)));
-        this.fieldPixels[p + 3] = Math.min(255, Math.max(0, Math.round(s.flash[i] * 255)));
+        this.fieldPixels[base + i] = Math.min(255, Math.max(0, Math.round(s.snow[i] * 255)));
       }
     }
 
@@ -337,7 +289,7 @@ class DomEdgeWebGLEngine {
 
     gl.useProgram(this.prog);
     gl.bindTexture(gl.TEXTURE_2D, this.fieldTex);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, FIELD_BINS, count, gl.RGBA, gl.UNSIGNED_BYTE, this.fieldPixels.subarray(0, count * FIELD_BINS * 4));
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, FIELD_BINS, count, gl.LUMINANCE, gl.UNSIGNED_BYTE, this.fieldPixels.subarray(0, count * FIELD_BINS));
 
     gl.uniform2f(this.u.viewport, state.width, state.height);
     gl.uniform4fv(this.u.rects, this.rectData);
@@ -784,9 +736,9 @@ class SurfacePhysics {
 
   scan(clearOld = false, routeKey = this.routeKey) {
     if (routeKey !== undefined) this.routeKey = routeKey;
-    // 切换页面前把已有积雪/水膜状态按路由+元素键缓存，切回原页时无缝恢复
+    // 切换页面前把已有积雪和落叶状态按路由+元素键缓存，切回原页时无缝恢复
     for (const s of this.surfaces) {
-      if (s.key && (s.hasSnow || s.hasWet || s.snowSeeded || s.rested.length > 0)) {
+      if (s.key && (s.hasSnow || s.snowSeeded || s.rested.length > 0)) {
         this.savedFields.set(s.key, s);
       }
     }
@@ -848,15 +800,9 @@ class SurfacePhysics {
             surfaceY: 0,
             visible: false,
             hasSnow: false,
-            hasWet: false,
             snowSeeded: false,
             snow: new Float32Array(FIELD_BINS),
             driftBias,
-            wet: new Float32Array(FIELD_BINS),
-            wave: new Float32Array(FIELD_BINS),
-            wavePrev: new Float32Array(FIELD_BINS),
-            waveNext: new Float32Array(FIELD_BINS),
-            flash: new Float32Array(FIELD_BINS),
             rested: [],
             settlingSnow: [],
           };
@@ -914,7 +860,7 @@ class SurfacePhysics {
       rect.width = raw.width;
       rect.height = raw.height;
       s.surfaceY = s.edge === "bottom" ? bottom : top;
-      // 动态避开顶部导航栏与吸顶筛选栏遮挡区，防止滚入其下方时雪堆/水线穿模
+      // 动态避开顶部导航栏与吸顶筛选栏遮挡区，防止滚入其下方时雪堆穿模
       s.visible = s.surfaceY > topClipY && s.surfaceY < vh + 40 && right > -40 && left < vw + 40 && raw.width > 24 && raw.height >= 0.5;
       if (s.visible) this.visible.push(s);
     }
@@ -948,24 +894,8 @@ class SurfacePhysics {
     s.hasSnow = true;
   }
 
-  addRainHit(s, u, strength) {
-    const c = Math.max(2, Math.min(FIELD_BINS - 3, Math.round(u * (FIELD_BINS - 1))));
-    for (let off = -4; off <= 4; off++) {
-      const idx = c + off;
-      if (idx < 0 || idx >= FIELD_BINS) continue;
-      const w = Math.exp(-(off * off) / 5.0);
-      s.wet[idx] = Math.min(1, s.wet[idx] + 0.12 * w * strength);
-      if (Math.abs(off) <= 2) {
-        s.wave[idx] = Math.min(1, s.wave[idx] + 0.36 * w * strength);
-        s.flash[idx] = Math.min(1, s.flash[idx] + 0.55 * w);
-      }
-    }
-    s.hasWet = true;
-  }
-
-  step(dt, isSnow, isRain) {
+  step(dt, isSnow) {
     const melt = isSnow ? 0.0008 : 0.14;
-    const dry = isRain ? 0.035 : 0.28;
     const reposeLimit = 0.042;
 
     for (const s of this.surfaces) {
@@ -995,34 +925,6 @@ class SurfacePhysics {
         if (!snowActive) {
           snow.fill(0);
           s.hasSnow = false;
-        }
-      }
-
-      if (s.hasWet) {
-        const w = s.wave;
-        const wp = s.wavePrev;
-        const wn = s.waveNext;
-        let waveActive = false;
-        let wetActive = false;
-        for (let i = 1; i < FIELD_BINS - 1; i++) {
-          const next = (w[i - 1] + w[i + 1]) * 0.495 - wp[i] * 0.94;
-          wn[i] = Math.max(-1, Math.min(1, next * 0.92));
-          if (Math.abs(wn[i]) > 0.004) waveActive = true;
-          s.wet[i] = Math.max(0, s.wet[i] - dry * dt);
-          s.flash[i] = Math.max(0, s.flash[i] - dt * 11.0);
-          if (s.wet[i] > 0.004 || s.flash[i] > 0.004) wetActive = true;
-        }
-        if (waveActive) {
-          wp.set(w);
-          w.set(wn);
-        } else {
-          w.fill(0);
-          wp.fill(0);
-        }
-        if (!waveActive && !wetActive) {
-          s.wet.fill(0);
-          s.flash.fill(0);
-          s.hasWet = false;
         }
       }
 
@@ -1312,7 +1214,7 @@ export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, init
 
     // summer: 竹叶 + 紫阳花
     const depth = Math.random();
-    const isBamboo = Math.random() < 0.65;
+    const isBamboo = Math.random() < 0.55;
     return {
       kind: "summer",
       subtype: isBamboo ? "bamboo" : "hydrangea",
@@ -1511,12 +1413,11 @@ export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, init
     const w = state.width;
     const h = state.height;
     const isSnow = state.activeEffect === "snow";
-    const isRain = state.activeEffect === "rain";
     const gust = Math.sin(nowSec * 0.45) * 0.35 + (noise2D(nowSec * 0.25, 3.1) - 0.5) * 0.6;
     const windPx = (state.settings.wind + gust * 0.45) * 110;
     const maxSnow = state.settings.maxSnowHeight;
 
-    surfacePhy.step(dt, isSnow, isRain);
+    surfacePhy.step(dt, isSnow);
     if (state.mouse.active && state.settings.brushEnabled) {
       surfacePhy.brushSnow(state.mouse.x, state.mouse.y, state.mouse.vx, state.mouse.vy, maxSnow, spawnSnowKick);
     }
@@ -1649,8 +1550,6 @@ export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, init
               const t = (s.surfaceY - p.prevY) / Math.max(0.001, p.y - p.prevY);
               const hitX = p.prevX + (p.x - p.prevX) * t;
               if (hitX >= r.left && hitX <= r.right) {
-                const u = (hitX - r.left) / Math.max(1, r.width);
-                surfacePhy.addRainHit(s, u, 0.6 + p.depth * 0.55);
                 spawnRealRainSplash(hitX, s.surfaceY, p.depth, state.settings.wind, s);
                 hit = true;
                 break;
