@@ -1,10 +1,12 @@
 import {
   PUBLIC_MUSIC_LAST_TRACK_STORAGE_KEY,
   PUBLIC_MUSIC_LEGACY_TRACK_STORAGE_KEY,
+  PUBLIC_MUSIC_NOISE_STORAGE_KEY,
   readStoredValue,
   removeStoredValue,
   writeStoredValue,
 } from "../../../shared/preferences.js";
+import { createPlaybackStartGuard } from "./playback-start-guard.js";
 
 export function initializeMusicBox(musicRoot) {
   const nativeDocument = musicRoot.ownerDocument;
@@ -516,13 +518,31 @@ export function initializeMusicBox(musicRoot) {
         }
   
         /* =========================================================================
-           HTMLAudioElement + Web Audio API (Vinyl Crackle & Needle Thump)
+           HTMLAudioElement + Web Audio API (Vinyl Crackle)
            ========================================================================= */
         var audioEl = new Audio();
         audioEl.preload = 'metadata';
         var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var mutedUntilNeedleLands = false;
         var playRequest = 0;
+        var startGuard = createPlaybackStartGuard(audioEl, {
+          canRecover: function () {
+            return !disposed && playing && settled && !swapping && !isSeekingProgress && !mutedUntilNeedleLands;
+          },
+          restart: function () {
+            // Keep the same source, buffer and position, like a manual pause/play.
+            audioEl.pause();
+            resumeAudioContext();
+            requestAudioPlay(false);
+          },
+          onFailure: function () { setPlaying(false); },
+        });
+
+        function resumeAudioContext() {
+          if (ac && (ac.state === 'suspended' || ac.state === 'interrupted')) {
+            ac.resume().catch(function () {});
+          }
+        }
 
         function resolveTrackSourceUrl(url) {
           if (!url) return '';
@@ -539,31 +559,21 @@ export function initializeMusicBox(musicRoot) {
             audioEl.muted = true;
             mutedUntilNeedleLands = true;
           }
-          var playPromise;
-          try {
-            playPromise = audioEl.play();
-          } catch (e) {
-            if (muted && req === playRequest) {
+          function onPlayFailed() {
+            if (req !== playRequest || disposed) return;
+            if (mutedUntilNeedleLands) {
               audioEl.muted = false;
               mutedUntilNeedleLands = false;
+            } else if (playing && settled) {
+              setPlaying(false);
             }
-            return;
           }
-          if (playPromise && typeof playPromise.then === 'function') {
-            playPromise.then(function () {
-              if (req !== playRequest || !playing) {
-                audioEl.pause();
-                if (req === playRequest && mutedUntilNeedleLands) {
-                  audioEl.muted = false;
-                  mutedUntilNeedleLands = false;
-                }
-              }
-            }).catch(function () {
-              if (muted && req === playRequest) {
-                audioEl.muted = false;
-                mutedUntilNeedleLands = false;
-              }
-            });
+          // A previous play() can settle after a new track has already started.
+          // Explicit pauses are synchronous. A stale promise must never pause it.
+          try {
+            Promise.resolve(audioEl.play()).catch(onPlayFailed);
+          } catch (e) {
+            onPlayFailed();
           }
         }
   
@@ -571,7 +581,7 @@ export function initializeMusicBox(musicRoot) {
         var musicAnalyser = null, analyserData = null, innerBreath = 0, outerBreath = 0;
         var lastBroadcastPlaying = null, lastBroadcastTitle = null, lastBroadcastIndex = -1, lastBreathPost = 0;
         var guideArcsEl = document.querySelector('.guide-arcs');
-        var fxEnabled = true;
+        var fxEnabled = readStoredValue(PUBLIC_MUSIC_NOISE_STORAGE_KEY, 'on') !== 'off';
         var noiseLevel = Number($('#noiseLevel').value) / 100;
         var repeatOne = false;
         var volumeLevel = 0.60;
@@ -628,19 +638,6 @@ export function initializeMusicBox(musicRoot) {
           }
         }
   
-        function thump() {
-          if (!fxEnabled || !ac) return;
-          var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
-          o.frequency.setValueAtTime(90, t);
-          o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
-          g.gain.setValueAtTime(0.32, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-          o.connect(g);
-          g.connect(ac.destination);
-          o.start(t);
-          o.stop(t + 0.2);
-        }
-  
         /* Soft Tactile Vinyl Slip Sound When Placing Record on Spindle */
         function slipSound() {
           if (!fxEnabled || !ac) return;
@@ -672,7 +669,6 @@ export function initializeMusicBox(musicRoot) {
           settled = true;
           if (ac && cGain) {
             cGain.gain.setTargetAtTime(fxEnabled ? noiseLevel : 0, ac.currentTime, 0.08);
-            thump();
           }
           if (tracks[idx] && playing) {
             if (Math.abs((audioEl.currentTime || 0) - elapsed) > 0.25) {
@@ -683,10 +679,12 @@ export function initializeMusicBox(musicRoot) {
               mutedUntilNeedleLands = false;
             }
             if (audioEl.paused) requestAudioPlay(false);
+            if (nativeDocument.hidden) startGuard.start();
           }
         }
   
         function lifted() {
+          startGuard.stop();
           settled = false;
           playRequest += 1;
           if (ac && cGain) {
@@ -703,6 +701,7 @@ export function initializeMusicBox(musicRoot) {
         });
 
         audioEl.addEventListener('timeupdate', function () {
+          if (settled && !isSeekingProgress && !audioEl.paused) elapsed = audioEl.currentTime;
           if (buffering && audioEl.readyState >= 3 && !audioEl.paused) setBuffering(false);
           updateBufferedBar();
         });
@@ -730,6 +729,7 @@ export function initializeMusicBox(musicRoot) {
         });
 
         audioEl.addEventListener('error', function () {
+          startGuard.stop();
           setBuffering(false);
         });
 
@@ -752,8 +752,9 @@ export function initializeMusicBox(musicRoot) {
         });
 
         audioEl.addEventListener('ended', function () {
+          startGuard.stop();
           setBuffering(false);
-          onEnd();
+          if (playing && !disposed) onEnd();
         });
   
         /* =========================================================================
@@ -1280,9 +1281,7 @@ export function initializeMusicBox(musicRoot) {
           playing = !!autoPlay;
           syncActiveTrackItems();
           ensureLoop();
-          if (playing && initAudio() && ac.state === 'suspended') {
-            try { ac.resume(); } catch (e) {}
-          }
+          if (playing && initAudio()) resumeAudioContext();
   
           // Prime playback silently in the click handler so the browser grants media
           // playback, then begin audible playback when the needle lands.
@@ -1350,6 +1349,7 @@ export function initializeMusicBox(musicRoot) {
            Tracklist Rendering & Upload Management
            ========================================================================= */
         function loadTrackSource(i, resetTime) {
+          startGuard.stop();
           var tr = tracks[i];
           if (!tr) {
             playRequest += 1;
@@ -1360,15 +1360,18 @@ export function initializeMusicBox(musicRoot) {
             return;
           }
           var sourceUrl = resolveTrackSourceUrl(tr.audioUrl);
-          if (audioEl.src !== sourceUrl) {
+          var sourceChanged = audioEl.src !== sourceUrl;
+          if (sourceChanged) {
             playRequest += 1;
             audioEl.pause();
             audioEl.src = sourceUrl;
-            audioEl.load();
           }
           if (resetTime) {
             elapsed = 0;
-            try { audioEl.currentTime = 0; } catch (e) {}
+            // Assigning src already starts a fresh load at zero.
+            if (!sourceChanged) {
+              try { audioEl.currentTime = 0; } catch (e) {}
+            }
           }
           updateBufferedBar();
           renderProgress(elapsed, getTrackDuration(), true);
@@ -1996,9 +1999,7 @@ export function initializeMusicBox(musicRoot) {
           playing = v;
           ensureLoop();
           if (v) {
-            if (initAudio() && ac.state === 'suspended') {
-              try { ac.resume(); } catch (e) {}
-            }
+            if (initAudio()) resumeAudioContext();
             loadTrackSource(idx, false);
             if (audioEl.readyState >= 1 && Math.abs((audioEl.currentTime || 0) - elapsed) > 0.25) {
               try { audioEl.currentTime = elapsed; } catch (e) {}
@@ -2034,6 +2035,7 @@ export function initializeMusicBox(musicRoot) {
             elapsed = 0;
             try { audioEl.currentTime = 0; } catch (e) {}
             if (playing && audioEl.paused) requestAudioPlay(false);
+            if (nativeDocument.hidden && playing) startGuard.start();
             return;
           }
           var nextIdx = idx < tracks.length - 1 ? idx + 1 : 0;
@@ -2404,8 +2406,10 @@ export function initializeMusicBox(musicRoot) {
             cGain.gain.setTargetAtTime(fxEnabled && settled ? noiseLevel : 0, ac.currentTime, 0.06);
           }
         }
+        setFx(fxEnabled);
         fxToggle.addEventListener('click', function () {
           setFx(!fxEnabled);
+          writeStoredValue(PUBLIC_MUSIC_NOISE_STORAGE_KEY, fxEnabled ? 'on' : 'off');
         });
   
         /* Deck Click & Keyboard Controls */
@@ -2551,7 +2555,11 @@ export function initializeMusicBox(musicRoot) {
         }
   
         function handleVisibilityChange() {
-          if (!nativeDocument.hidden) return;
+          if (!nativeDocument.hidden) {
+            if (playing && !audioEl.paused) resumeAudioContext();
+            startGuard.update();
+            return;
+          }
           if (playing && tracks.length > 0 && (swapping || !settled || mutedUntilNeedleLands)) {
             var targetIdx = selectedIdx;
             clearSwapTimers();
@@ -2564,6 +2572,8 @@ export function initializeMusicBox(musicRoot) {
             armTheta = thetaFor(needleD(p));
             renderUI();
             landed();
+          } else if (playing && settled) {
+            startGuard.start();
           }
         }
         nativeDocument.addEventListener('visibilitychange', handleVisibilityChange);
@@ -2572,6 +2582,8 @@ export function initializeMusicBox(musicRoot) {
           var data = event.detail || {};
           if (data.type === "hakune-music-dispose") {
             disposed = true;
+            clearSwapTimers();
+            lifted();
             collectionControllers.clear();
             if (loopRafId !== null) {
               cancelAnimationFrame(loopRafId);

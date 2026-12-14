@@ -3,7 +3,7 @@
   "site": {
     "archiveName": "HAKUNE ARCHIVE",
     "soundVolumes": {
-      "click": 0.7,
+      "click": 0.6,
       "shutter": 0.25,
       "friction": 0.45
     },
@@ -50,7 +50,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-12-12T12:48:29.951Z"
+    "updatedAt": "2026-12-13T11:36:35.865Z"
   },
   "theme": {
     "paper": "#f7f5f0",

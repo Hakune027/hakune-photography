@@ -2633,9 +2633,9 @@
                 <div class="drawer-fader-wrap" id="drawerVolumeControl" role="slider" tabindex="0" aria-label="音量调节" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60"><div class="drawer-fader-slot"><div class="drawer-fader-fill" id="drawerVolumeFill" style="width:60%"></div><div class="drawer-fader-thumb" id="drawerVolumeThumb" style="left:60%"></div></div></div>
               </div>
               <div class="drawer-item" id="noiseLevelSetting">
-                <div class="drawer-module-head"><span class="drawer-module-label" id="noiseLevelLabel">底噪强度</span><span class="drawer-module-val" id="noiseValue">40%</span></div>
-                <div class="drawer-fader-wrap" id="noiseFaderControl" role="slider" tabindex="0" aria-label="底噪强度" aria-disabled="false" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40"><div class="drawer-fader-slot"><div class="drawer-fader-fill" id="noiseFaderFill" style="width:40%"></div><div class="drawer-fader-thumb" id="noiseFaderThumb" style="left:40%"></div></div></div>
-                <input id="noiseLevel" class="drawer-range" type="range" min="0" max="100" value="40" tabindex="-1" aria-hidden="true">
+                <div class="drawer-module-head"><span class="drawer-module-label" id="noiseLevelLabel">底噪强度</span><span class="drawer-module-val" id="noiseValue">35%</span></div>
+                <div class="drawer-fader-wrap" id="noiseFaderControl" role="slider" tabindex="0" aria-label="底噪强度" aria-disabled="false" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35"><div class="drawer-fader-slot"><div class="drawer-fader-fill" id="noiseFaderFill" style="width:35%"></div><div class="drawer-fader-thumb" id="noiseFaderThumb" style="left:35%"></div></div></div>
+                <input id="noiseLevel" class="drawer-range" type="range" min="0" max="100" value="35" tabindex="-1" aria-hidden="true">
               </div>
               <div class="drawer-item drawer-item-row"><span class="drawer-module-label" id="repeatLabel">单曲循环</span><button type="button" id="repeatToggle" class="flat-switch-btn" role="switch" aria-checked="false" aria-label="单曲循环"></button></div>
               <div class="drawer-item drawer-item-row"><span class="drawer-module-label" id="noiseLabel">胶片底噪</span><button type="button" id="noiseToggle" class="flat-switch-btn is-on" role="switch" aria-checked="true" aria-label="胶片底噪"></button></div>
@@ -3134,7 +3134,7 @@
       }
 
       /* =========================================================================
-         HTMLAudioElement + Web Audio API (Vinyl Crackle & Needle Thump)
+         HTMLAudioElement + Web Audio API (Vinyl Crackle)
          ========================================================================= */
       var audioEl = new Audio();
       // Start buffering the selected track while the record-swap animation runs.
@@ -3194,7 +3194,9 @@
         }
       }
       var guideArcsEl = document.querySelector('.guide-arcs');
+      var noiseStorageKey = 'hakune-music-noise-v1';
       var fxEnabled = true;
+      try { fxEnabled = localStorage.getItem(noiseStorageKey) !== 'off'; } catch (e) {}
       var noiseLevel = Number($('#noiseLevel').value) / 100;
       var repeatOne = false;
 
@@ -3247,19 +3249,6 @@
           ac = null;
           return false;
         }
-      }
-
-      function thump() {
-        if (!fxEnabled || !ac) return;
-        var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
-        o.frequency.setValueAtTime(90, t);
-        o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
-        g.gain.setValueAtTime(0.32, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-        o.connect(g);
-        g.connect(ac.destination);
-        o.start(t);
-        o.stop(t + 0.2);
       }
 
       /* Soft Tactile Vinyl Slip Sound When Placing Record on Spindle */
@@ -3343,7 +3332,6 @@
         transport.needle = next;
         if (ac && cGain) {
           cGain.gain.setTargetAtTime(next === 'down' && fxEnabled ? noiseLevel : 0, ac.currentTime, next === 'down' ? 0.08 : 0.05);
-          if (next === 'down') thump();
         }
         syncAudioTransport();
       }
@@ -4451,8 +4439,10 @@
           cGain.gain.setTargetAtTime(fxEnabled && transport.needle === 'down' ? noiseLevel : 0, ac.currentTime, 0.06);
         }
       }
+      setFx(fxEnabled);
       fxToggle.addEventListener('click', function () {
         setFx(!fxEnabled);
+        try { localStorage.setItem(noiseStorageKey, fxEnabled ? 'on' : 'off'); } catch (e) {}
       });
 
       /* Deck Click & Keyboard Controls */

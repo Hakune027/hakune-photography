@@ -123,7 +123,7 @@ export function App() {
     writeStoredValue(PUBLIC_MOBILE_NOTICE_DISMISSED_STORAGE_KEY, "1");
     setMobileNoticeDismissed(true);
   }, []);
-  const showMobileNotice = !isStudioPreview && deviceEnv.isPhone && !mobileNoticeDismissed;
+  const showMobileNotice = !isStudioPreview && (deviceEnv.isPhone || deviceEnv.isTablet) && !mobileNoticeDismissed;
   const { soundEnabled, toggleSound, playSound, stopSound, playTransitionSound, handleSoundClick, handleSoundChange } = useInteractionSound({ preview: isStudioPreview, volumes: content.site.soundVolumes, legacyVolume: content.site.soundVolume });
   const resolvedTheme = useMemo(() => resolveThemeTokens(content.theme, themeMode), [content.theme, themeMode]);
 
