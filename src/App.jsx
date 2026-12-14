@@ -2,8 +2,8 @@ import { Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useMemo,
 import { flushSync } from "react-dom";
 import portfolioContent from "../content/site.json";
 import { createPublicPhotoNumberMap, publicPhotoIds } from "./content-model";
-import { createRevealController, notifyContentMotionReleased } from "./motion-controller";
-import { setDocumentFavicon } from "./site-assets";
+import { createRevealController, notifyContentMotionReleased } from "./public/motion-controller.js";
+import { setDocumentFavicon } from "./shared/site-assets.js";
 import { AboutPage } from "./public/modules/about/index.js";
 import { ArchivePage } from "./public/modules/archive/index.js";
 import { CollectionPage } from "./public/modules/collection/index.js";

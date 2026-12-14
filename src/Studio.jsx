@@ -14,9 +14,9 @@ import {
   Plus,
   SunDim,
 } from "@phosphor-icons/react";
-import "./studio.css";
+import "./studio/styles/index.css";
 import { normalizeContent } from "./content-model";
-import { setDocumentFavicon } from "./site-assets";
+import { setDocumentFavicon } from "./shared/site-assets.js";
 import { SocialAdminPanel } from "./studio/modules/social/index.js";
 import { previewDevices, primaryViews } from "./studio/config";
 import { LoadingScreen } from "./studio/LoadingScreen";

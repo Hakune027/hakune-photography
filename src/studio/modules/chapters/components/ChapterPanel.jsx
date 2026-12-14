@@ -13,7 +13,7 @@ import {
   Trash,
   X,
 } from "@phosphor-icons/react";
-import { getStudioExhibitType } from "../../../../exhibit-layout";
+import { getStudioExhibitType } from "../../../../shared/layouts/exhibit-layout";
 import {
   EXHIBIT_WEATHER_LABELS,
   EXHIBIT_WEATHER_MODES,

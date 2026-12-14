@@ -17,19 +17,23 @@
 ## 主要目录
 
 ```text
-content/                 网站内容数据
+content/site.json        网站内容、照片与音乐索引
 public/photos/studio/    网站生成的 WebP 正图与缩略图
-src/public/              公开站页面、音效与快门素材
-src/studio/              本地 Studio 编辑器
-src/shared/              公开站与 Studio 共用逻辑
-src/styles/              公开站拆分样式
-src/studio-styles/       Studio 拆分样式
+public/audio/            音乐盒曲目与封面
+public/music-box.html    音乐盒页面模板
+src/                     应用入口、App、Studio 与内容模型
+  public/                公开站页面、样式、动效与交互音效
+  studio/                本地编辑器、样式与媒体处理
+  shared/                两端共用的布局规则、样式、偏好与服务
+  assets/                站点图标与吉祥物图层
 social-worker/           点赞、评论、D1、邮件后端
 worker/                  可选 Sites 静态站 fallback Worker
 scripts/                 构建和资源处理脚本
 tests/                   自动检查
 docs/                    实现、部署、后端配置、验收文档
 ```
+
+公开站和 Studio 各自使用 `modules/` 存放功能模块，使用 `styles/index.css` 组织样式。两端共用的布局规则见 [src/shared/layouts/](src/shared/layouts/)，共享样式见 [src/shared/styles/](src/shared/styles/)。
 
 ## 常用命令
 

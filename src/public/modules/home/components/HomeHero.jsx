@@ -8,7 +8,7 @@ import {
 } from "../../../photo-utils";
 import { smoothScrollToSection } from "../../../route-utils";
 import { CoverDraftingCorners, DeferredImage, LoupeTitle } from "../../shared/index.js";
-import { normalizeHeroCoverPreset } from "../../../../hero-cover-presets.js";
+import { normalizeHeroCoverPreset } from "../../../../shared/layouts/hero-cover-presets.js";
 
 export function HomeHero({ content, collection, heroWork, workCount, onOpen, onResume, resumeTarget, language, publicNumber }) {
   const displayTitle = publicPhotoTitle(heroWork, language, publicNumber);

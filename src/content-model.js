@@ -5,9 +5,9 @@ import {
   normalizeInkBloomConfig,
   normalizeWashiInkMode,
   validateInkBloomConfig,
-} from "./collection-entry-style.js";
-import { DEFAULT_HERO_COVER_PRESET, isHeroCoverPreset } from "./hero-cover-presets.js";
-import { relatedLayoutIds } from "./related-layouts.js";
+} from "./shared/layouts/collection-entry-style.js";
+import { DEFAULT_HERO_COVER_PRESET, isHeroCoverPreset } from "./shared/layouts/hero-cover-presets.js";
+import { relatedLayoutIds } from "./shared/layouts/related-layouts.js";
 import { normalizeSoundVolumes, SOUND_VOLUME_KEYS } from "./shared/interaction-sound-settings.js";
 import {
   isExhibitWeather,

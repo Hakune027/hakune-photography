@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMascotLayersReady } from "../hooks/useMascotLayersReady.js";
 import { playMascotSound } from "../utils/mascot-sound.js";
-import hiyoriCameraBaseSrc from "../../../../assets/hiyori-camera-base.png";
-import hiyoriCameraPropSrc from "../../../../assets/hiyori-camera-prop.png";
-import hiyoriCameraRibbonLSrc from "../../../../assets/hiyori-camera-ribbon-l.png";
-import hiyoriCameraRibbonRSrc from "../../../../assets/hiyori-camera-ribbon-r.png";
-import hiyoriCameraAhogeSrc from "../../../../assets/hiyori-camera-ahoge.png";
+import hiyoriCameraBaseSrc from "../../../../assets/mascot/hiyori-camera-base.png";
+import hiyoriCameraPropSrc from "../../../../assets/mascot/hiyori-camera-prop.png";
+import hiyoriCameraRibbonLSrc from "../../../../assets/mascot/hiyori-camera-ribbon-l.png";
+import hiyoriCameraRibbonRSrc from "../../../../assets/mascot/hiyori-camera-ribbon-r.png";
+import hiyoriCameraAhogeSrc from "../../../../assets/mascot/hiyori-camera-ahoge.png";
 
 const CAMERA_LAYER_URLS = [
   hiyoriCameraBaseSrc,

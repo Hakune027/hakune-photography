@@ -7,9 +7,9 @@ import "@fontsource/noto-serif-sc/500.css";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import { App } from "./App.jsx";
-import "./styles.css";
-import "./motion.css";
-import { setDocumentFavicon } from "./site-assets";
+import "./public/styles/index.css";
+import "./public/styles/motion.css";
+import { setDocumentFavicon } from "./shared/site-assets.js";
 import {
   PUBLIC_LANGUAGE_STORAGE_KEY,
   PUBLIC_THEME_STORAGE_KEY,

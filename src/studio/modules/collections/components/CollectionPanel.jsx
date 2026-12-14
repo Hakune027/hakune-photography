@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { CaretDown, Layout, Plus, Trash } from "@phosphor-icons/react";
-import { normalizeCollectionEntryStyle, normalizeWashiInkMode } from "../../../../collection-entry-style.js";
+import { normalizeCollectionEntryStyle, normalizeWashiInkMode } from "../../../../shared/layouts/collection-entry-style.js";
 import { chapterPhotoIds } from "../../../../content-model";
 import { latestPhotoDate } from "../../../../public/photo-utils";
 import { createDefaultExhibit, studioPublicNumberLabel, studioPublicNumberMap } from "../../../utils";

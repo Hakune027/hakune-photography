@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMascotLayersReady } from "../hooks/useMascotLayersReady.js";
 import { playMascotSound } from "../utils/mascot-sound.js";
-import hiyoriBaseSrc from "../../../../assets/hiyori-peek-base.png";
-import hiyoriEyesSrc from "../../../../assets/hiyori-peek-eyes.png";
-import hiyoriBangsSrc from "../../../../assets/hiyori-peek-bangs.png";
-import hiyoriRibbonLSrc from "../../../../assets/hiyori-peek-ribbon-l.png";
-import hiyoriRibbonRSrc from "../../../../assets/hiyori-peek-ribbon-r.png";
-import hiyoriAhogeSrc from "../../../../assets/hiyori-peek-ahoge.png";
+import hiyoriBaseSrc from "../../../../assets/mascot/hiyori-peek-base.png";
+import hiyoriEyesSrc from "../../../../assets/mascot/hiyori-peek-eyes.png";
+import hiyoriBangsSrc from "../../../../assets/mascot/hiyori-peek-bangs.png";
+import hiyoriRibbonLSrc from "../../../../assets/mascot/hiyori-peek-ribbon-l.png";
+import hiyoriRibbonRSrc from "../../../../assets/mascot/hiyori-peek-ribbon-r.png";
+import hiyoriAhogeSrc from "../../../../assets/mascot/hiyori-peek-ahoge.png";
 
 const PEEK_LAYER_URLS = [
   hiyoriBaseSrc,

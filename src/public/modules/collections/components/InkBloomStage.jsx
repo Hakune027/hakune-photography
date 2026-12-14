@@ -4,7 +4,7 @@ import {
   INK_BLOOM_FONT_FAMILIES,
   INK_BLOOM_POSITIONS,
   normalizeInkBloomConfig,
-} from "../../../../collection-entry-style.js";
+} from "../../../../shared/layouts/collection-entry-style.js";
 import { getDeviceEnvironment, subscribeDeviceEnvironment } from "../../../../shared/device-environment.js";
 
 const POS_CLASSES = INK_BLOOM_POSITIONS.map((pos) => `pos-${pos}`);

@@ -1,4 +1,4 @@
-import defaultSiteIcon from "./assets/hakune-site-icon.png";
+import defaultSiteIcon from "../assets/hakune-site-icon.png";
 
 function iconMimeType(source) {
   const value = String(source || "").toLowerCase();

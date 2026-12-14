@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
-import { resolveExhibitLayout } from "../../../../exhibit-layout";
+import { resolveExhibitLayout } from "../../../../shared/layouts/exhibit-layout";
 import {
   buildExhibitStoryBlocks,
   latestPhotoDate,

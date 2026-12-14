@@ -1,4 +1,4 @@
-import { resolveRelatedGroupLayout } from "../../../../exhibit-layout.js";
+import { resolveRelatedGroupLayout } from "../../../../shared/layouts/exhibit-layout.js";
 
 export function chapterAnchorId(collectionId, exhibitId) {
   return `exhibit-anchor-${collectionId}-${exhibitId}`;

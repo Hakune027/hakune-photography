@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef } from "react";
 import { ArrowDownRight } from "@phosphor-icons/react";
-import { normalizeWashiInkMode } from "../../../../collection-entry-style.js";
+import { normalizeWashiInkMode } from "../../../../shared/layouts/collection-entry-style.js";
 import { getDeviceEnvironment, subscribeDeviceEnvironment } from "../../../../shared/device-environment.js";
 import { CoverDraftingCorners, DeferredImage } from "../../shared/index.js";
 

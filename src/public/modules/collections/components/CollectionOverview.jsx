@@ -3,7 +3,7 @@ import { ArrowDownRight } from "@phosphor-icons/react";
 import {
   normalizeCollectionEntryStyle,
   resolveCollectionInkBloomConfig,
-} from "../../../../collection-entry-style.js";
+} from "../../../../shared/layouts/collection-entry-style.js";
 import { getDeviceEnvironment, subscribeDeviceEnvironment } from "../../../../shared/device-environment.js";
 import { latestPhotoDate, localizedField, publicPhotoTitle } from "../../../photo-utils";
 import { collectionHref } from "../../../route-utils";

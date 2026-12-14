@@ -82,7 +82,18 @@ collections[]
 
 如果修改 `site.json` 的结构，优先检查这里以及对应 tests。
 
-首页封面 preset 的有效 ID 集中在 `src/hero-cover-presets.js`；公开站、内容模型和 Studio 都复用这份规则，避免三处各自维护。画集入口样式（`editorial` / `ink-bloom` 浮世 · 墨迹显影）及诗句、排印坐标与叠层浮水印规则集中在 `src/collection-entry-style.js`，由 `CollectionOverview`、内容模型和 Studio 的 `CollectionPanel` 共用。
+### `src/shared/` 与 `src/assets/`
+
+公开站与 Studio 共用的布局规则集中在 [src/shared/layouts/](../src/shared/layouts/)，内容模型也从这里读取有效预设与布局 ID。
+
+| 文件 | 负责内容 |
+| --- | --- |
+| `hero-cover-presets.js` | 首页封面预设和默认值 |
+| `collection-entry-style.js` | 画集入口样式、诗句、排印坐标与叠层浮水印规则 |
+| `exhibit-layout.js` | 章节类型与关联影像的布局选择 |
+| `related-layouts.js` | 关联影像布局定义及有效 ID |
+
+`src/shared/site-assets.js` 管理页面图标，默认图标位于 `src/assets/hakune-site-icon.png`。关于页与页脚使用的吉祥物图层位于 `src/assets/mascot/`。
 
 ### `src/App.jsx`
 
@@ -136,6 +147,7 @@ POST /__studio/upload    写入正图与缩略图
 | `modules/collection/` | 单个画集、章节、作品卡、关联影像布局 |
 | `modules/archive/` | 全部照片 / Archive |
 | `modules/about/` | 关于页、邮箱复制、索引站入口 |
+| `modules/music/` | 音乐盒挂载、播放与后台切歌 |
 | `modules/lightbox/` | 全屏灯箱、缩放、图片信息、GPS 外链 |
 | `modules/navigation/` | Archive / 页面导航相关组件 |
 | `modules/social/` | 点赞、评论、Turnstile 及相关 hooks/services |
@@ -170,24 +182,9 @@ Studio 删除曲目遵循 draft 与显式保存流程。保存内容成功后，
 
 ### 样式
 
-`src/styles.css` 是公开站样式入口，实际规则拆在 `src/styles/`：
+公开站样式按 [src/public/styles/index.css](../src/public/styles/index.css) 的导入顺序加载。墨迹显影由公开站和 Studio 预览共用，位于 `src/shared/styles/ink-bloom.css`，在公开站的音乐盒转场和纸幕样式之间加载。
 
-```text
-01-foundation.css
-02-archive-motion.css
-03-navigation-layouts.css
-04-mobile-layouts.css
-05-theme-lightbox.css
-06-typography-alignment.css
-07-cover-social.css
-08-photo-exhibition.css
-09-interaction-sound.css
-```
-
-动画公共逻辑还涉及：
-
-- `src/motion-controller.js`
-- `src/motion.css`
+`src/main.jsx` 在公开站样式入口之后加载 `src/public/styles/motion.css`。动画控制逻辑位于 `src/public/motion-controller.js`。
 
 页头的标题、导航和 `.site-preference-controls` 共用 `.archive-nav` 的 `archive-chrome-in` 入场动画，起点为正上方。语言、主题、静音控件不再各自运行入场动画；响应式位置和减少动态效果规则仍由现有样式管理。
 
@@ -208,7 +205,7 @@ Studio 删除曲目遵循 draft 与显式保存流程。保存内容成功后，
 - `src/public/modules/shared/components/SoundSwitcher.jsx`：页头静音开关，灯箱不另设开关；存储键由 `src/shared/preferences.js` 定义为 `hakune-interaction-sound-v1`。与语言和主题一样使用 `localStorage`，切换时立即保存，关闭浏览器后重新访问同一网站时恢复上次选择。
 - `src/shared/interaction-sound-settings.js`：公开站、Studio 和内容模型共用的三类音量标准化与增益换算。
 - `src/public/audio/camera-shutter-v2.mp3`：唯一在用的快门素材，来自用户提供的 `DM_20261006113257_001_(1).mp3`，通过 Vite 导入打包；旧快门和翻页素材已移除。
-- `src/styles/09-interaction-sound.css`：静音开关样式；页头统一入场动画位于 `02-archive-motion.css`。
+- `src/public/styles/09-interaction-sound.css` 管理静音开关样式，页头统一入场动画位于 `02-archive-motion.css`。
 
 `site.soundVolumes` 包含 `click`、`shutter`、`friction` 三个 0–1 数值。未配置时各组默认为 0.5；50% 对应原有音量，增益按 `值 × 2` 计算，100% 是基准的两倍。旧 `site.soundVolume` 按旧值除以 2 迁移到缺失的组，标准化后移除旧字段；保留的是内容兼容逻辑，控制器不再提供总音量 `setVolume()` API。当前实现未额外限制高音量峰值。
 
@@ -228,6 +225,7 @@ AudioContext 在首次有效交互后才建立。MP3 的成功结果和进行中
 | --- | --- |
 | `modules/site/` | 网站基础设置、三类交互音效音量与试听 |
 | `modules/photos/` | 照片资料库 |
+| `modules/music/` | 曲目与合集管理、音频元数据读取 |
 | `modules/collections/` | 画集设置 |
 | `modules/chapters/` | 章节内容和关联影像布局 |
 | `modules/covers/` | 封面预设 |
@@ -236,7 +234,7 @@ AudioContext 在首次有效交互后才建立。MP3 的成功结果和进行中
 | `api.js` | 调用 Vite 本地 `/__studio/*` API |
 | `config.js` | Studio 视图、封面/章节布局预设等配置 |
 
-Studio 样式入口为 `src/studio.css`，拆分文件位于 `src/studio-styles/`。
+Studio 样式入口为 [src/studio/styles/index.css](../src/studio/styles/index.css)，编辑器专用样式都放在同一目录。
 
 左侧作品集树由 `modules/collections/components/CollectionTree.jsx` 渲染。拖动作品集封面或名称到另一作品集，或使用上移 / 下移按钮，直接调整 draft 中 `collections[]` 的顺序；当前选中的作品集与章节按 ID 保留。排序复用撤销 / 重做和显式保存流程，不自动保存。公开作品集入口和导航按保存后的数组顺序展示，草稿作品集仍按原有发布规则过滤。
 
@@ -371,8 +369,8 @@ Worker 使用 D1 保存：
 | 内容字段 / 校验 | `src/content-model.js` + `content/site.json` |
 | API / D1 / 评论审核 | `social-worker/src/` |
 | 邮件通知 | `social-worker/src/email/` |
-| 公开站响应式样式 | `src/styles/04-mobile-layouts.css` |
-| 灯箱 / 主题样式 | `src/styles/05-theme-lightbox.css` |
+| 公开站响应式样式 | `src/public/styles/04-mobile-layouts.css` |
+| 灯箱 / 主题样式 | `src/public/styles/05-theme-lightbox.css` |
 
 ---
 
@@ -381,7 +379,7 @@ Worker 使用 D1 保存：
 - **公开照片编号** ≠ `photo.id`
 - **内容数据** (`site.json`) ≠ **互动数据** (D1)
 - **Studio** ≠ 公开管理后台
-- **公开站 CSS** (`src/styles/`) ≠ **Studio CSS** (`src/studio-styles/`)
+- 公开站样式在 `src/public/styles/`，Studio 样式在 `src/studio/styles/`，共用规则在 `src/shared/styles/`。
 - **摄影站** (`www.hknterminal.top`) ≠ **索引站** (`nav.hknterminal.top`)
 
 这些边界是后续维护时最值得保留的结构。

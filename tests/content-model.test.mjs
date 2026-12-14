@@ -15,8 +15,8 @@ import {
   normalizeCollectionEntryStyle,
   normalizeInkBloomConfig,
   resolveCollectionInkBloomConfig,
-} from "../src/collection-entry-style.js";
-import { getStudioExhibitType, resolveExhibitLayout, resolveRelatedGroupLayout } from "../src/exhibit-layout.js";
+} from "../src/shared/layouts/collection-entry-style.js";
+import { getStudioExhibitType, resolveExhibitLayout, resolveRelatedGroupLayout } from "../src/shared/layouts/exhibit-layout.js";
 
 function createContentFixture() {
   return {

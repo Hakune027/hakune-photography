@@ -5,7 +5,7 @@ import {
   buildCollectionWatermarks,
   normalizeInkBloomConfig,
   resolveCollectionInkBloomConfig,
-} from "../../../../collection-entry-style.js";
+} from "../../../../shared/layouts/collection-entry-style.js";
 import { InkBloomStage } from "../../../../public/modules/collections/index.js";
 import { useStudioLanguage } from "../../core/index.js";
 
