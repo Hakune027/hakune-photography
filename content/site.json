@@ -3,9 +3,9 @@
   "site": {
     "archiveName": "HAKUNE ARCHIVE",
     "soundVolumes": {
-      "click": 0.6,
+      "click": 0.4,
       "shutter": 0.25,
-      "friction": 0.45
+      "friction": 0.35
     },
     "seasonalAtmosphere": {
       "intensity": 0.6,
@@ -50,7 +50,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-12-13T11:36:35.865Z"
+    "updatedAt": "2026-12-15T05:01:25.316Z"
   },
   "theme": {
     "paper": "#f7f5f0",
