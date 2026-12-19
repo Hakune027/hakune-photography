@@ -62,3 +62,12 @@ export function buildRecentRows(works) {
   let displayIndex = 0;
   return rows.map((row) => row.map((entry) => ({ ...entry, displayIndex: displayIndex++ })));
 }
+
+export function recentDisplayPhotoIds(works) {
+  return buildRecentRows(works).flatMap((row) => row.map(({ work }) => work.id));
+}
+
+export function homeHeroDisplayPhotoIds(heroWork, recentWorks) {
+  if (!heroWork?.id) return [];
+  return [heroWork.id, ...recentDisplayPhotoIds(recentWorks).filter((id) => id !== heroWork.id)];
+}

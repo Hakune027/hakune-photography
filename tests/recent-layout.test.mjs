@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildRecentRows, recentPairStyle, recentPhotoRatio } from "../src/public/modules/home/utils/recent-layout.js";
+import {
+  buildRecentRows,
+  homeHeroDisplayPhotoIds,
+  recentDisplayPhotoIds,
+  recentPairStyle,
+  recentPhotoRatio,
+} from "../src/public/modules/home/utils/recent-layout.js";
 
 function work(id, shape, dimensions) {
   return { id, shape, dimensions };
@@ -48,4 +54,29 @@ test("recent pair sizing uses intrinsic ratios and keeps both columns within the
     gridTemplateColumns: "minmax(0, 0.680fr) minmax(0, 0.320fr)",
   });
   assert.equal(recentPairStyle([{ ratio: 1 }]), undefined);
+});
+
+test("home display photo sequences follow visual row order and keep the hero first without duplicates", () => {
+  const recentWorks = [
+    work("a", "portrait", "800 × 1000"),
+    work("b", "wide", "1600 × 900"),
+    work("c", "landscape", "1200 × 900"),
+    work("d", "portrait", "800 × 1000"),
+  ];
+
+  assert.deepEqual(recentDisplayPhotoIds(recentWorks), ["a", "c", "b", "d"]);
+  assert.deepEqual(homeHeroDisplayPhotoIds(work("hero", "landscape", "1200 × 900"), recentWorks), [
+    "hero",
+    "a",
+    "c",
+    "b",
+    "d",
+  ]);
+  assert.deepEqual(homeHeroDisplayPhotoIds(work("b", "wide", "1600 × 900"), recentWorks), [
+    "b",
+    "a",
+    "c",
+    "d",
+  ]);
+  assert.deepEqual(homeHeroDisplayPhotoIds(null, recentWorks), []);
 });

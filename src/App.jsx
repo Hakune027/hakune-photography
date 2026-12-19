@@ -6,10 +6,16 @@ import { createRevealController, notifyContentMotionReleased } from "./public/mo
 import { setDocumentFavicon } from "./shared/site-assets.js";
 import { AboutPage } from "./public/modules/about/index.js";
 import { ArchivePage } from "./public/modules/archive/index.js";
-import { CollectionPage } from "./public/modules/collection/index.js";
+import { buildCollectionDisplayModel, CollectionPage } from "./public/modules/collection/index.js";
 import { CollectionOverview, CollectionsPage } from "./public/modules/collections/index.js";
-import { HomeAbout, HomeHero, RecentWorks } from "./public/modules/home/index.js";
-import { Lightbox } from "./public/modules/lightbox/index.js";
+import { HomeAbout, homeHeroDisplayPhotoIds, HomeHero, recentDisplayPhotoIds, RecentWorks } from "./public/modules/home/index.js";
+import {
+  clampLightboxIndex,
+  Lightbox,
+  resolveActiveLightboxWorks,
+  resolveLightboxOpenSession,
+  stepLightboxSession,
+} from "./public/modules/lightbox/index.js";
 import { ArchiveNavigation } from "./public/modules/navigation/index.js";
 import { findActiveCollection, photoTimestamp, publicPhotoTitle } from "./public/photo-utils";
 import { copyTextToClipboard } from "./public/clipboard-utils";
@@ -64,12 +70,12 @@ import {
 export function App() {
   const [content, setContent] = useState(portfolioContent);
   const contentRef = useRef(content);
-  const [activeIndex, setActiveIndex] = useState(null);
+  const [lightboxSession, setLightboxSession] = useState(null);
   const [externalSocialPhotoId, setExternalSocialPhotoId] = useState(null);
   const [externalSocialOpen, setExternalSocialOpen] = useState(false);
   const [footerEmailCopied, setFooterEmailCopied] = useState(false);
   const externalSocialCloseTimerRef = useRef(null);
-  const activeIndexRef = useRef(null);
+  const lightboxSessionRef = useRef(null);
   const lightboxHistoryRef = useRef(null);
   const lightboxSharedEntryRef = useRef(false);
   const sharedPhotoHandledRef = useRef(false);
@@ -156,11 +162,24 @@ export function App() {
   const heroWork = photoMap.get(content.site.heroPhotoId) || photoMap.get(defaultCollection?.coverPhotoId) || recentWorks[0] || works[0];
   const heroNumber = publicNumberMap.get(heroWork?.id)
     || String(Math.max(0, content.photos.findIndex((photo) => photo.id === heroWork?.id)) + 1).padStart(2, "0");
-  const lightboxWorks = useMemo(
+  const defaultLightboxWorks = useMemo(
     () => heroWork && !works.some((work) => work.id === heroWork.id) ? [heroWork, ...works] : works,
     [heroWork, works],
   );
-  const workIndexMap = useMemo(() => new Map(lightboxWorks.map((work, index) => [work.id, index])), [lightboxWorks]);
+  const workIndexMap = useMemo(() => new Map(defaultLightboxWorks.map((work, index) => [work.id, index])), [defaultLightboxWorks]);
+  const activeLightboxWorks = useMemo(
+    () => resolveActiveLightboxWorks(lightboxSession, defaultLightboxWorks, photoMap),
+    [defaultLightboxWorks, lightboxSession, photoMap],
+  );
+  const activeIndex = useMemo(
+    () => (lightboxSession ? clampLightboxIndex(lightboxSession.index, activeLightboxWorks.length) : null),
+    [activeLightboxWorks.length, lightboxSession],
+  );
+  const homeRecentDisplayPhotoIds = useMemo(() => recentDisplayPhotoIds(recentWorks), [recentWorks]);
+  const homeHeroLightboxIds = useMemo(
+    () => homeHeroDisplayPhotoIds(heroWork, recentWorks),
+    [heroWork, recentWorks],
+  );
   const lightboxNumberMap = useMemo(() => {
     if (!heroWork || publicNumberMap.has(heroWork.id)) return publicNumberMap;
     const next = new Map(publicNumberMap);
@@ -751,11 +770,11 @@ export function App() {
 
   useEffect(() => {
     const handleLightboxPopState = () => {
-      if (activeIndexRef.current === null || !lightboxHistoryRef.current) return;
+      if (lightboxSessionRef.current === null || !lightboxHistoryRef.current) return;
       stopSound();
-      activeIndexRef.current = null;
+      lightboxSessionRef.current = null;
       lightboxHistoryRef.current = null;
-      setActiveIndex(null);
+      setLightboxSession(null);
     };
 
     window.addEventListener("popstate", handleLightboxPopState);
@@ -846,22 +865,27 @@ export function App() {
     };
   }, [activeIndex, isStudioPreview, rememberWork, route.id, route.page]);
 
-  const openWork = useCallback((photoId) => {
+  const openWork = useCallback((photoId, options = null) => {
     setExternalSocialOpen(false);
     setExternalSocialPhotoId(null);
-    const index = workIndexMap.get(photoId);
-    if (index === undefined) return;
+    const nextSession = resolveLightboxOpenSession(photoId, options, workIndexMap, photoMap);
+    if (!nextSession) return;
     playSound("open");
 
-    if (activeIndexRef.current === null && !isStudioPreview) {
+    if (lightboxSessionRef.current === null && !isStudioPreview) {
       const marker = `hakune-lightbox-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       window.history.pushState({ ...window.history.state, hakuneLightbox: marker }, "", window.location.href);
       lightboxHistoryRef.current = marker;
     }
 
-    activeIndexRef.current = index;
-    setActiveIndex(index);
-  }, [isStudioPreview, playSound, workIndexMap]);
+    lightboxSessionRef.current = nextSession;
+    setLightboxSession(nextSession);
+  }, [isStudioPreview, photoMap, playSound, workIndexMap]);
+
+  const openHomeHeroWork = useCallback(
+    (photoId) => openWork(photoId, { photoIds: homeHeroLightboxIds, index: 0 }),
+    [homeHeroLightboxIds, openWork],
+  );
 
   useEffect(() => {
     if (isStudioPreview || sharedPhotoHandledRef.current) return;
@@ -872,8 +896,7 @@ export function App() {
       return;
     }
 
-    const index = workIndexMap.get(photoId);
-    if (index === undefined) return;
+    if (workIndexMap.get(photoId) === undefined) return;
 
     const selector = `[data-photo-id="${CSS.escape(photoId)}"]`;
     const target = document.querySelector(selector);
@@ -892,6 +915,24 @@ export function App() {
       }
     }
 
+    let sharedOptions = null;
+    if (route.page === "collection" && activeCollection) {
+      const displayModel = buildCollectionDisplayModel(activeCollection, photoMap);
+      if (displayModel.chapterLightboxPhotoIds.includes(photoId)) {
+        sharedOptions = { photoIds: displayModel.chapterLightboxPhotoIds };
+      } else if (displayModel.coverLightboxPhotoIds.includes(photoId)) {
+        sharedOptions = { photoIds: displayModel.coverLightboxPhotoIds };
+      }
+    } else if (route.page === "home") {
+      if (homeRecentDisplayPhotoIds.includes(photoId)) {
+        sharedOptions = { photoIds: homeRecentDisplayPhotoIds };
+      } else if (heroWork?.id === photoId) {
+        sharedOptions = { photoIds: homeHeroLightboxIds, index: 0 };
+      }
+    }
+    const nextSession = resolveLightboxOpenSession(photoId, sharedOptions, workIndexMap, photoMap);
+    if (!nextSession) return;
+
     let focusFrame = null;
     let settleFrame = null;
     let openFrame = null;
@@ -901,8 +942,8 @@ export function App() {
           document.querySelector(selector)?.scrollIntoView({ behavior: "auto", block: "center" });
           sharedPhotoHandledRef.current = true;
           lightboxSharedEntryRef.current = true;
-          activeIndexRef.current = index;
-          setActiveIndex(index);
+          lightboxSessionRef.current = nextSession;
+          setLightboxSession(nextSession);
         });
       });
     });
@@ -912,15 +953,15 @@ export function App() {
       window.cancelAnimationFrame(settleFrame);
       window.cancelAnimationFrame(openFrame);
     };
-  }, [isStudioPreview, route.id, route.page, visibleCollections, workIndexMap]);
+  }, [activeCollection, heroWork?.id, homeHeroLightboxIds, homeRecentDisplayPhotoIds, isStudioPreview, photoMap, route.id, route.page, visibleCollections, workIndexMap]);
 
   const closeLightbox = useCallback(() => {
     const marker = lightboxHistoryRef.current;
     const openedFromSharedLink = lightboxSharedEntryRef.current;
-    activeIndexRef.current = null;
+    lightboxSessionRef.current = null;
     lightboxHistoryRef.current = null;
     lightboxSharedEntryRef.current = false;
-    setActiveIndex(null);
+    setLightboxSession(null);
 
     if (openedFromSharedLink) {
       window.history.replaceState(window.history.state, "", removePhotoShareParam(window.location.href));
@@ -933,19 +974,19 @@ export function App() {
   }, []);
 
   const moveLightbox = useCallback((direction) => {
-    if (lightboxWorks.length < 2 || activeIndexRef.current === null) return;
+    if (activeLightboxWorks.length < 2 || lightboxSessionRef.current === null) return;
     stopSound();
-    setActiveIndex((current) => {
-      const next = (current + direction + lightboxWorks.length) % lightboxWorks.length;
-      activeIndexRef.current = next;
+    setLightboxSession((current) => {
+      const next = stepLightboxSession(current, direction, activeLightboxWorks.length);
+      lightboxSessionRef.current = next;
       return next;
     });
-  }, [lightboxWorks.length, stopSound]);
+  }, [activeLightboxWorks.length, stopSound]);
 
   useEffect(() => {
     if (activeIndex === null) return;
-    rememberWork(lightboxWorks[activeIndex]?.id, "lightbox");
-  }, [activeIndex, lightboxWorks, rememberWork]);
+    rememberWork(activeLightboxWorks[activeIndex]?.id, "lightbox");
+  }, [activeIndex, activeLightboxWorks, rememberWork]);
 
   const resumeViewing = useCallback(() => {
     if (!resumeTarget) return;
@@ -1058,7 +1099,7 @@ export function App() {
               collection={defaultCollection}
               heroWork={heroWork}
               workCount={works.length}
-              onOpen={openWork}
+              onOpen={openHomeHeroWork}
               onResume={resumeViewing}
               resumeTarget={resumeTarget}
               language={language}
@@ -1140,7 +1181,7 @@ export function App() {
         </Suspense>
       )}
       {activeIndex !== null && (
-        <Lightbox index={activeIndex} works={lightboxWorks} archiveName={content.site.archiveName} onClose={closeLightbox} onCloseStart={stopSound} onMove={moveLightbox} language={language} publicNumberMap={lightboxNumberMap} />
+        <Lightbox index={activeIndex} works={activeLightboxWorks} archiveName={content.site.archiveName} onClose={closeLightbox} onCloseStart={stopSound} onMove={moveLightbox} language={language} publicNumberMap={lightboxNumberMap} />
       )}
       {showMobileNotice && (
         <MobileDesktopNotice language={language} onDismiss={dismissMobileNotice} />

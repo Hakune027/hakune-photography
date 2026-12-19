@@ -16,10 +16,17 @@ import {
   normalizeLikeStats,
 } from "../src/studio/modules/social/utils/social-admin-model.js";
 import {
+  buildCollectionDisplayModel,
   chapterAnchorId,
   collectionWorkMaxHeight,
   relatedPhotoGroupModel,
 } from "../src/public/modules/collection/utils/collection-model.js";
+import {
+  clampLightboxIndex,
+  resolveActiveLightboxWorks,
+  resolveLightboxOpenSession,
+  stepLightboxSession,
+} from "../src/public/modules/lightbox/utils/lightbox-sequence.js";
 import { scaledBitmapSize } from "../src/studio/lib/media/canvas.js";
 import { photoShapeFromSize } from "../src/studio/lib/media/exif.js";
 import { photoMatchesLibraryQuery } from "../src/studio/utils.js";
@@ -401,4 +408,92 @@ test("collection snap stepper advances strictly one entry per gesture and releas
   wheelGate.commit(0, 100, "item");
   assert.equal(wheelGate.evaluate(460, 100), "absorb");
   assert.equal(wheelGate.evaluate(510, 100), "ready");
+});
+
+
+test("collection display model builds adjacent lightbox sequences across reverseDisplay, groups, covers, and repeated photos", () => {
+  const photoMap = new Map([
+    ["cover-out", { id: "cover-out" }],
+    ["a", { id: "a" }],
+    ["b", { id: "b" }],
+    ["c", { id: "c" }],
+    ["d", { id: "d" }],
+    ["e", { id: "e" }],
+  ]);
+
+  const inStoryCollection = {
+    coverPhotoId: "b",
+    photoIds: ["b", "a", "c", "d", "e"],
+    exhibits: [
+      {
+        id: "rev",
+        reverseDisplay: true,
+        works: ["a", "b", "c"],
+        photoGroups: [{ id: "g1", layout: "stack", photoIds: ["c", "a"] }],
+      },
+      {
+        id: "next",
+        works: ["d", "a", "e"],
+      },
+    ],
+  };
+
+  const inStoryModel = buildCollectionDisplayModel(inStoryCollection, photoMap);
+  // reverseDisplay reverses works to ["c", "b", "a"]; group g1 appears first (at "c")
+  // and follows relatedPhotoGroupModel order (sorted by unreversed exhibit.works -> ["a", "c"]).
+  assert.deepEqual(inStoryModel.storyPhotoIds, ["a", "c", "b", "d", "a", "e"]);
+  assert.deepEqual(inStoryModel.chapterLightboxPhotoIds, ["a", "c", "b", "d", "a", "e"]);
+  assert.deepEqual(inStoryModel.coverLightboxPhotoIds, ["b", "a", "c", "d", "a", "e"]);
+  assert.deepEqual(inStoryModel.exhibits[0].blocks.map((block) => (
+    block.type === "group" ? block.sequenceIndices : block.sequenceIndex
+  )), [[0, 1], 2]);
+  assert.deepEqual(inStoryModel.exhibits[1].blocks.map((block) => block.sequenceIndex), [3, 4, 5]);
+
+  const externalCoverCollection = {
+    coverPhotoId: "cover-out",
+    photoIds: ["cover-out", "a", "b"],
+    exhibits: [
+      { id: "first", works: ["a", "b"] },
+    ],
+  };
+  const externalModel = buildCollectionDisplayModel(externalCoverCollection, photoMap);
+  assert.deepEqual(externalModel.storyPhotoIds, ["a", "b"]);
+  assert.deepEqual(externalModel.chapterLightboxPhotoIds, ["cover-out", "a", "b"]);
+  assert.deepEqual(externalModel.coverLightboxPhotoIds, ["cover-out", "a", "b"]);
+  assert.deepEqual(externalModel.exhibits[0].blocks.map((block) => block.sequenceIndex), [1, 2]);
+});
+
+
+test("lightbox sequence helpers resolve contextual sessions, preserve duplicate positions, and handle shrinking photo maps", () => {
+  const photoMap = new Map([
+    ["a", { id: "a" }],
+    ["b", { id: "b" }],
+    ["c", { id: "c" }],
+  ]);
+  const defaultWorks = [{ id: "c" }, { id: "b" }, { id: "a" }];
+  const defaultIndexMap = new Map(defaultWorks.map((work, index) => [work.id, index]));
+
+  // Exact index match distinguishes repeated occurrences of the same photo ID.
+  const duplicateSession = resolveLightboxOpenSession("a", { photoIds: ["a", "b", "a", "c"], index: 2 }, defaultIndexMap, photoMap);
+  assert.deepEqual(duplicateSession, { photoIds: ["a", "b", "a", "c"], index: 2 });
+
+  // Omitted options fall back to the default global sequence (Archive behavior).
+  const archiveSession = resolveLightboxOpenSession("b", null, defaultIndexMap, photoMap);
+  assert.deepEqual(archiveSession, { photoIds: null, index: 1 });
+  assert.equal(resolveActiveLightboxWorks(archiveSession, defaultWorks, photoMap), defaultWorks);
+  assert.equal(resolveLightboxOpenSession("missing", null, defaultIndexMap, photoMap), null);
+
+  // Wrap-around stepping and single-photo no-op.
+  assert.deepEqual(stepLightboxSession(duplicateSession, 1, 4), { photoIds: ["a", "b", "a", "c"], index: 3 });
+  assert.deepEqual(stepLightboxSession({ photoIds: ["a", "b"], index: 0 }, -1, 2), { photoIds: ["a", "b"], index: 1 });
+  const singleSession = { photoIds: ["a"], index: 0 };
+  assert.equal(stepLightboxSession(singleSession, 1, 1), singleSession);
+
+  // Shrinking photoMap filters removed IDs and clamps active index safely.
+  const shrunkMap = new Map([["a", { id: "a" }]]);
+  const resolvedShrunk = resolveActiveLightboxWorks({ photoIds: ["a", "b", "c"], index: 2 }, defaultWorks, shrunkMap);
+  assert.deepEqual(resolvedShrunk, [{ id: "a" }]);
+  assert.equal(clampLightboxIndex(2, resolvedShrunk.length), 0);
+  assert.equal(clampLightboxIndex(0, 0), null);
+  assert.equal(clampLightboxIndex(null, 3), null);
 });

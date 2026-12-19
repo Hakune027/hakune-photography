@@ -1,7 +1,7 @@
+import { useMemo } from "react";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
 import { resolveExhibitLayout } from "../../../../shared/layouts/exhibit-layout";
 import {
-  buildExhibitStoryBlocks,
   latestPhotoDate,
   localizedField,
   localizedName,
@@ -12,16 +12,24 @@ import { ChapterNavigation } from "./ChapterNavigation.jsx";
 import { ExhibitNote } from "./ExhibitNote.jsx";
 import { RelatedPhotoGroup } from "./RelatedPhotoGroup.jsx";
 import { WorkCard } from "./WorkCard.jsx";
-import { chapterAnchorId, collectionWorkMaxHeight } from "../utils/collection-model.js";
+import { buildCollectionDisplayModel, chapterAnchorId, collectionWorkMaxHeight } from "../utils/collection-model.js";
 
 export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, language, publicNumberMap }) {
   const workMaxHeightVh = collectionWorkMaxHeight(collection.density);
-  const cover = photoMap.get(collection.coverPhotoId) || photoMap.get(collection.photoIds[0]);
+  const displayModel = useMemo(
+    () => buildCollectionDisplayModel(collection, photoMap),
+    [collection, photoMap],
+  );
+  const cover = displayModel.cover;
   const coverPublicNumber = cover ? publicNumberMap.get(cover.id) || "—" : "—";
   const coverDisplayTitle = cover ? publicPhotoTitle(cover, language, coverPublicNumber) : "";
   const titleLines = localizedField(collection, "title", language).split("\n");
   const introLines = localizedField(collection, "intro", language).split("\n");
   const categoryId = `category-${collection.id}`;
+  const openChapterPhoto = (photoId, sequenceIndex) => onOpen(photoId, {
+    photoIds: displayModel.chapterLightboxPhotoIds,
+    index: sequenceIndex,
+  });
 
   return (
     <main className={`collection-page density-${collection.density || "standard"}`}>
@@ -44,7 +52,7 @@ export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, lan
             <button
               type="button"
               className="cover-drafting-frame__media"
-              onClick={() => onOpen(cover.id)}
+              onClick={() => onOpen(cover.id, { photoIds: displayModel.coverLightboxPhotoIds, index: 0 })}
               aria-label={language === "ja" ? `写真 ${coverPublicNumber} を全画面で表示：${coverDisplayTitle}` : `全屏查看作品 ${coverPublicNumber}：${coverDisplayTitle}`}
             >
               <DeferredImage src={cover.src} alt={cover.alt || coverDisplayTitle} fetchPriority="high" />
@@ -64,15 +72,8 @@ export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, lan
         <ChapterNavigation collection={collection} language={language} />
 
         <div className="collection-story">
-          {collection.exhibits.map((exhibit, exhibitIndex) => {
+          {displayModel.exhibits.map(({ exhibit, blocks, hasRelatedGroups }, exhibitIndex) => {
             const resolvedLayout = resolveExhibitLayout(exhibit);
-            const displayExhibit = exhibit.reverseDisplay ? {
-              ...exhibit,
-              works: [...exhibit.works].reverse(),
-              photoGroups: (exhibit.photoGroups || []).map((group) => ({ ...group, photoIds: [...group.photoIds].reverse() })),
-            } : exhibit;
-            const storyBlocks = buildExhibitStoryBlocks(displayExhibit);
-            const hasRelatedGroups = storyBlocks.some((block) => block.type === "group");
             return (
               <section
                 className={`exhibit exhibit--layout-${resolvedLayout}${hasRelatedGroups ? " exhibit--has-related-groups" : ""}`}
@@ -97,7 +98,7 @@ export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, lan
                   <ExhibitNote exhibit={exhibit} language={language} />
                 </header>
                 <div className="exhibit__grid">
-                  {storyBlocks.map((block, blockIndex) => {
+                  {blocks.map((block, blockIndex) => {
                     const flowClass = `story-block story-block--flow-${(blockIndex % 4) + 1}`;
                     if (block.type === "group") {
                       return (
@@ -106,7 +107,8 @@ export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, lan
                           groupIndex={block.groupIndex}
                           photoMap={photoMap}
                           exhibit={exhibit}
-                          onOpen={onOpen}
+                          onOpen={openChapterPhoto}
+                          sequenceIndices={block.sequenceIndices}
                           onSocialOpen={onSocialOpen}
                           language={language}
                           publicNumberMap={publicNumberMap}
@@ -123,7 +125,7 @@ export function CollectionPage({ collection, photoMap, onOpen, onSocialOpen, lan
                       <WorkCard
                         work={photoMap.get(block.workId)}
                         position={block.position + 1}
-                        onOpen={onOpen}
+                        onOpen={(photoId) => openChapterPhoto(photoId, block.sequenceIndex)}
                         onSocialOpen={onSocialOpen}
                         language={language}
                         publicNumber={publicNumberMap.get(block.workId) || String(block.position + 1).padStart(2, "0")}

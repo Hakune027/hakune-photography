@@ -11,6 +11,7 @@ import { buildRecentRows, recentPairStyle } from "../utils/recent-layout.js";
 
 export function RecentWorks({ works, onOpen, language, publicNumberMap }) {
   const rows = buildRecentRows(works);
+  const displayPhotoIds = rows.flatMap((row) => row.map(({ work }) => work.id));
 
   return (
     <section className="recent-works" id="recent" aria-labelledby="recent-title">
@@ -42,7 +43,7 @@ export function RecentWorks({ works, onOpen, language, publicNumberMap }) {
                     data-photo-feature-id={photoFeatureId(work)}
                     key={work.id}
                   >
-                    <button type="button" data-weather-surface onClick={() => onOpen(work.id)} aria-label={language === "ja" ? `写真 ${publicNumber} を全画面で表示：${displayTitle}` : `全屏查看作品 ${publicNumber}：${displayTitle}`}>
+                    <button type="button" data-weather-surface onClick={() => onOpen(work.id, { photoIds: displayPhotoIds, index: displayIndex })} aria-label={language === "ja" ? `写真 ${publicNumber} を全画面で表示：${displayTitle}` : `全屏查看作品 ${publicNumber}：${displayTitle}`}>
                       <DeferredImage
                         src={work.src}
                         sizes="(max-width: 760px) 100vw, 45vw"

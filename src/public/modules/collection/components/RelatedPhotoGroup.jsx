@@ -14,6 +14,7 @@ export function RelatedPhotoGroup({
   priority = false,
   className = "",
   maxHeightVh = 62,
+  sequenceIndices = null,
 }) {
   const model = relatedPhotoGroupModel(group, exhibit, photoMap);
   if (model.photoIds.length < 2) return null;
@@ -35,7 +36,7 @@ export function RelatedPhotoGroup({
           <WorkCard
             work={photoMap.get(photoId)}
             position={index + 1}
-            onOpen={onOpen}
+            onOpen={sequenceIndices ? (id) => onOpen(id, sequenceIndices[index]) : onOpen}
             onSocialOpen={onSocialOpen}
             language={language}
             publicNumber={publicNumberMap.get(photoId) || String((model.positions.get(photoId) ?? index) + 1).padStart(2, "0")}
