@@ -50,7 +50,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-12-19T01:48:36.880Z"
+    "updatedAt": "2026-12-19T03:46:36.762Z"
   },
   "theme": {
     "paper": "#f7f5f0",
@@ -6328,6 +6328,15 @@
       "title": "おかえりなさい",
       "artist": "project lights",
       "duration": 92.031995,
+      "collectionId": "ca55d6d1-83f0-47b6-9054-0b66c0172efb"
+    },
+    {
+      "id": "e98662ec-d3fd-4fd2-8b64-4e1db8866b03",
+      "src": "/audio/e98662ec-d3fd-4fd2-8b64-4e1db8866b03.mp3",
+      "coverSrc": "/audio/e98662ec-d3fd-4fd2-8b64-4e1db8866b03-cover.jpg",
+      "title": "スタートリップ（piano ver.）",
+      "artist": "丸山公詳",
+      "duration": 110.208,
       "collectionId": "ca55d6d1-83f0-47b6-9054-0b66c0172efb"
     },
     {
