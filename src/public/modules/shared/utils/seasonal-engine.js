@@ -6,7 +6,10 @@ import {
 } from "../../../../shared/seasonal-atmosphere-settings.js";
 
 const MAX_GPU_SURFACES = 24;
-const FIELD_BINS = 256;
+export const FIELD_BINS = 256;
+export const SNOW_BRUSH_RADIUS_PX = 18;
+const SNOW_BRUSH_BELOW_PX = 12;
+const SNOW_BRUSH_ABOVE_PAD_PX = 10;
 
 function hash2(ix, iy) {
   const n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
@@ -710,7 +713,7 @@ function bakeSprites() {
   return sp;
 }
 
-class SurfacePhysics {
+export class SurfacePhysics {
   constructor() {
     this.surfaces = [];
     this.visible = [];
@@ -948,25 +951,39 @@ class SurfacePhysics {
 
   brushSnow(mx, my, vx, vy, maxSnowHeight, onKick) {
     if (Math.hypot(vx, vy) < 1.2) return;
+    const aboveLimit = Math.max(18, maxSnowHeight + SNOW_BRUSH_ABOVE_PAD_PX);
     for (const s of this.visible) {
       const r = s.rect;
-      if (mx < r.left - 24 || mx > r.right + 24 || Math.abs(my - s.surfaceY) > Math.max(28, maxSnowHeight + 14)) continue;
-      const u = (mx - r.left) / Math.max(1, r.width);
-      const c = Math.round(u * (FIELD_BINS - 1));
-      const start = Math.max(0, c - 10);
-      const end = Math.min(FIELD_BINS - 1, c + 10);
-      // Stop flakes already settling in the swept area from depositing snow again.
-      for (let i = s.settlingSnow.length - 1; i >= 0; i--) {
-        const idx = Math.round(s.settlingSnow[i].localX / Math.max(1, r.width) * (FIELD_BINS - 1));
-        if (idx >= start && idx <= end) s.settlingSnow.splice(i, 1);
-      }
+      const width = Math.max(1, r.width);
+      if (
+        mx < r.left - SNOW_BRUSH_RADIUS_PX
+        || mx > r.right + SNOW_BRUSH_RADIUS_PX
+        || my < s.surfaceY - aboveLimit
+        || my > s.surfaceY + SNOW_BRUSH_BELOW_PX
+      ) continue;
+      const start = Math.max(0, Math.ceil(((mx - SNOW_BRUSH_RADIUS_PX - r.left) / width) * (FIELD_BINS - 1)));
+      const end = Math.min(FIELD_BINS - 1, Math.floor(((mx + SNOW_BRUSH_RADIUS_PX - r.left) / width) * (FIELD_BINS - 1)));
+      if (start > end) continue;
+      const kickChance = Math.min(0.75, 7 / (end - start + 1));
+      let sweptAny = false;
       for (let idx = start; idx <= end; idx++) {
         const depth = s.snow[idx];
+        if (depth <= 0) continue;
+        const snowTopY = s.surfaceY - depth * maxSnowHeight;
+        if (my < snowTopY - SNOW_BRUSH_ABOVE_PAD_PX) continue;
         s.snow[idx] = 0;
-        if (depth > 0.04 && Math.random() < 0.62) {
-          const px = r.left + (idx / (FIELD_BINS - 1)) * r.width;
+        sweptAny = true;
+        if (depth > 0.04 && Math.random() < kickChance) {
+          const px = r.left + (idx / (FIELD_BINS - 1)) * width;
           const py = s.surfaceY - depth * 0.48 * maxSnowHeight;
           onKick(px, py, vx, vy, depth * 0.52);
+        }
+      }
+      // Stop flakes already settling in the swept area from depositing snow again.
+      if (sweptAny || my >= s.surfaceY - 12) {
+        for (let i = s.settlingSnow.length - 1; i >= 0; i--) {
+          const idx = Math.round(s.settlingSnow[i].localX / width * (FIELD_BINS - 1));
+          if (idx >= start && idx <= end) s.settlingSnow.splice(i, 1);
         }
       }
     }
@@ -1491,7 +1508,11 @@ export function createSeasonalAtmosphereEngine({ edgeCanvas, overlayCanvas, init
           const dx = p.x - state.mouse.x;
           const dy = p.y - state.mouse.y;
           const d2 = dx * dx + dy * dy;
-          if (d2 < 8100 && d2 > 1) pushX = (dx / Math.sqrt(d2)) * 48 + state.mouse.vx * 2.2;
+          if (d2 < 3136 && d2 > 1) {
+            const d = Math.sqrt(d2);
+            const falloff = 1 - d / 56;
+            pushX = ((dx / d) * 42 + state.mouse.vx * 2.0) * falloff;
+          }
         }
         const prevY = p.y;
         const curVx = windPx * (0.42 + p.depth * 0.32) + turbX + pushX;

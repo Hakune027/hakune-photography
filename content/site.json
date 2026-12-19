@@ -16,7 +16,7 @@
     },
     "heroEyebrow": "写真作品集",
     "heroEyebrowZh": "摄影作品集",
-    "heroTitleJa": "空白の記憶",
+    "heroTitleJa": "空白の\n記憶",
     "heroTitleZh": "空白的\n记忆",
     "heroTitleEn": "Memories of Emptiness",
     "heroAction": "作品を見る",
@@ -50,7 +50,7 @@
         "disable": "操作音をオフにする"
       }
     },
-    "updatedAt": "2026-12-19T03:46:36.762Z"
+    "updatedAt": "2026-12-19T12:29:20.192Z"
   },
   "theme": {
     "paper": "#f7f5f0",
