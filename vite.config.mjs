@@ -3,6 +3,7 @@ import { existsSync, promises as fs, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { publicMediaPlugin } from "./scripts/public-assets.mjs";
 import { validateContentModel } from "./src/content-model.js";
 import { cleanupRemovedStudioAudio, cleanupUnreferencedStudioPhotos, discardUnreferencedStudioUploads, saveStudioPhotoContent } from "./scripts/studio-assets.mjs";
 
@@ -287,6 +288,7 @@ export default defineConfig(({ command }) => ({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.endsWith("/modules/shared/utils/media.js")) return "media";
           if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/") || id.includes("node_modules/scheduler/")) {
             return "react-vendor";
           }
@@ -305,5 +307,5 @@ export default defineConfig(({ command }) => ({
       clientFiles: ["./src/main.jsx"],
     },
   },
-  plugins: [optimizeFontsourceCss(), react(), studioApi()],
+  plugins: [publicMediaPlugin(), optimizeFontsourceCss(), react(), studioApi()],
 }));

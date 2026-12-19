@@ -7,7 +7,7 @@ import {
 import { getDeviceEnvironment, subscribeDeviceEnvironment } from "../../../../shared/device-environment.js";
 import { latestPhotoDate, localizedField, publicPhotoTitle } from "../../../photo-utils";
 import { collectionHref } from "../../../route-utils";
-import { CoverDraftingCorners, DeferredImage, FooterMascot, SectionIntro } from "../../shared/index.js";
+import { CoverDraftingCorners, DeferredImage, FooterMascot, SectionIntro, fullImage } from "../../shared/index.js";
 import {
   createWheelStepGate,
   nearestSnapIndex,
@@ -645,7 +645,7 @@ export function CollectionOverview({ collections, photoMap, language, publicNumb
                       aria-label={`${entryCueLabel}：${collectionTitle}${collection.titleEn ? ` (${collection.titleEn})` : ""} · ${collection.photoIds.length} PHOTOGRAPHS`}
                     >
                       <InkBloomStage
-                        src={cover?.src || ""}
+                        src={fullImage(cover?.src || "")}
                         alt={cover?.alt || coverDisplayTitle}
                         config={inkBloomConfig}
                         embeddedInLink

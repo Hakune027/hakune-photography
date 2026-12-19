@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { photoProps } from "../utils/media.js";
 
 let sharedResizeObserver = null;
 const resizeCallbacks = new WeakMap();
@@ -25,7 +26,7 @@ function observeResize(element, callback) {
   };
 }
 
-export function DeferredImage({ src, alt = "", className = "", shellClassName = "", showPlaceholder = true, minimumPlaceholderMs = 420, onReady, ...imgProps }) {
+export function DeferredImage({ src, alt = "", className = "", shellClassName = "", showPlaceholder = true, minimumPlaceholderMs = 420, onReady, fullSize = false, sizes, ...imgProps }) {
   const shellRef = useRef(null);
   const imageRef = useRef(null);
   const onReadyRef = useRef(onReady);
@@ -194,7 +195,7 @@ export function DeferredImage({ src, alt = "", className = "", shellClassName = 
     <span ref={shellRef} className={resolvedShellClassName}>
       <img
         ref={imageRef}
-        src={src}
+        {...photoProps(src, { fullSize, loading: imgProps.loading, sizes })}
         alt={alt}
         className={`${className}${isLoaded ? `${className ? " " : ""}is-loaded` : ""}`}
         {...imgProps}

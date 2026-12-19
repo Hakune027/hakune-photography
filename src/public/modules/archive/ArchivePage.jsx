@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   asDateTime,
   isPubliclyUnnamedPhoto,
@@ -8,21 +8,13 @@ import {
   publicPhotoEnglishTitle,
   publicPhotoTitle,
 } from "../../photo-utils";
-import { DeferredImage, PhotoDisplayDetails } from "../shared/index.js";
+import { DeferredImage, PhotoDisplayDetails, warmPhoto } from "../shared/index.js";
 import { archivePhotoMatchesQuery } from "./archive-search";
 
-const preloadedArchiveImages = new Set();
-
-function preloadFullWorkImage(work) {
-  const src = work?.src;
-  if (!src || src === work?.thumbSrc || preloadedArchiveImages.has(src)) return;
-  preloadedArchiveImages.add(src);
-  const img = new Image();
-  img.decoding = "async";
-  img.src = src;
-}
-
 export function ArchivePage({ collections, works, onOpen, language, publicNumberMap }) {
+  const hoverTimer = useRef(null);
+  const cancelHover = () => clearTimeout(hoverTimer.current);
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
   const [filterId, setFilterId] = useState("all");
   const [sortMode, setSortMode] = useState("newest");
   const [gridDensity, setGridDensity] = useState("compact");
@@ -125,7 +117,15 @@ export function ArchivePage({ collections, works, onOpen, language, publicNumber
             style={{ "--archive-delay": `${Math.min(index, 8) * 34}ms` }}
             key={work.id}
           >
-            <button type="button" data-ui-sound="none" data-weather-surface="top" onPointerDown={() => preloadFullWorkImage(work)} onClick={() => onOpen(work.id)} aria-label={language === "ja" ? `写真 ${publicNumber} を全画面で表示：${displayTitle}` : `全屏查看作品 ${publicNumber}：${displayTitle}`}>
+            <button type="button" data-ui-sound="none" data-weather-surface="top"
+              onPointerEnter={event => {
+                cancelHover();
+                if (event.pointerType === "mouse") hoverTimer.current = setTimeout(() => warmPhoto(work.src), 300);
+              }}
+              onPointerLeave={cancelHover}
+              onPointerDown={() => { cancelHover(); warmPhoto(work.src, "high"); }}
+              onClick={() => onOpen(work.id)}
+              aria-label={language === "ja" ? `写真 ${publicNumber} を全画面で表示：${displayTitle}` : `全屏查看作品 ${publicNumber}：${displayTitle}`}>
               <DeferredImage
                 src={work.thumbSrc || work.src}
                 alt={work.alt || displayTitle}

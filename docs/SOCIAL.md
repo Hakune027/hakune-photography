@@ -193,19 +193,9 @@ npm run social:deploy
 
 ### 邮件中的照片缩略图
 
-点赞和评论汇总邮件会显示对应照片的缩略图。默认地址规则是：
+Worker 发送每批点赞和评论汇总邮件时，从 `SITE_PUBLIC_URL` 的 `/photo-thumbnails.json` 读取一次照片 ID 到哈希缩略图的映射。读取超时、缺少对应照片或地址无效时，邮件保留照片编号并继续发送。已经发出的邮件中的旧图片链接不会更新。
 
-```text
-https://www.hknterminal.top/photos/studio/thumbs/<照片ID>.webp
-```
-
-如果以后更换图片目录，可在 `social-worker/wrangler.jsonc` 的 `vars` 中配置：
-
-```jsonc
-"EMAIL_NOTIFY_THUMBNAIL_BASE_URL": "https://www.hknterminal.top/photos/studio/thumbs/"
-```
-
-该地址必须是外网可直接访问的绝对 HTTPS 地址，否则邮件客户端无法加载图片。评论邮件会同时显示评论者昵称、公开状态和完整评论内容。
+部署时移除指向旧目录的 `EMAIL_NOTIFY_THUMBNAIL_BASE_URL`。只有使用独立的固定文件名图床时才设置这个变量，它会覆盖索引查询，值应为可公开访问的 HTTPS 目录，文件名为 `<照片ID>.webp`。
 
 ### 发送前取消互动
 

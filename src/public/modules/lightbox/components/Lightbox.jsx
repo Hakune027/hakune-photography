@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ShareNetwork, X } from "@phosphor-icons/react";
 import { copyTextToClipboard } from "../../../clipboard-utils";
 import { localizedPhotoDescription, photoLocation, publicPhotoEnglishTitle, publicPhotoTitle } from "../../../photo-utils";
 import { createPhotoShareUrl } from "../../../share-utils";
-import { DeferredImage } from "../../shared/index.js";
+import { DeferredImage, warmPhoto } from "../../shared/index.js";
 import { PhotoSocialControls } from "../../social/index.js";
 
 export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onMove, language, publicNumberMap }) {
@@ -83,38 +83,10 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
   }, [work?.id]);
 
   useEffect(() => {
-    if (!works?.length || works.length <= 1) return undefined;
-    let preloaded = [];
-    let cancelled = false;
-    const preloadNeighbors = () => {
-      if (cancelled) return;
-      const neighborIndices = [
-        (index + 1) % works.length,
-        (index - 1 + works.length) % works.length,
-      ];
-      for (const neighborIndex of neighborIndices) {
-        if (neighborIndex === index) continue;
-        const src = works[neighborIndex]?.src;
-        if (!src) continue;
-        const img = new Image();
-        img.decoding = "async";
-        img.src = src;
-        preloaded.push(img);
-      }
-    };
-    if (activeImageReady) {
-      preloadNeighbors();
-      return () => {
-        cancelled = true;
-        preloaded = [];
-      };
-    }
-    const fallbackTimer = window.setTimeout(preloadNeighbors, 600);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(fallbackTimer);
-      preloaded = [];
-    };
+    if (!activeImageReady || !works || works.length < 2) return;
+    const neighbors = new Set([(index + 1) % works.length, (index + works.length - 1) % works.length]);
+    const pending = [...neighbors].map(i => warmPhoto(works[i]?.src));
+    return () => { pending.length = 0; };
   }, [activeImageReady, index, works]);
 
   useEffect(() => () => {
@@ -450,6 +422,7 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
         >
           <DeferredImage
             src={work.src}
+            fullSize
             alt={work.alt || `${displayTitle}，${work.date}`}
             draggable="false"
             loading="eager"

@@ -21,7 +21,11 @@ import {
   routeFromHashValue,
 } from "./public/route-utils";
 import { removePhotoShareParam, sharedPhotoIdFromSearch } from "./public/share-utils";
-import { AmbientField, ClickFireworks, CursorTrail, FooterMascot, LanguageSwitcher, MobileDesktopNotice, MusicEntryTransition, PageTransitionWipe, PreferenceMenu, SeasonalAtmosphere, useDeviceEnvironment, useInteractionSound } from "./public/modules/shared/index.js";
+import {
+  AmbientField, ClickFireworks, CursorTrail, FooterMascot, LanguageSwitcher, MobileDesktopNotice,
+  MusicEntryTransition, PageTransitionWipe, PreferenceMenu, SeasonalAtmosphere,
+  allowPrefetch, useDeviceEnvironment, useInteractionSound,
+} from "./public/modules/shared/index.js";
 import { normalizeThemeMode, resolveThemeTokens, setDocumentMeta, siteShareDescription } from "./public/theme-utils";
 import { loadStudioContent } from "./studio/api.js";
 
@@ -515,15 +519,13 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (musicBoxMounted || isStudioPreview) return undefined;
+    if (musicBoxMounted || isStudioPreview || !allowPrefetch()) return undefined;
     let cancelled = false;
     const warmMusicBox = () => {
       if (cancelled) return;
+      // Warm only the code and template. Mounting also requests covers and audio.
       void loadMusicBoxModule()
         .then((module) => module.prefetchMusicBoxTemplate?.())
-        .then(() => {
-          if (!cancelled) setMusicBoxMounted(true);
-        })
         .catch(() => {});
     };
     if (typeof window.requestIdleCallback === "function") {

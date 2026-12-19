@@ -7,6 +7,7 @@ import {
   writeStoredValue,
 } from "../../../shared/preferences.js";
 import { createPlaybackStartGuard } from "./playback-start-guard.js";
+import { allowPrefetch, musicCovers } from "../shared/index.js";
 
 export function initializeMusicBox(musicRoot) {
   const nativeDocument = musicRoot.ownerDocument;
@@ -478,8 +479,8 @@ export function initializeMusicBox(musicRoot) {
         function updateDiscCover() {
           var cur = tracks[idx];
           if (cur && cur.coverUrl) {
-            labelCoverImg.setAttribute('href', cur.coverUrl);
-            labelCoverImg.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', cur.coverUrl);
+            labelCoverImg.setAttribute('href', cur.labelUrl || cur.coverUrl);
+            labelCoverImg.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', cur.labelUrl || cur.coverUrl);
             labelCoverGroup.style.display = '';
             labelDefaultTypo.style.display = 'none';
           } else {
@@ -521,7 +522,27 @@ export function initializeMusicBox(musicRoot) {
            HTMLAudioElement + Web Audio API (Vinyl Crackle)
            ========================================================================= */
         var audioEl = new Audio();
-        audioEl.preload = 'metadata';
+        audioEl.preload = allowPrefetch() ? 'auto' : 'metadata';
+        // Warm only the next track's metadata once the current track is buffered.
+        var nextAudio = null;
+        function releaseNextAudio() {
+          if (!nextAudio) return;
+          nextAudio.removeAttribute('src');
+          nextAudio.load();
+          nextAudio = null;
+        }
+        function warmNextAudio() {
+          if (nextAudio || disposed || repeatOne || swapping || !playing || audioEl.paused ||
+              tracks.length < 2 || !Number.isFinite(audioEl.duration) ||
+              audioEl.duration - audioEl.currentTime > 12 || !allowPrefetch()) return;
+          var buffered = audioEl.buffered;
+          if (!buffered.length || buffered.end(buffered.length - 1) < audioEl.duration - 0.25) return;
+          var nextUrl = tracks[(idx + 1) % tracks.length].audioUrl;
+          if (!nextUrl || nextUrl.startsWith('blob:')) return;
+          nextAudio = new Audio();
+          nextAudio.preload = 'metadata';
+          nextAudio.src = resolveTrackSourceUrl(nextUrl);
+        }
         var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var mutedUntilNeedleLands = false;
         var playRequest = 0;
@@ -701,6 +722,7 @@ export function initializeMusicBox(musicRoot) {
         });
 
         audioEl.addEventListener('timeupdate', function () {
+          warmNextAudio();
           if (settled && !isSeekingProgress && !audioEl.paused) elapsed = audioEl.currentTime;
           if (buffering && audioEl.readyState >= 3 && !audioEl.paused) setBuffering(false);
           updateBufferedBar();
@@ -1349,6 +1371,7 @@ export function initializeMusicBox(musicRoot) {
            Tracklist Rendering & Upload Management
            ========================================================================= */
         function loadTrackSource(i, resetTime) {
+          releaseNextAudio();
           startGuard.stop();
           var tr = tracks[i];
           if (!tr) {
@@ -2391,6 +2414,7 @@ export function initializeMusicBox(musicRoot) {
         });
         $('#repeatToggle').addEventListener('click', function (event) {
           repeatOne = !repeatOne;
+          if (repeatOne) releaseNextAudio();
           audioEl.loop = repeatOne;
           event.currentTarget.setAttribute('aria-checked', String(repeatOne));
           event.currentTarget.classList.toggle('is-on', repeatOne);
@@ -2581,6 +2605,7 @@ export function initializeMusicBox(musicRoot) {
         musicRoot.addEventListener("hakune-music-message", function (event) {
           var data = event.detail || {};
           if (data.type === "hakune-music-dispose") {
+            releaseNextAudio();
             disposed = true;
             clearSwapTimers();
             lifted();
@@ -2679,7 +2704,7 @@ export function initializeMusicBox(musicRoot) {
               sub: track.artist || "HAKUNE ARCHIVE",
               dur: Number(track.duration) || 180,
               audioUrl: track.src,
-              coverUrl: track.coverSrc || null,
+              ...musicCovers(track.coverSrc),
               collectionId: colId && validColIdSet.has(colId) ? colId : '',
             };
           });

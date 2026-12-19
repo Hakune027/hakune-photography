@@ -267,6 +267,9 @@ test("short bursts of likes and comments are merged into one digest email", asyn
   const emailRequests = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input, init = {}) => {
+    if (String(input) === "https://www.hknterminal.top/photo-thumbnails.json") {
+      return Response.json({ "09": "/assets/media/image.0123456789abcdef0123.webp" });
+    }
     if (String(input) === "https://api.resend.com/emails") {
       emailRequests.push({
         body: JSON.parse(init.body),
@@ -318,7 +321,7 @@ test("short bursts of likes and comments are merged into one digest email", asyn
     assert.match(emailRequests[0].body.text, /新增 2 个/);
     assert.match(emailRequests[0].body.html, /评论内容/);
     assert.match(emailRequests[0].body.html, /邮件通知测试评论/);
-    assert.match(emailRequests[0].body.html, /https:\/\/www\.hknterminal\.top\/photos\/studio\/thumbs\/09\.webp/);
+    assert.match(emailRequests[0].body.html, /https:\/\/www\.hknterminal\.top\/assets\/media\/image\.0123456789abcdef0123\.webp/);
     assert.match(emailRequests[0].body.html, /alt="照片 09"/);
     assert.match(emailRequests[0].headers.get("Idempotency-Key"), /^hakune_digest_/);
 

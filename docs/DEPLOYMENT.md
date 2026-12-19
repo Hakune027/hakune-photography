@@ -40,8 +40,14 @@ npm run build:web
 ```text
 dist/client/index.html
 dist/client/assets/       Vite 生成的 JS、CSS、字体、带哈希的快门 MP3
-dist/client/photos/       随构建复制的网站照片
+dist/client/assets/media/ 内容哈希命名的正图、缩略图及各尺寸预览
+dist/client/photo-thumbnails.json  互动邮件使用的照片 ID 与缩略图路径索引
+dist/client/audio/        原音频和原封面
 ```
+
+构建机使用 Node.js 20.9+，安装开发依赖和当前平台的可选依赖，供 `sharp` 使用。根目录 `edgeone.json` 仅对 `/assets/media/*` 设置一年不可变缓存。构建跳过 `public/photos/studio/` 中网站生成的 WebP 正图与缩略图，公开页面使用哈希文件。原照片直链和旧邮件中的图片地址不再维护。保留 `/audio/` 与音乐盒模板。不要将长期缓存规则扩大到缩略图索引、HTML 或其他入口文件。
+
+首次切换时，发布前端并检查 `/photo-thumbnails.json` 后，单独部署新版互动 Worker，见[邮件缩略图配置](SOCIAL.md#邮件中的照片缩略图)。以后换图只需发布前端。
 
 Studio 保存的网站内容和音量设置、更换的快门素材都随前端构建发布。前端变更无需因此部署互动 Worker、应用 D1 migration 或增加 Secret。互动后端变更单独发布，见[后端配置](SOCIAL.md)。
 

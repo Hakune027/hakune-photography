@@ -65,31 +65,35 @@ function notificationConfig(env) {
     maxWaitSeconds: boundedInteger(env.EMAIL_NOTIFY_BATCH_MAX_WAIT_SECONDS, 900, 0, 86_400),
     maxEvents: boundedInteger(env.EMAIL_NOTIFY_BATCH_MAX_EVENTS, 500, 1, 2_000),
     commentPreviewLimit: boundedInteger(env.EMAIL_NOTIFY_COMMENT_PREVIEW_LIMIT, 40, 1, 200),
-    thumbnailBaseUrl: cleanText(env.EMAIL_NOTIFY_THUMBNAIL_BASE_URL)
-      || `${siteUrl.replace(/\/$/, "")}/photos/studio/thumbs/`,
+    thumbnailBaseUrl: cleanText(env.EMAIL_NOTIFY_THUMBNAIL_BASE_URL),
   };
 }
 
-
-
-function photoThumbnailUrl(config, photoId) {
-  const base = String(config.thumbnailBaseUrl || "").replace(/\/?$/, "/");
+async function loadThumbnails(config) {
+  if (config.thumbnailBaseUrl) return;
   try {
-    return new URL(`${encodeURIComponent(String(photoId || ""))}.webp`, base).toString();
+    const response = await fetch(new URL("/photo-thumbnails.json", config.siteUrl), {
+      signal: AbortSignal.timeout(4000),
+    });
+    if (response.ok) config.thumbnails = await response.json();
   } catch {
-    return `${base}${encodeURIComponent(String(photoId || ""))}.webp`;
+    // Notifications should still arrive when the public site is unavailable.
   }
 }
 
-
-
-function photoThumbnailHtml(config, photoId, size = 86) {
-  const url = escapeHtml(photoThumbnailUrl(config, photoId));
+function photoThumbnailHtml(config, photoId, size) {
+  const file = config.thumbnails?.[photoId];
+  let url;
+  if (config.thumbnailBaseUrl) {
+    url = config.thumbnailBaseUrl.replace(/\/?$/, "/") + encodeURIComponent(photoId) + ".webp";
+  } else if (typeof file === "string" && /^\/assets\/media\/image\.[a-f0-9]{20}\.webp$/.test(file)) {
+    url = new URL(file, config.siteUrl).href;
+  }
   const safeId = escapeHtml(photoId);
-  return `<img src="${url}" width="${size}" height="${size}" alt="照片 ${safeId}" style="display:block;width:${size}px;height:${size}px;object-fit:cover;background:#e9e6df;border:0;" />`;
+  if (!url) return `照片 ${safeId}`;
+  const src = escapeHtml(url);
+  return `<a href="${src}" style="text-decoration:none;"><img src="${src}" width="${size}" height="${size}" alt="照片 ${safeId}" style="display:block;width:${size}px;height:${size}px;object-fit:cover;background:#e9e6df;border:0;" /></a>`;
 }
-
-
 
 function interactionNotificationEnabled(config, interactionType) {
   if (!config) return false;
@@ -188,6 +192,7 @@ async function sendInteractionDigestEmail(env, events, batchKey) {
   const config = notificationConfig(env);
   if (!config || !events.length) return;
 
+  await loadThumbnails(config);
   const summary = notificationSummary(events);
   const subject = notificationSubject(summary);
   const siteUrl = escapeHtml(config.siteUrl);
@@ -198,12 +203,11 @@ async function sendInteractionDigestEmail(env, events, batchKey) {
     : `${startTime} ～ ${endTime}`;
 
   const likeRowsHtml = summary.likeGroups.map((group) => {
-    const thumbnailUrl = escapeHtml(photoThumbnailUrl(config, group.photoId));
     return `
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;border-bottom:1px solid #e7e3db;">
         <tr>
           <td width="98" valign="middle" style="width:98px;padding:12px 12px 12px 0;">
-            <a href="${thumbnailUrl}" style="text-decoration:none;">${photoThumbnailHtml(config, group.photoId, 86)}</a>
+            ${photoThumbnailHtml(config, group.photoId, 86)}
           </td>
           <td valign="middle" style="padding:12px 8px 12px 0;">
             <div style="font-size:14px;line-height:1.6;">照片 ${escapeHtml(group.photoId)}</div>
@@ -224,12 +228,11 @@ async function sendInteractionDigestEmail(env, events, batchKey) {
   const hiddenCommentCount = Math.max(0, summary.comments.length - visibleComments.length);
   const commentRowsHtml = visibleComments.map((comment) => {
     const statusText = comment.comment_status === "approved" ? "已自动公开" : "等待审核";
-    const thumbnailUrl = escapeHtml(photoThumbnailUrl(config, comment.photo_id));
     return `
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;margin-top:12px;border-collapse:collapse;background:#f3f1ec;border-left:2px solid #9d2a22;">
         <tr>
           <td width="110" valign="top" style="width:110px;padding:14px 0 14px 14px;">
-            <a href="${thumbnailUrl}" style="text-decoration:none;">${photoThumbnailHtml(config, comment.photo_id, 92)}</a>
+            ${photoThumbnailHtml(config, comment.photo_id, 92)}
           </td>
           <td valign="top" style="padding:14px 16px;">
             <div style="margin-bottom:8px;color:#77736b;font-size:12px;line-height:1.6;">

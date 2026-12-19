@@ -45,6 +45,7 @@ export function RecentWorks({ works, onOpen, language, publicNumberMap }) {
                     <button type="button" data-weather-surface onClick={() => onOpen(work.id)} aria-label={language === "ja" ? `写真 ${publicNumber} を全画面で表示：${displayTitle}` : `全屏查看作品 ${publicNumber}：${displayTitle}`}>
                       <DeferredImage
                         src={work.src}
+                        sizes="(max-width: 760px) 100vw, 45vw"
                         alt={work.alt || displayTitle}
                         loading={displayIndex < 2 ? "eager" : "lazy"}
                         width={intrinsicSize.width}

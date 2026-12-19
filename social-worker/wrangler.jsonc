@@ -11,8 +11,7 @@
     "ALLOWED_ORIGINS": "https://hknterminal.top,https://www.hknterminal.top,http://127.0.0.1:5173,http://localhost:5173",
     "TURNSTILE_HOSTNAMES": "hknterminal.top,www.hknterminal.top",
     "COMMENT_AUTO_APPROVE": "true",
-    "SITE_PUBLIC_URL": "https://www.hknterminal.top",
-    "EMAIL_NOTIFY_THUMBNAIL_BASE_URL": "https://www.hknterminal.top/photos/studio/thumbs/"
+    "SITE_PUBLIC_URL": "https://www.hknterminal.top"
   },
   "d1_databases": [
     {

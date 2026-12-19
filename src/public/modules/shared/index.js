@@ -1,6 +1,7 @@
 export { PhotoDisplayDetails } from "./components/PhotoDisplayDetails.jsx";
 export { CoverDraftingCorners } from "./components/CoverDraftingCorners.jsx";
 export { DeferredImage } from "./components/DeferredImage.jsx";
+export { allowPrefetch, fullImage, musicCovers, warmPhoto } from "./utils/media.js";
 export { LanguageSwitcher } from "./components/LanguageSwitcher.jsx";
 export { ThemeModeSwitcher } from "./components/ThemeModeSwitcher.jsx";
 export { SoundSwitcher } from "./components/SoundSwitcher.jsx";
