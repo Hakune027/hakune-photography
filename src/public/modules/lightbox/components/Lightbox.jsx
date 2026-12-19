@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ShareNetwork, X } from "@phosphor-icons/react";
 import { copyTextToClipboard } from "../../../clipboard-utils";
 import { localizedPhotoDescription, photoLocation, publicPhotoEnglishTitle, publicPhotoTitle } from "../../../photo-utils";
 import { createPhotoShareUrl } from "../../../share-utils";
-import { DeferredImage, warmPhoto } from "../../shared/index.js";
+import { DeferredImage, LightboxLoadingMascot, warmPhoto } from "../../shared/index.js";
 import { PhotoSocialControls } from "../../social/index.js";
 
 export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onMove, language, publicNumberMap }) {
@@ -436,6 +436,7 @@ export function Lightbox({ index, works, archiveName, onClose, onCloseStart, onM
               "--lightbox-zoom": zoom,
             }}
           />
+          <LightboxLoadingMascot visible={!activeImageReady && lightboxState !== "closing"} language={language} />
           {zoom > 1 && (
             <span className="lightbox__zoom-status" aria-hidden="true">{Math.round(zoom * 100)}%</span>
           )}

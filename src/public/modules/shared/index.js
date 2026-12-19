@@ -22,3 +22,4 @@ export { LoupeTitle } from "./components/LoupeTitle.jsx";
 export { MobileDesktopNotice } from "./components/MobileDesktopNotice.jsx";
 export { FooterMascot } from "./components/FooterMascot.jsx";
 export { AboutMascot } from "./components/AboutMascot.jsx";
+export { LightboxLoadingMascot } from "./components/LightboxLoadingMascot.jsx";

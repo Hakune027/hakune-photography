@@ -617,3 +617,441 @@ footer.site-footer.is-visible .footer-mascot.is-ready .footer-mascot__figure,
     transform: translate(var(--mascot-note-x), 0);
   }
 }
+
+/* Full-screen lightbox loading mascot (Lantern Hiyori, clean 11-layer Live2D) - */
+
+.lightbox-mascot {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px) scale(0.97);
+  transition:
+    opacity 220ms ease,
+    transform 280ms var(--motion-ease);
+}
+
+.lightbox-mascot.is-ready.is-shown {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.lightbox-mascot__figure {
+  position: relative;
+  display: block;
+  width: clamp(114px, 12.2vw, 150px);
+  padding: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.lightbox-mascot__img {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 260 / 306;
+  user-select: none;
+  transform-origin: 45% 98.4%;
+  filter: brightness(0.95) saturate(0.94);
+  animation: lightbox-mascot-body-sway 6.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.lightbox-mascot__ground {
+  position: absolute;
+  left: 50%;
+  bottom: 1.4%;
+  width: 58%;
+  height: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(242, 236, 224, 0.28) 20%,
+    rgba(242, 236, 224, 0.36) 50%,
+    rgba(242, 236, 224, 0.28) 80%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.lightbox-mascot__layer {
+  position: absolute;
+  inset: 0;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-size: contain;
+  pointer-events: none;
+}
+
+/* Nested kinematic joint containers */
+.lightbox-mascot__arm-group,
+.lightbox-mascot__lantern-group {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.lightbox-mascot__layer--leg-r {
+  animation: lightbox-mascot-leg-r 3.2s -0.35s ease-in-out infinite;
+  will-change: transform;
+}
+
+.lightbox-mascot__arm-group {
+  animation: lightbox-mascot-arm-search 6.4s ease-in-out infinite;
+}
+
+.lightbox-mascot__lantern-group {
+  animation: lightbox-mascot-lantern-pendulum 6.4s -0.22s ease-in-out infinite;
+}
+
+/* Delicate warm candlelight halo tightly anchored to the lantern glass (travels with pendulum!) */
+.lightbox-mascot__glow {
+  position: absolute;
+  left: 20.9%;
+  top: 72.6%;
+  width: 62%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%) scale(1);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 228, 152, 0.48) 0%,
+    rgba(255, 194, 96, 0.24) 24%,
+    rgba(242, 152, 56, 0.08) 48%,
+    transparent 72%
+  );
+  pointer-events: none;
+  animation: lightbox-mascot-glow 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Crisp warm amber flame pulse directly inside the swinging lantern glass */
+.lightbox-mascot__flame {
+  position: absolute;
+  left: 20.9%;
+  top: 72.6%;
+  width: 9.5%;
+  height: 6.6%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 250, 224, 0.82) 0%,
+    rgba(255, 214, 118, 0.42) 48%,
+    transparent 78%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: lightbox-mascot-flame 1.9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.lightbox-mascot__motes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lightbox-mascot__mote {
+  position: absolute;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: rgba(255, 228, 158, 0.9);
+  box-shadow: 0 0 6px rgba(255, 200, 108, 0.75);
+  opacity: 0;
+}
+
+.lightbox-mascot__mote--1 {
+  left: 18%;
+  top: 68%;
+  animation: lightbox-mascot-mote-a 3.8s ease-in-out infinite;
+}
+
+.lightbox-mascot__mote--2 {
+  left: 24%;
+  top: 66.5%;
+  animation: lightbox-mascot-mote-b 4.4s -1.2s ease-in-out infinite;
+}
+
+.lightbox-mascot__mote--3 {
+  left: 16.5%;
+  top: 73%;
+  width: 2px;
+  height: 2px;
+  animation: lightbox-mascot-mote-c 3.5s -2s ease-in-out infinite;
+}
+
+/* Instant pixel-locked anime blink overlay */
+.lightbox-mascot__face {
+  position: absolute;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+
+.lightbox-mascot__face--blink {
+  transition: none;
+}
+
+.lightbox-mascot__face.is-active {
+  opacity: 1;
+}
+
+.lightbox-mascot__layer--ribbon-l {
+  animation: lightbox-mascot-ribbon-l 6.4s -0.3s ease-in-out infinite;
+  will-change: transform;
+}
+
+.lightbox-mascot__layer--ribbon-r {
+  animation: lightbox-mascot-ribbon-r 6.4s -0.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.lightbox-mascot__layer--ahoge {
+  animation: lightbox-mascot-ahoge-lively 3.8s -0.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.lightbox-mascot__caption {
+  color: rgba(242, 236, 224, 0.76);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+  user-select: none;
+}
+
+/* Grounded 6.4s gentle standing lean pivoted at the planted left shoe (no vertical floating) */
+@keyframes lightbox-mascot-body-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  28% {
+    transform: rotate(-0.85deg);
+  }
+  72% {
+    transform: rotate(0.75deg);
+  }
+}
+
+/* Right arm lifts/lowers the brass lantern in sync with expressions */
+@keyframes lightbox-mascot-arm-search {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  24%,
+  36% {
+    transform: rotate(3.8deg);
+  }
+  54% {
+    transform: rotate(0.4deg);
+  }
+  70% {
+    transform: rotate(-1.8deg);
+  }
+}
+
+/* Physically grounded gravity pendulum lantern swing (carries warm glow + flame!) */
+@keyframes lightbox-mascot-lantern-pendulum {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  24% {
+    transform: rotate(-5.2deg);
+  }
+  50% {
+    transform: rotate(1.5deg);
+  }
+  74% {
+    transform: rotate(5.4deg);
+  }
+}
+
+/* Subtle sway for the lifted back foot behind the silver-grey pleated skirt */
+@keyframes lightbox-mascot-leg-r {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(2.6deg);
+  }
+}
+
+@keyframes lightbox-mascot-ribbon-l {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(-2deg);
+  }
+  72% {
+    transform: rotate(1.8deg);
+  }
+}
+
+@keyframes lightbox-mascot-ribbon-r {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  28% {
+    transform: rotate(2deg);
+  }
+  70% {
+    transform: rotate(-1.8deg);
+  }
+}
+
+/* Warm amber lantern glow breathing */
+@keyframes lightbox-mascot-glow {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  32% {
+    opacity: 0.96;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  64% {
+    opacity: 0.84;
+    transform: translate(-50%, -50%) scale(0.99);
+  }
+}
+
+@keyframes lightbox-mascot-flame {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  28% {
+    opacity: 0.92;
+    transform: translate(-50%, -52%) scale(1.08);
+  }
+  56% {
+    opacity: 0.72;
+    transform: translate(-49%, -49%) scale(0.96);
+  }
+  82% {
+    opacity: 0.96;
+    transform: translate(-51%, -51%) scale(1.1);
+  }
+}
+
+@keyframes lightbox-mascot-ahoge-lively {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  24% {
+    transform: rotate(-4.8deg);
+  }
+  52% {
+    transform: rotate(5.2deg);
+  }
+  76% {
+    transform: rotate(-2.2deg);
+  }
+}
+
+@keyframes lightbox-mascot-mote-a {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.6);
+  }
+  30% {
+    opacity: 0.82;
+  }
+  80% {
+    opacity: 0;
+    transform: translate3d(-8px, -22px, 0) scale(1);
+  }
+}
+
+@keyframes lightbox-mascot-mote-b {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 2px, 0) scale(0.5);
+  }
+  35% {
+    opacity: 0.74;
+  }
+  85% {
+    opacity: 0;
+    transform: translate3d(9px, -26px, 0) scale(0.9);
+  }
+}
+
+@keyframes lightbox-mascot-mote-c {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.5);
+  }
+  40% {
+    opacity: 0.68;
+  }
+  90% {
+    opacity: 0;
+    transform: translate3d(-5px, -18px, 0) scale(0.95);
+  }
+}
+
+@media (max-width: 640px) {
+  .lightbox-mascot__figure {
+    width: clamp(92px, 25vw, 118px);
+  }
+
+  .lightbox-mascot__caption {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox-mascot {
+    transform: none;
+    transition: none;
+  }
+
+  .lightbox-mascot.is-ready.is-shown {
+    opacity: 1;
+    transform: none;
+  }
+
+  .lightbox-mascot__img,
+  .lightbox-mascot__layer--leg-r,
+  .lightbox-mascot__arm-group,
+  .lightbox-mascot__lantern-group,
+  .lightbox-mascot__glow,
+  .lightbox-mascot__flame,
+  .lightbox-mascot__mote,
+  .lightbox-mascot__layer--ribbon-l,
+  .lightbox-mascot__layer--ribbon-r,
+  .lightbox-mascot__layer--ahoge {
+    animation: none;
+  }
+
+  .lightbox-mascot__motes {
+    display: none;
+  }
+}
