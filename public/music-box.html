@@ -528,8 +528,17 @@
     }
     .tonearm-svg #tonearmPivotGroup {
       pointer-events: auto;
-      cursor: pointer;
+      cursor: grab;
+      touch-action: none;
       -webkit-tap-highlight-color: transparent;
+    }
+    .tonearm-svg #tonearmPivotGroup.is-dragging {
+      cursor: grabbing;
+    }
+    .turntable-deck.is-arm-dragging {
+      cursor: grabbing;
+      user-select: none;
+      -webkit-user-select: none;
     }
     .tonearm-svg #tonearmPivotGroup:focus,
     .tonearm-svg #tonearmPivotGroup:focus-visible {
@@ -2585,7 +2594,7 @@
             </g>
 
             <!-- Articulated S-Shaped Tonearm (Pivot at (536, 52), Stylus Tip at (545.5, 444)) -->
-            <g id="tonearmPivotGroup" role="button" tabindex="0" aria-label="点击唱臂自动播放或暂停" aria-pressed="false">
+            <g id="tonearmPivotGroup" role="button" tabindex="0" aria-label="点击唱臂播放或暂停，拖动调整进度" aria-pressed="false">
               <!-- Rear Cylindrical Counterweight -->
               <rect x="524" y="-16" width="24" height="44" rx="4" fill="url(#counterweightGrad)" stroke="#5C5853" stroke-width="1" />
               <line x1="524" y1="-4" x2="548" y2="-4" stroke="#3E3C38" stroke-width="1.6" />
@@ -3091,17 +3100,88 @@
         groovesEl.appendChild(frag);
       }
 
+      var discCoverRequestId = 0;
+      var loadedDiscCoverSrc = '';
+      var pendingDiscCoverSrc = '';
+      var pendingDiscCoverLoader = null;
+      var DISC_COVER_XLINK_NS = 'http://www.w3.org/1999/xlink';
+
+      function detachDiscCoverLoader() {
+        if (!pendingDiscCoverLoader) return;
+        pendingDiscCoverLoader.onload = null;
+        pendingDiscCoverLoader.onerror = null;
+        pendingDiscCoverLoader = null;
+      }
+
+      function clearDiscCover() {
+        loadedDiscCoverSrc = '';
+        labelCoverImg.removeAttribute('href');
+        if (labelCoverImg.removeAttributeNS) {
+          labelCoverImg.removeAttributeNS(DISC_COVER_XLINK_NS, 'href');
+        }
+        labelCoverImg.removeAttribute('xlink:href');
+        labelCoverGroup.style.display = 'none';
+        labelDefaultTypo.style.display = '';
+      }
+
+      function showDiscCover(src) {
+        loadedDiscCoverSrc = src;
+        labelCoverImg.setAttribute('href', src);
+        labelCoverImg.setAttributeNS(DISC_COVER_XLINK_NS, 'xlink:href', src);
+        labelCoverGroup.style.display = '';
+        labelDefaultTypo.style.display = 'none';
+      }
+
       function updateDiscCover() {
         var cur = tracks[idx];
-        if (cur && cur.coverUrl) {
-          labelCoverImg.setAttribute('href', cur.coverUrl);
-          labelCoverImg.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', cur.coverUrl);
+        var nextSrc = cur ? (cur.labelUrl || cur.coverUrl || '') : '';
+        if (!nextSrc) {
+          discCoverRequestId += 1;
+          pendingDiscCoverSrc = '';
+          detachDiscCoverLoader();
+          clearDiscCover();
+          return;
+        }
+        if (nextSrc === loadedDiscCoverSrc) {
           labelCoverGroup.style.display = '';
           labelDefaultTypo.style.display = 'none';
-        } else {
-          labelCoverImg.removeAttribute('href');
+          return;
+        }
+        if (nextSrc === pendingDiscCoverSrc) {
           labelCoverGroup.style.display = 'none';
           labelDefaultTypo.style.display = '';
+          return;
+        }
+
+        discCoverRequestId += 1;
+        var currentRequest = discCoverRequestId;
+        detachDiscCoverLoader();
+        clearDiscCover();
+        pendingDiscCoverSrc = nextSrc;
+
+        var loader = new Image();
+        pendingDiscCoverLoader = loader;
+
+        function finishSuccess() {
+          if (currentRequest !== discCoverRequestId) return;
+          detachDiscCoverLoader();
+          pendingDiscCoverSrc = '';
+          showDiscCover(nextSrc);
+        }
+
+        function finishError() {
+          if (currentRequest !== discCoverRequestId) return;
+          detachDiscCoverLoader();
+          pendingDiscCoverSrc = '';
+          clearDiscCover();
+        }
+
+        loader.onload = finishSuccess;
+        loader.onerror = finishError;
+        loader.src = nextSrc;
+
+        if (loader.complete && loader.naturalWidth > 0) {
+          finishSuccess();
         }
       }
 

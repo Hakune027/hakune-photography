@@ -7,6 +7,7 @@ import {
   writeStoredValue,
 } from "../../../shared/preferences.js";
 import { createPlaybackStartGuard } from "./playback-start-guard.js";
+import { createDiscCoverController } from "./disc-cover-controller.js";
 import { allowPrefetch, musicCovers } from "../shared/index.js";
 
 export function initializeMusicBox(musicRoot) {
@@ -38,7 +39,7 @@ export function initializeMusicBox(musicRoot) {
           var ja = uiLanguage === 'ja';
           var labels = {
             '.drop-veil-title': ja ? '音声ファイルをドロップしてレコードに追加' : '释放以压制入黑胶档案',
-            '#tonearmPivotGroup': ja ? 'トーンアームをクリックして再生または一時停止' : '点击唱臂自动播放或暂停',
+            '#tonearmPivotGroup': ja ? 'トーンアームをクリックして再生・一時停止、ドラッグして位置を調整' : '点击唱臂播放或暂停，拖动调整进度',
             '.music-drawer': ja ? 'プレーヤー設定' : '唱片机播放设置',
             '.music-drawer-title': ja ? '再生設定' : '播放设置',
             '#drawerToggleLabel': ja ? '再生設定' : '播放设置',
@@ -441,6 +442,11 @@ export function initializeMusicBox(musicRoot) {
         var labelCoverGroup = $('#labelCoverGroup');
         var labelCoverImg = $('#labelCoverImg');
         var labelDefaultTypo = $('#labelDefaultTypo');
+        var discCover = createDiscCoverController({
+          labelCoverGroup: labelCoverGroup,
+          labelCoverImg: labelCoverImg,
+          labelDefaultTypo: labelDefaultTypo,
+        });
   
         function buildGrooves() {
           groovesEl.innerHTML = '';
@@ -478,16 +484,7 @@ export function initializeMusicBox(musicRoot) {
   
         function updateDiscCover() {
           var cur = tracks[idx];
-          if (cur && cur.coverUrl) {
-            labelCoverImg.setAttribute('href', cur.labelUrl || cur.coverUrl);
-            labelCoverImg.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', cur.labelUrl || cur.coverUrl);
-            labelCoverGroup.style.display = '';
-            labelDefaultTypo.style.display = 'none';
-          } else {
-            labelCoverImg.removeAttribute('href');
-            labelCoverGroup.style.display = 'none';
-            labelDefaultTypo.style.display = '';
-          }
+          discCover.update(cur ? (cur.labelUrl || cur.coverUrl || '') : '');
         }
   
         buildGrooves();
@@ -517,6 +514,14 @@ export function initializeMusicBox(musicRoot) {
           var progress = Math.min(1, Math.max(0, isFinite(p) ? p : 0));
           return BAND_O - progress * TOTAL_SPAN;
         }
+
+        function progressFromTheta(th) {
+          return Math.min(1, Math.max(0, (BAND_O - dist(th)) / TOTAL_SPAN));
+        }
+
+        var THETA_OUTER = thetaFor(BAND_O);
+        var THETA_INNER = thetaFor(BAND_I);
+        var ARM_PLAY_DROP_THRESHOLD = THETA_OUTER - 2.5;
   
         /* =========================================================================
            HTMLAudioElement + Web Audio API (Vinyl Crackle)
@@ -1222,11 +1227,141 @@ export function initializeMusicBox(musicRoot) {
           }
         }
 
+        var armDragPointerId = null;
+        var armDragActive = false;
+        var armDragStartX = 0;
+        var armDragStartY = 0;
+        var armDragStartAngle = 0;
+        var armDragStartTheta = REST;
+        var armDragTargetTheta = REST;
+        var armDragDropOverDisc = false;
+        var armSuppressClickUntil = 0;
+
         if (arm) {
+          function normalizeArmDeltaDeg(delta) {
+            var d = delta;
+            while (d > 180) d -= 360;
+            while (d <= -180) d += 360;
+            return d;
+          }
+          function armSvgPoint(event) {
+            var svgEl = arm.ownerSVGElement;
+            if (!svgEl) return null;
+            if (typeof svgEl.getScreenCTM === 'function') {
+              var ctm = svgEl.getScreenCTM();
+              if (ctm && typeof ctm.inverse === 'function') {
+                var inv = ctm.inverse();
+                var x = event.clientX * inv.a + event.clientY * inv.c + inv.e;
+                var y = event.clientX * inv.b + event.clientY * inv.d + inv.f;
+                if (isFinite(x) && isFinite(y)) return { x: x, y: y };
+              }
+            }
+            var rect = svgEl.getBoundingClientRect();
+            if (!rect.width || !rect.height) return null;
+            return {
+              x: ((event.clientX - rect.left) / rect.width) * 600,
+              y: ((event.clientY - rect.top) / rect.height) * 600
+            };
+          }
+          function armPointerAngle(event) {
+            var pt = armSvgPoint(event);
+            if (!pt) return null;
+            var baseAngle = Math.atan2(DY0, DX0);
+            var ptrAngle = Math.atan2(pt.y - PY, pt.x - PX);
+            return normalizeArmDeltaDeg((ptrAngle - baseAngle) * 180 / Math.PI);
+          }
           function toggleArmPlayback(event) {
             event.stopPropagation();
+            if (performance.now() < armSuppressClickUntil) {
+              armSuppressClickUntil = 0;
+              return;
+            }
             if (!swapping) setPlaying(!playing);
           }
+          function onArmPointerDown(event) {
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            if (tracks.length === 0 || swapping || armDragPointerId !== null) return;
+            var startAngle = armPointerAngle(event);
+            if (startAngle === null) return;
+            event.stopPropagation();
+            armDragPointerId = event.pointerId;
+            armDragActive = false;
+            armDragStartX = event.clientX;
+            armDragStartY = event.clientY;
+            armDragStartAngle = startAngle;
+            armDragStartTheta = armTheta;
+            armDragTargetTheta = armTheta;
+            armDragDropOverDisc = armTheta >= ARM_PLAY_DROP_THRESHOLD;
+            try { arm.setPointerCapture(event.pointerId); } catch (err) {}
+          }
+          function onArmPointerMove(event) {
+            if (event.pointerId !== armDragPointerId) return;
+            var curAngle = armPointerAngle(event);
+            if (curAngle === null) return;
+            var deltaAngle = normalizeArmDeltaDeg(curAngle - armDragStartAngle);
+            if (!armDragActive) {
+              var moveDist = Math.hypot(event.clientX - armDragStartX, event.clientY - armDragStartY);
+              var threshold = event.pointerType === 'touch' ? 10 : 7;
+              if (moveDist < threshold && Math.abs(deltaAngle) < 1.2) return;
+              armDragActive = true;
+              armSuppressClickUntil = 0;
+              isSeekingProgress = true;
+              if (settled) lifted();
+              if (mutedUntilNeedleLands) {
+                playRequest += 1;
+                audioEl.pause();
+                audioEl.muted = false;
+                mutedUntilNeedleLands = false;
+              }
+              arm.classList.add('is-dragging');
+              if (deck) deck.classList.add('is-arm-dragging');
+              if (musicProgress) musicProgress.classList.add('is-seeking');
+              ensureLoop();
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            var nextTheta = Math.min(THETA_INNER, Math.max(REST, armDragStartTheta + deltaAngle));
+            armDragTargetTheta = nextTheta;
+            armDragDropOverDisc = nextTheta >= ARM_PLAY_DROP_THRESHOLD;
+            var ratio = progressFromTheta(nextTheta);
+            seekPreviewRatio = ratio;
+            var dur = getTrackDuration();
+            renderProgress(ratio * dur, dur, true);
+            updateProgressHoverUI(armDragDropOverDisc, armDragDropOverDisc ? ratio : 0);
+          }
+          function finishArmDrag(event, commit) {
+            if (event.pointerId !== armDragPointerId) return;
+            try { arm.releasePointerCapture(event.pointerId); } catch (err) {}
+            armDragPointerId = null;
+            if (!armDragActive) return;
+            event.preventDefault();
+            event.stopPropagation();
+            armSuppressClickUntil = performance.now() + 260;
+            armDragActive = false;
+            isSeekingProgress = false;
+            arm.classList.remove('is-dragging');
+            if (deck) deck.classList.remove('is-arm-dragging');
+            if (musicProgress) musicProgress.classList.remove('is-seeking');
+            updateProgressHoverUI(false, 0);
+            if (commit) {
+              if (armDragDropOverDisc) {
+                var dropRatio = progressFromTheta(armDragTargetTheta);
+                seekToRatio(dropRatio);
+                if (!playing) setPlaying(true);
+              } else if (playing) {
+                setPlaying(false);
+              } else {
+                renderProgress(elapsed, getTrackDuration(), true);
+              }
+            } else {
+              renderProgress(elapsed, getTrackDuration(), true);
+            }
+            ensureLoop();
+          }
+          arm.addEventListener('pointerdown', onArmPointerDown);
+          arm.addEventListener('pointermove', onArmPointerMove);
+          arm.addEventListener('pointerup', function (event) { finishArmDrag(event, true); });
+          arm.addEventListener('pointercancel', function (event) { finishArmDrag(event, false); });
           arm.addEventListener('click', toggleArmPlayback);
           arm.addEventListener('keydown', function (event) {
             if (event.code !== 'Enter' && event.code !== 'Space') return;
@@ -2529,31 +2664,33 @@ export function initializeMusicBox(musicRoot) {
               drawProgressVisual();
             }
           }
-          var target = activePlay ? thetaFor(needleD(p)) : REST;
+          var target = armDragActive ? armDragTargetTheta : (activePlay ? thetaFor(needleD(p)) : REST);
           var diff = target - armTheta;
           if (Math.abs(diff) < 0.04) {
             armTheta = target;
           } else {
-            var rate = activePlay ? 3.8 : (swapping ? 7.2 : 5.2);
+            var rate = armDragActive ? 28 : (activePlay ? 3.8 : (swapping ? 7.2 : 5.2));
             var stepArm = diff * (1 - Math.exp(-dt * rate));
-            var minStep = (activePlay ? 3.5 : (swapping ? 11.0 : 7.5)) * dt;
+            var minStep = (armDragActive ? 0 : (activePlay ? 3.5 : (swapping ? 11.0 : 7.5))) * dt;
             if (Math.abs(stepArm) < minStep) {
               stepArm = Math.sign(diff) * Math.min(Math.abs(diff), minStep);
             }
             armTheta += stepArm;
           }
   
-          var near = activePlay && Math.abs(target - armTheta) < 0.35 && (settled || audioReady);
+          var near = !armDragActive && activePlay && Math.abs(target - armTheta) < 0.35 && (settled || audioReady);
           if (near && !settled) landed();
-          else if (!activePlay && settled) lifted();
+          else if ((!activePlay || armDragActive) && settled) lifted();
   
-          /* Lift while traversing, swapping, or waiting for audio buffer before needle drop */
-          var liftT = activePlay
-            ? ((!settled && !audioReady && Math.abs(diff) < 1.5)
-                ? 0.55
-                : Math.min(1, Math.max(0, (Math.abs(diff) - 0.35) / 5)))
-            : ((Math.abs(diff) > 1.2 || swapping) ? 1 : 0.22);
-          lift += (liftT - lift) * (1 - Math.exp(-dt * (activePlay ? 7.5 : 9.5)));
+          /* Lift visibly higher while dragging, or lift while traversing / swapping / buffering */
+          var liftT = armDragActive
+            ? 1.15
+            : (activePlay
+                ? ((!settled && !audioReady && Math.abs(diff) < 1.5)
+                    ? 0.55
+                    : Math.min(1, Math.max(0, (Math.abs(diff) - 0.35) / 5)))
+                : ((Math.abs(diff) > 1.2 || swapping) ? 1 : 0.22));
+          lift += (liftT - lift) * (1 - Math.exp(-dt * (armDragActive ? 14 : (activePlay ? 7.5 : 9.5))));
   
           arm.style.transform = 'rotate(' + armTheta.toFixed(3) + 'deg)';
           armSh.style.transform =
@@ -2561,7 +2698,7 @@ export function initializeMusicBox(musicRoot) {
             'rotate(' + armTheta.toFixed(3) + 'deg)';
           armSh.setAttribute('opacity', (0.30 - lift * 0.12).toFixed(3));
 
-          var isIdle = !activePlay && !swapping && !settled
+          var isIdle = !activePlay && !swapping && !settled && !armDragActive
             && Math.abs(omega) < 0.05
             && Math.abs(target - armTheta) < 0.04
             && Math.abs(liftT - lift) < 0.005
@@ -2606,6 +2743,7 @@ export function initializeMusicBox(musicRoot) {
           var data = event.detail || {};
           if (data.type === "hakune-music-dispose") {
             releaseNextAudio();
+            discCover.dispose();
             disposed = true;
             clearSwapTimers();
             lifted();
