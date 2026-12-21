@@ -559,13 +559,20 @@ function renderMotes(ctx, motes, glintSprites, photoPageRects, now, scrollX, scr
   return { x: left, y: top, w: Math.max(0, right - left), h: Math.max(0, bottom - top) };
 }
 
-export function CursorTrail({ themeMode = "light" }) {
+export function CursorTrail({ themeMode = "light", trailEnabled = true }) {
   const canvasRef = useRef(null);
   const themeModeRef = useRef(themeMode);
+  const trailEnabledRef = useRef(trailEnabled);
+  const onTrailEnabledChangeRef = useRef(null);
 
   useEffect(() => {
     themeModeRef.current = themeMode;
   }, [themeMode]);
+
+  useEffect(() => {
+    trailEnabledRef.current = trailEnabled;
+    onTrailEnabledChangeRef.current?.(trailEnabled);
+  }, [trailEnabled]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -713,7 +720,7 @@ export function CursorTrail({ themeMode = "light" }) {
         ),
       );
       if (enteringPhoto) {
-        if (!pointInsideAnyRect(hit.x, hit.y, cachedPhotoRects)) {
+        if (trailEnabledRef.current && !pointInsideAnyRect(hit.x, hit.y, cachedPhotoRects)) {
           lastPhotoRectScanTime = 0;
         }
         waterRippleEngine.triggerRipple(
@@ -870,13 +877,18 @@ export function CursorTrail({ themeMode = "light" }) {
               const invJump = 1 / scrollJump;
               lastVelocityX = (targetPageX - prevPageX) * invJump * scrollSpeed;
               lastVelocityY = (targetPageY - prevPageY) * invJump * scrollSpeed;
-              pendingSamples.push({
-                x: targetPageX,
-                y: targetPageY,
-                vx: lastVelocityX,
-                vy: lastVelocityY,
-                speed: scrollSpeed,
-              });
+              if (trailEnabledRef.current) {
+                pendingSamples.push({
+                  x: targetPageX,
+                  y: targetPageY,
+                  vx: lastVelocityX,
+                  vy: lastVelocityY,
+                  speed: scrollSpeed,
+                });
+              } else {
+                trailAnchor = { x: targetPageX, y: targetPageY };
+                moteDistanceAccumulator = 0;
+              }
               lastMoveTime = now;
             }
           }
@@ -894,15 +906,16 @@ export function CursorTrail({ themeMode = "light" }) {
         lastDirtyRect = null;
       }
 
+      const hasMaskedMotes = motes.some((item) => item.layer !== "portal");
       if (
-        (pendingSamples.length > 0 || motes.length > 0)
+        ((trailEnabledRef.current && pendingSamples.length > 0) || hasMaskedMotes)
         && (lastPhotoRectScanTime === 0 || now - lastPhotoRectScanTime >= PHOTO_RECT_CACHE_TTL_MS)
       ) {
         cachedPhotoRects = collectVisiblePhotoPageRects(scrollX, scrollY, width, height);
         lastPhotoRectScanTime = now;
       }
 
-      if (pendingSamples.length > 0 && !pointerSuppressed) {
+      if (trailEnabledRef.current && pendingSamples.length > 0 && !pointerSuppressed) {
         const palette = currentPalette();
         const baseStep = MOTE_SPAWN_DISTANCE_PX + photoDepth * 5;
         const sampled = sampleTrailPath(
@@ -951,7 +964,7 @@ export function CursorTrail({ themeMode = "light" }) {
         );
       }
 
-      const depthSettling = Math.abs(desiredPhotoDepth - photoDepth) > 0.01;
+      const depthSettling = trailEnabledRef.current && Math.abs(desiredPhotoDepth - photoDepth) > 0.01;
       if (pendingSamples.length > 0 || motes.length > 0 || scrollDirty || depthSettling) {
         frameId = window.requestAnimationFrame(renderFrame);
       } else {
@@ -1047,13 +1060,15 @@ export function CursorTrail({ themeMode = "light" }) {
             const inv = 1 / dist;
             lastVelocityX = dx * inv * batchSpeed;
             lastVelocityY = dy * inv * batchSpeed;
-            pendingSamples.push({
-              x: pt.x,
-              y: pt.y,
-              vx: lastVelocityX,
-              vy: lastVelocityY,
-              speed: batchSpeed,
-            });
+            if (trailEnabledRef.current) {
+              pendingSamples.push({
+                x: pt.x,
+                y: pt.y,
+                vx: lastVelocityX,
+                vy: lastVelocityY,
+                speed: batchSpeed,
+              });
+            }
             runX = pt.x;
             runY = pt.y;
           }
@@ -1147,9 +1162,14 @@ export function CursorTrail({ themeMode = "light" }) {
         lastVelocityX = 0;
         lastVelocityY = 0;
         moteDistanceAccumulator = 0;
+      } else if (!trailEnabledRef.current) {
+        trailAnchor = { x: targetPageX, y: targetPageY };
+        moteDistanceAccumulator = 0;
       }
 
-      ensureLoop();
+      if (trailEnabledRef.current || motes.length > 0 || scrollDirty) {
+        ensureLoop();
+      }
     };
 
     const handleScroll = () => {
@@ -1181,6 +1201,16 @@ export function CursorTrail({ themeMode = "light" }) {
       }
     });
 
+    onTrailEnabledChangeRef.current = (nextEnabled) => {
+      pendingSamples.length = 0;
+      moteDistanceAccumulator = 0;
+      trailAnchor = { x: targetPageX, y: targetPageY };
+      if (nextEnabled) {
+        photoDepth = targetOverPhoto ? 1 : 0;
+        lastPhotoRectScanTime = 0;
+      }
+    };
+
     setCanvasSize();
     let warmUpHandle = null;
     if (!reducedMotionQuery?.matches && deviceEnv.hoverCapable) {
@@ -1201,6 +1231,7 @@ export function CursorTrail({ themeMode = "light" }) {
     reducedMotionQuery?.addEventListener?.("change", handleMotionOrPointerChange);
 
     return () => {
+      onTrailEnabledChangeRef.current = null;
       if (warmUpHandle) {
         if (warmUpHandle.type === "idle") window.cancelIdleCallback?.(warmUpHandle.id);
         else window.clearTimeout(warmUpHandle.id);

@@ -1046,7 +1046,7 @@ export function App() {
         paused={activeIndex !== null}
         isStudioPreview={isStudioPreview}
       />
-      {!isStudioPreview && deviceEnv.hoverCapable && cursorTrailEnabled && <CursorTrail themeMode={baseThemeMode} />}
+      {!isStudioPreview && deviceEnv.hoverCapable && <CursorTrail themeMode={baseThemeMode} trailEnabled={cursorTrailEnabled} />}
       {!isStudioPreview && deviceEnv.hoverCapable && isGlassTheme && (
         <GlassTextGlow enabled={isGlassTheme} routeKey={`${route.page}-${route.id || ""}-${activeIndex !== null ? "lightbox" : "page"}`} />
       )}
