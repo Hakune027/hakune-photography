@@ -6,7 +6,9 @@
   <title>HAKUNE ARCHIVE — 音乐盒</title>
   <script>
     try {
-      if (localStorage.getItem("hakune-theme-mode-v2") === "dark") {
+      const mode = localStorage.getItem("hakune-theme-mode-v2");
+      if (mode === "glass") document.documentElement.dataset.glassTheme = "true";
+      if (mode === "dark" || mode === "glass") {
         document.documentElement.dataset.themeMode = "dark";
       }
     } catch {}
@@ -2406,6 +2408,155 @@
       }
     }
 
+
+    :root[data-glass-theme="true"] {
+      --bg-paper: var(--paper, #141920);
+      --glass-solid: #161e27;
+      --bg-surface: rgba(22, 31, 42, 0.56);
+      --bg-hover: rgba(38, 52, 68, 0.52);
+      --border-hairline: rgba(196, 214, 232, 0.14);
+      --border-strong: rgba(196, 214, 232, 0.24);
+      --text-primary: var(--ink, #e0ddd6);
+      --text-secondary: var(--muted, #98a2ac);
+      --text-muted: #7c8996;
+      --drawer-surface: rgba(20, 29, 40, 0.66);
+      --drawer-surface-mid: rgba(16, 23, 32, 0.72);
+      --drawer-surface-deep: rgba(12, 18, 26, 0.78);
+      --drawer-text: #e6eaee;
+      --drawer-muted: #a2aeb9;
+      --plinth-top: rgba(28, 39, 52, 0.56);
+      --plinth-middle: rgba(19, 27, 37, 0.62);
+      --plinth-bottom: rgba(13, 19, 27, 0.70);
+      --platter-well-light: rgba(14, 20, 28, 0.58);
+      --platter-well-middle: rgba(22, 31, 42, 0.52);
+      --platter-well-deep: rgba(9, 14, 20, 0.72);
+      --plinth-edge: rgba(176, 199, 220, 0.24);
+      --platter-edge: rgba(176, 199, 220, 0.28);
+      --plinth-highlight: rgba(222, 236, 248, 0.34);
+      --plinth-control: rgba(20, 29, 40, 0.68);
+      --plinth-control-edge: rgba(178, 198, 218, 0.26);
+      --plinth-metal: #33404d;
+      --plinth-metal-edge: #58697a;
+      --platter-metal-deep: #2c3743;
+      --platter-metal-light: #5a6876;
+      --platter-metal-mid: #3c4855;
+      --platter-metal-bright: #768594;
+      --platter-metal-shadow: #222b35;
+      --platter-metal-soft: #495663;
+      --platter-metal-edge: #4c5b6a;
+      --rpm-ink: #cbd6e0;
+      --rpm-muted: #96a4b2;
+      --rpm-active: #edf2f6;
+    }
+
+    :root[data-glass-theme="true"] .drop-veil {
+      background: var(--drawer-surface);
+      -webkit-backdrop-filter: blur(22px) saturate(130%);
+      backdrop-filter: blur(22px) saturate(130%);
+    }
+
+    :root[data-glass-theme="true"] .turntable-deck::before {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      pointer-events: none;
+      left: calc(100% * -24 / 600);
+      top: calc(100% * -22 / 600);
+      width: calc(100% * 664 / 600);
+      height: calc(100% * 644 / 600);
+      border-radius: calc(100% * 22 / 664) / calc(100% * 22 / 644);
+      -webkit-backdrop-filter: blur(24px) saturate(128%);
+      backdrop-filter: blur(24px) saturate(128%);
+      box-shadow: inset 0 1px 1px var(--plinth-highlight), inset 0 -1px 1px var(--plinth-edge);
+    }
+
+    :root[data-glass-theme="true"] .platter-base {
+      background:
+        radial-gradient(circle at 50% 50%, transparent 93.2%, rgba(12, 21, 31, 0.42) 94.2%, rgba(255, 255, 255, 0.35) 95.1%, rgba(12, 21, 31, 0.35) 96.2%, transparent 97.4%),
+        repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.25) 0deg 1.1deg, rgba(20, 30, 42, 0.35) 1.1deg 2.5deg),
+        conic-gradient(
+          from 25deg,
+          var(--platter-metal-deep),
+          var(--platter-metal-light),
+          var(--platter-metal-mid),
+          var(--platter-metal-bright),
+          var(--platter-metal-shadow),
+          var(--platter-metal-soft),
+          var(--platter-metal-deep)
+        );
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.85),
+        inset 0 -3px 7px rgba(0, 0, 0, 0.38),
+        0 5px 12px rgba(12, 21, 31, 0.28),
+        0 0 0 1.2px var(--platter-metal-edge);
+    }
+
+    :root[data-glass-theme="true"] .platter-mat-ring {
+      background:
+        radial-gradient(circle at 50% 50%, #272d34 0%, #20262d 34%, #191f26 34.4%, #21272f 68%, #181e24 98%, #10151a 100%);
+    }
+
+    :root[data-glass-theme="true"] .spindle-cap {
+      background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, #e1e7ec 32%, #93a0ad 68%, #3c4855 100%);
+    }
+
+    :root[data-glass-theme="true"] .music-drawer {
+      --text-primary: var(--drawer-text);
+      --text-muted: var(--drawer-muted);
+      --index-rule: var(--border-hairline);
+      -webkit-backdrop-filter: blur(22px) saturate(130%);
+      backdrop-filter: blur(22px) saturate(130%);
+      box-shadow: 5px 8px 16px rgba(7, 23, 35, 0.16), inset 0 1px 0 var(--plinth-highlight);
+    }
+
+    :root[data-glass-theme="true"] .music-progress-hover {
+      background: var(--drawer-surface);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    :root[data-glass-theme="true"] .track-cover-thumb {
+      background: color-mix(in srgb, var(--index-ink) 5%, var(--bg-surface));
+    }
+
+    :root[data-glass-theme="true"] .track-cover-thumb::after {
+      background: var(--bg-surface);
+    }
+
+    :root[data-glass-theme="true"] .collection-cover-thumb::before {
+      background:
+        radial-gradient(circle at 50% 50%, var(--bg-surface) 0 8%, var(--index-accent) 8.5% 26%, #12171d 27% 30%, transparent 30.5%),
+        repeating-radial-gradient(circle, transparent 0 1px, rgba(255, 255, 255, 0.12) 1px 2px),
+        conic-gradient(from 15deg, #171c22, #505d69 42deg, #171c22 75deg, #303a44 130deg, #171c22 180deg, #404c58 250deg, #171c22 360deg);
+      border: 1px solid rgba(114, 134, 152, 0.45);
+    }
+
+    :root[data-glass-theme="true"] .collection-sleeve {
+      background: var(--bg-surface);
+    }
+
+    :root[data-glass-theme="true"] .collection-sleeve-empty {
+      background:
+        radial-gradient(circle at 50% 50%, var(--index-accent) 0 11%, transparent 12%),
+        radial-gradient(circle at 50% 50%, transparent 0 36%, var(--index-rule) 37% 41%, transparent 42%),
+        radial-gradient(circle at 50% 50%, transparent 0 60%, var(--index-soft-rule) 61% 65%, transparent 66%),
+        color-mix(in srgb, var(--index-ink) 4%, var(--bg-surface));
+    }
+
+    :root[data-glass-theme="true"] .collection-btn.is-cover-moving .collection-sleeve::after {
+      background: var(--bg-surface);
+    }
+
+    :root[data-glass-theme="true"] #plinthShadow feDropShadow { flood-color: #071723; }
+    :root[data-glass-theme="true"] #tonearmRestPost circle[r="6.8"] { fill: #2c3743; }
+    :root[data-glass-theme="true"] #tonearmRestPost path { fill: #1f2831; stroke: #738496; }
+
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      :root[data-glass-theme="true"] .turntable-deck::before,
+      :root[data-glass-theme="true"] :is(.music-drawer, .drop-veil, .music-progress-hover) {
+        background-color: color-mix(in srgb, var(--drawer-surface) 18%, var(--glass-solid));
+      }
+    }
   </style>
 </head>
 <body>

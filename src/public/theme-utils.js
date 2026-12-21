@@ -34,7 +34,7 @@ export function resolveThemeTokens(theme = {}, mode = "light") {
     motionSeconds: theme.motionSeconds || 60,
   };
 
-  if (mode !== "dark") return light;
+  if (mode !== "dark" && mode !== "glass") return light;
 
   return {
     paper: theme.darkPaper || "#1b1a18",

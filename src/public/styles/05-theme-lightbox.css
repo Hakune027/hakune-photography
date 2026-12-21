@@ -120,12 +120,19 @@ body,
 .site-preference-controls {
   position: absolute;
   z-index: 84;
-  top: 17px;
+  top: 0;
+  bottom: 0;
   right: 3.2vw;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: flex-end;
   gap: 8px;
+  padding-top: 17px;
+  pointer-events: none;
+}
+
+.site-preference-controls > * {
+  pointer-events: auto;
 }
 
 .site-preference-controls .language-switcher,
@@ -142,7 +149,7 @@ body,
 }
 
 .preference-menu {
-  position: relative;
+  position: static;
   flex: 0 0 auto;
 }
 
@@ -177,7 +184,7 @@ body,
 
 .preference-menu__panel {
   position: absolute;
-  top: calc(100% + 8px);
+  top: 100%;
   right: 0;
   z-index: 90;
   display: grid;
@@ -330,7 +337,7 @@ body,
 
 @media (max-width: 960px) {
   .site-preference-controls {
-    top: 14px;
+    padding-top: 14px;
     right: 16px;
     gap: 6px;
   }
@@ -343,7 +350,7 @@ body,
 
 @media (max-width: 640px) {
   .site-preference-controls {
-    top: 9px;
+    padding-top: 9px;
     right: 10px;
     gap: 5px;
   }

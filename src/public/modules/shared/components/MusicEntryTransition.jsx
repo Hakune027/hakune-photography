@@ -15,12 +15,53 @@ function strokeDisc(ctx, cx, cy, radius, progress, accent) {
   ctx.stroke();
 }
 
-export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "#b83b32", onStart, onCover, onComplete }) {
+const GLASS_BOKEH = [
+  [0.14, 0.34, 0.19, "rgba(116, 168, 206, 0.13)"],
+  [0.82, 0.28, 0.22, "rgba(218, 178, 130, 0.10)"],
+  [0.36, 0.72, 0.16, "rgba(218, 182, 138, 0.08)"],
+  [0.72, 0.76, 0.24, "rgba(104, 152, 192, 0.11)"],
+];
+
+function drawGlassBackdrop(ctx, width, height) {
+  const sky = ctx.createLinearGradient(0, 0, 0, height);
+  sky.addColorStop(0, "#0b111a");
+  sky.addColorStop(0.48, "#121d2a");
+  sky.addColorStop(0.68, "#162332");
+  sky.addColorStop(1, "#0c141f");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, width, height);
+
+  const unit = Math.max(width, height);
+  for (const [nx, ny, nr, color] of GLASS_BOKEH) {
+    const gx = width * nx;
+    const gy = height * ny;
+    const gr = unit * nr;
+    const orb = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+    orb.addColorStop(0, color);
+    orb.addColorStop(1, "rgba(18, 29, 42, 0)");
+    ctx.fillStyle = orb;
+    ctx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+  }
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(176, 199, 220, 0.08)";
+  ctx.lineWidth = 1;
+  for (const ratio of [0.17, 0.46, 0.81]) {
+    const x = Math.round(width * ratio) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function MusicEntryTransition({ transition, glassTheme = false, paper = "#f6f5f0", accent = "#b83b32", onStart, onCover, onComplete }) {
   const canvasRef = useRef(null);
   const callbacksRef = useRef({ onStart, onCover, onComplete });
-  const colorsRef = useRef({ paper, accent });
+  const colorsRef = useRef({ glassTheme, paper, accent });
   callbacksRef.current = { onStart, onCover, onComplete };
-  colorsRef.current = { paper, accent };
+  colorsRef.current = { glassTheme, paper, accent };
 
   useEffect(() => {
     if (!transition) return undefined;
@@ -51,6 +92,27 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
     let cy = 0;
     let radius = 0;
     let farthestCorner = 0;
+    let backdropCanvas = null;
+    let backdropWidth = 0;
+    let backdropHeight = 0;
+
+    const blitGlassBackdrop = () => {
+      const pixelWidth = canvas.width;
+      const pixelHeight = canvas.height;
+      if (!backdropCanvas) backdropCanvas = document.createElement("canvas");
+      if (backdropWidth !== pixelWidth || backdropHeight !== pixelHeight) {
+        backdropCanvas.width = pixelWidth;
+        backdropCanvas.height = pixelHeight;
+        backdropWidth = pixelWidth;
+        backdropHeight = pixelHeight;
+        const backdropCtx = backdropCanvas.getContext("2d");
+        if (backdropCtx) {
+          backdropCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          drawGlassBackdrop(backdropCtx, width, height);
+        }
+      }
+      ctx.drawImage(backdropCanvas, 0, 0, width, height);
+    };
 
     const updateFarthestCorner = () => {
       const spanWidth = Math.max(width, window.innerWidth);
@@ -183,16 +245,29 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
         const outerRadius = radius + expansion;
 
         // Expand a paper annulus inward and outward from the traced vinyl edge.
-        ctx.fillStyle = colorsRef.current.paper;
-        ctx.beginPath();
-        ctx.arc(cx, cy, outerRadius, 0, TAU);
-        ctx.fill();
-        if (innerRadius > 0) {
-          ctx.globalCompositeOperation = "destination-out";
+        if (colorsRef.current.glassTheme) {
+          ctx.save();
           ctx.beginPath();
-          ctx.arc(cx, cy, innerRadius, 0, TAU);
+          ctx.arc(cx, cy, outerRadius, 0, TAU);
+          if (innerRadius > 0) {
+            ctx.moveTo(cx + innerRadius, cy);
+            ctx.arc(cx, cy, innerRadius, 0, TAU);
+          }
+          ctx.clip("evenodd");
+          blitGlassBackdrop();
+          ctx.restore();
+        } else {
+          ctx.fillStyle = colorsRef.current.paper;
+          ctx.beginPath();
+          ctx.arc(cx, cy, outerRadius, 0, TAU);
           ctx.fill();
-          ctx.globalCompositeOperation = "source-over";
+          if (innerRadius > 0) {
+            ctx.globalCompositeOperation = "destination-out";
+            ctx.beginPath();
+            ctx.arc(cx, cy, innerRadius, 0, TAU);
+            ctx.fill();
+            ctx.globalCompositeOperation = "source-over";
+          }
         }
         ctx.strokeStyle = colorsRef.current.accent;
         ctx.lineWidth = 1.5;
@@ -208,8 +283,12 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
         const revealElapsed = elapsed - coverAt;
         const pageProgress = ease((revealElapsed - revealDelay) / 690);
         ctx.globalAlpha = 1 - pageProgress;
-        ctx.fillStyle = colorsRef.current.paper;
-        ctx.fillRect(0, 0, width, height);
+        if (colorsRef.current.glassTheme) {
+          blitGlassBackdrop();
+        } else {
+          ctx.fillStyle = colorsRef.current.paper;
+          ctx.fillRect(0, 0, width, height);
+        }
         ctx.globalAlpha = 1;
 
         // Hold the traced ring over the fading paper until the turntable has appeared.
@@ -234,6 +313,10 @@ export function MusicEntryTransition({ transition, paper = "#f6f5f0", accent = "
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
       ctx.clearRect(0, 0, width, height);
+      if (backdropCanvas) {
+        backdropCanvas.width = backdropCanvas.height = 0;
+        backdropCanvas = null;
+      }
     };
   }, [transition]);
 

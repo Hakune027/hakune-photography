@@ -41,6 +41,7 @@ test("preference normalizers keep only supported values", () => {
   assert.equal(normalizeLanguage("ja"), "ja");
   assert.equal(normalizeLanguage("en"), "zh");
   assert.equal(normalizeThemeMode("dark"), "dark");
+  assert.equal(normalizeThemeMode("glass"), "glass");
   assert.equal(normalizeThemeMode("system"), "light");
   assert.equal(documentLanguage("ja"), "ja");
   assert.equal(documentLanguage("zh"), "zh-CN");

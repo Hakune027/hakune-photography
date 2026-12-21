@@ -43,7 +43,7 @@ export function prefetchMusicBoxTemplate() {
 
 const EMPTY_LIST = Object.freeze([]);
 
-export function MusicBoxPage({ tracks = EMPTY_LIST, collections = EMPTY_LIST, active = false, entryPhase = "all", themeMode = "light", language = "zh", onControlSound }) {
+export function MusicBoxPage({ tracks = EMPTY_LIST, collections = EMPTY_LIST, active = false, entryPhase = "all", themeMode = "light", glassTheme = false, language = "zh", onControlSound }) {
   const hostRef = useRef(null);
   const rootRef = useRef(null);
   const initializedRef = useRef(false);
@@ -64,7 +64,8 @@ export function MusicBoxPage({ tracks = EMPTY_LIST, collections = EMPTY_LIST, ac
       const root = hostRef.current.shadowRoot || hostRef.current.attachShadow({ mode: "open" });
       const styles = parsed.querySelector("style")?.textContent || "";
       const scopedStyles = styles
-        .replace(':root[data-theme-mode="dark"]', ':host([data-theme-mode="dark"])')
+        .replaceAll(':root[data-glass-theme="true"]', ':host([data-glass-theme="true"])')
+        .replaceAll(':root[data-theme-mode="dark"]', ':host([data-theme-mode="dark"])')
         .replaceAll(":root", ":host")
         .replaceAll("html:not(.music-motion-ready)", ":host(:not(.music-motion-ready))");
       const fullStyleText = `:host { display:block; position:fixed; inset:0; z-index:50; color-scheme:light; container-type:inline-size; } :host([hidden]) { display:none; }\n${scopedStyles}`;
@@ -134,6 +135,8 @@ export function MusicBoxPage({ tracks = EMPTY_LIST, collections = EMPTY_LIST, ac
     ref={hostRef}
     className="music-box-host"
     data-theme-mode={themeMode}
+    data-glass-theme={glassTheme ? "true" : undefined}
+    style={{ colorScheme: themeMode }}
     hidden={!active}
     aria-hidden={!active}
   />;

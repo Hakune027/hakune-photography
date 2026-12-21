@@ -1653,7 +1653,7 @@ html {
   }
 
   .site-preference-controls {
-    top: 9px;
+    padding-top: 9px;
     right: var(--mobile-gutter);
   }
 

@@ -28,7 +28,7 @@ import {
 } from "./public/route-utils";
 import { removePhotoShareParam, sharedPhotoIdFromSearch } from "./public/share-utils";
 import {
-  AmbientField, ClickFireworks, CursorTrail, FooterMascot, LanguageSwitcher, MobileDesktopNotice,
+  AmbientField, ClickFireworks, CursorTrail, FooterMascot, GlassTextGlow, LanguageSwitcher, MobileDesktopNotice,
   MusicEntryTransition, PageTransitionWipe, PreferenceMenu, SeasonalAtmosphere,
   allowPrefetch, useDeviceEnvironment, useInteractionSound,
 } from "./public/modules/shared/index.js";
@@ -53,7 +53,9 @@ import {
   PUBLIC_MOBILE_NOTICE_DISMISSED_STORAGE_KEY,
   PUBLIC_SEASON_EFFECT_LAST_CUSTOM_KEY,
   PUBLIC_SEASON_EFFECT_STORAGE_KEY,
+  PUBLIC_THEME_MODES,
   PUBLIC_THEME_STORAGE_KEY,
+  resolveBaseThemeMode,
   documentLanguage,
   readReadingProgress,
   readStoredChoice,
@@ -83,7 +85,7 @@ export function App() {
   const lastBrowsedPhotoRef = useRef(null);
   const [previewCollectionId, setPreviewCollectionId] = useState(null);
   const [language, setLanguage] = useState(() => readStoredChoice(PUBLIC_LANGUAGE_STORAGE_KEY, ["zh", "ja"], "zh"));
-  const [themeMode, setThemeMode] = useState(() => readStoredChoice(PUBLIC_THEME_STORAGE_KEY, ["light", "dark"], "light"));
+  const [themeMode, setThemeMode] = useState(() => readStoredChoice(PUBLIC_THEME_STORAGE_KEY, PUBLIC_THEME_MODES, "light"));
   const [clickEffectEnabled, setClickEffectEnabled] = useState(() => readStoredChoice(PUBLIC_CLICK_EFFECT_STORAGE_KEY, ["on", "off"], "on") === "on");
   const toggleClickEffect = useCallback(() => {
     setClickEffectEnabled((current) => {
@@ -135,6 +137,8 @@ export function App() {
   }, []);
   const showMobileNotice = !isStudioPreview && (deviceEnv.isPhone || deviceEnv.isTablet) && !mobileNoticeDismissed;
   const { soundEnabled, toggleSound, playSound, stopSound, playTransitionSound, handleSoundClick, handleSoundChange } = useInteractionSound({ preview: isStudioPreview, volumes: content.site.soundVolumes, legacyVolume: content.site.soundVolume });
+  const baseThemeMode = resolveBaseThemeMode(themeMode);
+  const isGlassTheme = themeMode === "glass";
   const resolvedTheme = useMemo(() => resolveThemeTokens(content.theme, themeMode), [content.theme, themeMode]);
 
   const visibleCollections = useMemo(() => {
@@ -489,15 +493,17 @@ export function App() {
 
     writeStoredValue(PUBLIC_THEME_STORAGE_KEY, mode);
 
-    root.dataset.themeMode = mode;
-    root.style.colorScheme = mode;
+    root.dataset.themeMode = baseThemeMode;
+    if (isGlassTheme) root.dataset.glassTheme = "true";
+    else delete root.dataset.glassTheme;
+    root.style.colorScheme = baseThemeMode;
     root.style.setProperty("--paper", resolvedTheme.paper);
     root.style.setProperty("--ink", resolvedTheme.ink);
     root.style.setProperty("--muted", resolvedTheme.muted);
     root.style.setProperty("--accent", resolvedTheme.accent);
     root.style.setProperty("--ambient-opacity", String(resolvedTheme.ambientOpacity));
     root.style.setProperty("--ambient-duration", `${resolvedTheme.motionSeconds}s`);
-  }, [themeMode, resolvedTheme]);
+  }, [themeMode, baseThemeMode, isGlassTheme, resolvedTheme]);
 
   useEffect(() => {
     const customTitle = String(content.site.browserTitle || "").trim();
@@ -1016,6 +1022,7 @@ export function App() {
 
   const contactEmail = String(content.site.contactEmail || "2228055359@qq.com").trim();
   const themeStyle = {
+    colorScheme: baseThemeMode,
     "--paper": resolvedTheme.paper,
     "--ink": resolvedTheme.ink,
     "--muted": resolvedTheme.muted,
@@ -1025,7 +1032,7 @@ export function App() {
   };
 
   return (
-    <div className="site-shell" style={themeStyle} data-theme-mode={themeMode} onClickCapture={(event) => {
+    <div className="site-shell" style={themeStyle} data-theme-mode={baseThemeMode} data-glass-theme={isGlassTheme ? "true" : undefined} onClickCapture={(event) => {
       handleSoundClick(event, routeRef.current);
       handleInternalRouteClick(event);
     }} onChangeCapture={handleSoundChange}>
@@ -1033,20 +1040,29 @@ export function App() {
         <span className="reading-progress__track" />
         <span className="reading-progress__fill" />
       </div>
-      <AmbientField />
-      {!isStudioPreview && deviceEnv.hoverCapable && cursorTrailEnabled && <CursorTrail themeMode={themeMode} />}
+      <AmbientField
+        glassTheme={isGlassTheme}
+        routeKey={`${route.page}-${route.id || ""}`}
+        paused={activeIndex !== null}
+        isStudioPreview={isStudioPreview}
+      />
+      {!isStudioPreview && deviceEnv.hoverCapable && cursorTrailEnabled && <CursorTrail themeMode={baseThemeMode} />}
+      {!isStudioPreview && deviceEnv.hoverCapable && isGlassTheme && (
+        <GlassTextGlow enabled={isGlassTheme} routeKey={`${route.page}-${route.id || ""}-${activeIndex !== null ? "lightbox" : "page"}`} />
+      )}
       {!isStudioPreview && (
         <SeasonalAtmosphere
-          mode={seasonEffectMode}
-          themeMode={themeMode}
+          mode={isGlassTheme ? "off" : seasonEffectMode}
+          themeMode={baseThemeMode}
           settings={content.site.seasonalAtmosphere}
           paused={activeIndex !== null}
           routeKey={`${route.page}-${route.id || ""}`}
         />
       )}
-      {clickEffectEnabled && <ClickFireworks themeMode={themeMode} />}
+      {clickEffectEnabled && <ClickFireworks themeMode={baseThemeMode} />}
       <PageTransitionWipe />
       <MusicEntryTransition
+        glassTheme={isGlassTheme}
         transition={musicEntryTransition}
         paper={resolvedTheme.paper}
         accent={resolvedTheme.accent}
@@ -1079,6 +1095,7 @@ export function App() {
             onCursorTrailToggle={deviceEnv.hoverCapable ? toggleCursorTrail : undefined}
             seasonEffectMode={seasonEffectMode}
             seasonLastCustomEffect={seasonLastCustomEffect}
+            seasonDisabled={isGlassTheme}
             onSeasonEffectChange={changeSeasonEffectMode}
           />}
         </div>
@@ -1086,7 +1103,7 @@ export function App() {
 
       {musicBoxMounted && (
         <Suspense fallback={null}>
-          <MusicBoxPage tracks={content.musicTracks} collections={content.musicCollections} active={route.page === "music"} entryPhase={musicEntryPhase} themeMode={themeMode} language={language} onControlSound={() => playSound("select")} />
+          <MusicBoxPage tracks={content.musicTracks} collections={content.musicCollections} active={route.page === "music"} entryPhase={musicEntryPhase} themeMode={baseThemeMode} glassTheme={isGlassTheme} language={language} onControlSound={() => playSound("select")} />
         </Suspense>
       )}
 

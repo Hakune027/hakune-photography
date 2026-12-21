@@ -14,6 +14,7 @@ export { useDeviceEnvironment } from "./hooks/useDeviceEnvironment.js";
 export { AmbientField } from "./components/AmbientField.jsx";
 export { ClickFireworks } from "./components/ClickFireworks.jsx";
 export { CursorTrail } from "./components/CursorTrail.jsx";
+export { GlassTextGlow } from "./components/GlassTextGlow.jsx";
 export { SeasonalAtmosphere } from "./components/SeasonalAtmosphere.jsx";
 export { PageTransitionWipe } from "./components/PageTransitionWipe.jsx";
 export { MusicEntryTransition } from "./components/MusicEntryTransition.jsx";

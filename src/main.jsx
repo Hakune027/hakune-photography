@@ -12,7 +12,9 @@ import "./public/styles/motion.css";
 import { setDocumentFavicon } from "./shared/site-assets.js";
 import {
   PUBLIC_LANGUAGE_STORAGE_KEY,
+  PUBLIC_THEME_MODES,
   PUBLIC_THEME_STORAGE_KEY,
+  resolveBaseThemeMode,
   documentLanguage,
   readStoredChoice,
 } from "./shared/preferences.js";
@@ -22,10 +24,12 @@ setDocumentFavicon("");
 installDeviceEnvironment();
 
 const initialLanguage = readStoredChoice(PUBLIC_LANGUAGE_STORAGE_KEY, ["zh", "ja"], "zh");
-const initialThemeMode = readStoredChoice(PUBLIC_THEME_STORAGE_KEY, ["light", "dark"], "light");
+const initialThemeMode = readStoredChoice(PUBLIC_THEME_STORAGE_KEY, PUBLIC_THEME_MODES, "light");
 document.documentElement.lang = documentLanguage(initialLanguage);
-document.documentElement.dataset.themeMode = initialThemeMode;
-document.documentElement.style.colorScheme = initialThemeMode;
+document.documentElement.dataset.themeMode = resolveBaseThemeMode(initialThemeMode);
+document.documentElement.style.colorScheme = resolveBaseThemeMode(initialThemeMode);
+if (initialThemeMode === "glass") document.documentElement.dataset.glassTheme = "true";
+else delete document.documentElement.dataset.glassTheme;
 
 function installStableMobileViewportMetrics() {
   const root = document.documentElement;

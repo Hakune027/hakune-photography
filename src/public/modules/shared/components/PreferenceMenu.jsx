@@ -19,6 +19,7 @@ export function PreferenceMenu({
   onCursorTrailToggle,
   seasonEffectMode = "off",
   seasonLastCustomEffect = "snow",
+  seasonDisabled = false,
   onSeasonEffectChange,
 }) {
   const menuRef = useRef(null);
@@ -87,6 +88,7 @@ export function PreferenceMenu({
           <SeasonEffectSwitcher
             mode={seasonEffectMode}
             lastCustomEffect={seasonLastCustomEffect}
+            disabled={seasonDisabled}
             onChange={onSeasonEffectChange}
             language={language}
           />

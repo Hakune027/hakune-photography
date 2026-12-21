@@ -25,8 +25,14 @@ export function normalizeLanguage(value, fallback = "zh") {
   return normalizeChoice(value, ["zh", "ja"], fallback);
 }
 
+export const PUBLIC_THEME_MODES = ["light", "dark", "glass"];
+
+export function resolveBaseThemeMode(mode) {
+  return mode === "light" ? "light" : "dark";
+}
+
 export function normalizeThemeMode(value, fallback = "light") {
-  return normalizeChoice(value, ["light", "dark"], fallback);
+  return normalizeChoice(value, PUBLIC_THEME_MODES, fallback);
 }
 
 export function documentLanguage(language) {
