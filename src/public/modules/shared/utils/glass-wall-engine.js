@@ -1077,7 +1077,8 @@ export function createGlassWallEngine({ canvas, initialOptions = {}, onState }) 
 
   function updateScrollMetrics() {
     cachedScrollY = window.scrollY || 0;
-    cachedScrollRange = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const viewportHeight = scene.system?.height || window.innerHeight;
+    cachedScrollRange = Math.max(1, document.documentElement.scrollHeight - viewportHeight);
   }
   function handleScroll() {
     cachedScrollY = window.scrollY || 0;
