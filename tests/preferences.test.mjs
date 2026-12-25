@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  PUBLIC_THEME_HINT_SEEN_STORAGE_KEY,
   documentLanguage,
   normalizeChoice,
   normalizeLanguage,
@@ -62,6 +63,8 @@ test("storage helpers read, validate, and write without leaking storage errors",
     assert.equal(readStoredValue("theme"), "dark");
     assert.equal(removeStoredValue("theme"), true);
     assert.equal(readStoredValue("theme", "light"), "light");
+    assert.equal(writeStoredValue(PUBLIC_THEME_HINT_SEEN_STORAGE_KEY, "1"), true);
+    assert.equal(readStoredValue(PUBLIC_THEME_HINT_SEEN_STORAGE_KEY, ""), "1");
     assert.equal(writeSessionValue("token", "secret"), true);
     assert.equal(readSessionValue("token"), "secret");
     assert.equal(removeSessionValue("token"), true);

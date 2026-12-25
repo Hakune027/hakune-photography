@@ -10,6 +10,7 @@ export const PUBLIC_MUSIC_LAST_TRACK_STORAGE_KEY = "hakune-music-last-track-v2";
 export const PUBLIC_MUSIC_NOISE_STORAGE_KEY = "hakune-music-noise-v1";
 export const PUBLIC_MUSIC_LEGACY_TRACK_STORAGE_KEY = "hakune-music-last-track";
 export const PUBLIC_MOBILE_NOTICE_DISMISSED_STORAGE_KEY = "hakune-mobile-notice-dismissed-v1";
+export const PUBLIC_THEME_HINT_SEEN_STORAGE_KEY = "hakune-theme-hint-seen-v1";
 export const STUDIO_LANGUAGE_STORAGE_KEY = "hakune-studio-ui-language";
 export const STUDIO_THEME_STORAGE_KEY = "hakune-studio-theme-mode-v1";
 export const SOCIAL_VISITOR_STORAGE_KEY = "hakune-social-visitor-v1";

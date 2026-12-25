@@ -1097,6 +1097,7 @@ export function App() {
             seasonLastCustomEffect={seasonLastCustomEffect}
             seasonDisabled={isGlassTheme}
             onSeasonEffectChange={changeSeasonEffectMode}
+            hintBlocked={deviceEnv.isPhone || showMobileNotice || activeIndex !== null || Boolean(musicEntryTransition)}
           />}
         </div>
       </ArchiveNavigation>

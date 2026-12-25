@@ -169,6 +169,13 @@ html[data-glass-theme="true"] #root { background: #131d29; }
   box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
+.site-shell[data-glass-theme="true"] .preference-menu__hint {
+  background: var(--glass-header);
+  -webkit-backdrop-filter: blur(14px) saturate(128%);
+  backdrop-filter: blur(14px) saturate(128%);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 10px 28px #0717231c !important;
+}
+
 .site-shell[data-glass-theme="true"] :is(
   .preference-menu__panel > .preference-switcher,
   .preference-menu__panel .season-effect-switcher
@@ -177,7 +184,7 @@ html[data-glass-theme="true"] #root { background: #131d29; }
   box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
-.site-shell[data-glass-theme="true"] :is(.preference-menu__panel, .archive-nav__collections-panel) {
+.site-shell[data-glass-theme="true"] :is(.preference-menu__panel, .preference-menu__hint, .archive-nav__collections-panel) {
   box-shadow: inset 0 1px var(--glass-highlight), 0 10px 28px #0717231c !important;
 }
 
